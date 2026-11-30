@@ -25,7 +25,7 @@
 // este archivo TAMBIÉN y cambiá el número de acá abajo (SW_VERSION) --
 // alcanza con sumarle 1. Eso hace que el Service Worker se reinstale solo y
 // tire a la basura la caché anterior.
-const SW_VERSION = 'v64';
+const SW_VERSION = 'v65';
 
 const SHELL_CACHE = `nexobra-shell-${SW_VERSION}`;
 const DATA_CACHE = `nexobra-data-${SW_VERSION}`;
@@ -50,6 +50,7 @@ const SHELL_ASSETS = [
   '/js/trabajos.js',
   '/js/cuenta.js',
   '/js/modo.js',
+  '/js/lanzamiento.js',
   '/js/main.js',
   // (26/11) admin.js, casa.js y panel-datos.js NO van acá: son solo para el
   // admin y se bajan a pedido (import dinámico). Igual quedan en caché la

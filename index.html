@@ -49,6 +49,15 @@
 </head>
 <body>
 
+ <!-- (30/11) Versión de prueba hasta el lanzamiento (enero 2027). js/lanzamiento.js; se puede ocultar por 3 días. -->
+ <div class="beta-banner" id="beta-banner" role="note">
+ <div class="container beta-banner-inner">
+ <p><strong>Versión de prueba</strong><span class="beta-sep" aria-hidden="true"> · </span><span class="beta-largo">Lanzamos NEXOBRA en enero de 2027. Los precios y los datos todavía pueden cambiar.</span><span class="beta-corto">Lanzamos en enero</span></p>
+ <button type="button" class="beta-avisame" data-avisame="franja"><span class="beta-largo">Avisame cuando lance</span><span class="beta-corto">Avisame</span></button>
+ <button type="button" class="beta-cerrar" data-beta="cerrar" aria-label="Ocultar el aviso de versión de prueba">&times;</button>
+ </div>
+ </div>
+
  <!-- HEADER & NAVIGATION -->
  <header class="header" id="main-header">
  <div class="container header-container">
@@ -434,6 +443,7 @@
  <div class="provider-cta-actions">
  <button type="button" class="btn-computo" id="home-btn-sumate">Sumá tu negocio</button>
  <button type="button" class="btn-action-drawer" data-goto-view="providers-directory">Ver proveedores</button>
+ <button type="button" class="link-button provider-cta-fuera" data-avisame="negocio" data-avisame-tipo="comercio">¿Estás fuera de Misiones? Anotate y te avisamos</button>
  </div>
  </div>
  </div>
@@ -900,7 +910,49 @@
  <button type="button" class="link-button cuenta-gate-ahora-no" data-gate="cerrar">Ahora no</button>
  </div>
  </div>
+ <!-- (30/11) "Avisame cuando lance": lista de interesados (migración 049, js/lanzamiento.js) -->
+ <div class="modal-backdrop" id="avisame-backdrop"></div>
+ <div class="excel-modal avisame-modal" id="avisame-modal" role="dialog" aria-modal="true" aria-labelledby="avisame-titulo" style="max-width: 480px;">
+ <div class="modal-header">
+ <div>
+ <h3 id="avisame-titulo" style="font-size: 1.2rem; font-weight: 800; margin-bottom: 2px;">Avisame cuando lance</h3>
+ <p class="avisame-sub">NEXOBRA se lanza en enero de 2027. Hoy es una prueba piloto en Oberá, Misiones.</p>
+ </div>
+ <button type="button" class="modal-close-btn" data-avisame-cerrar aria-label="Cerrar">&times;</button>
+ </div>
+ <div class="modal-body">
+ <form id="avisame-form" novalidate>
+ <fieldset class="avisame-tipos">
+ <legend>¿Qué sos?</legend>
+ <label><input type="radio" name="avisame-tipo" value="particular"> <span>Voy a construir o refaccionar</span></label>
+ <label><input type="radio" name="avisame-tipo" value="profesional"> <span>Profesional o técnico</span></label>
+ <label><input type="radio" name="avisame-tipo" value="oficio"> <span>Oficio (albañil, electricista…)</span></label>
+ <label><input type="radio" name="avisame-tipo" value="comercio"> <span>Corralón, comercio o fábrica</span></label>
+ </fieldset>
+ <label class="avisame-campo" id="avisame-rubro-fila" hidden><span>Rubro <small>(opcional)</small></span>
+ <input type="text" id="avisame-rubro" class="form-select" maxlength="80" placeholder="Ej.: aberturas, sanitarios, electricidad"></label>
+ <label class="avisame-campo"><span>Localidad y provincia</span>
+ <input type="text" id="avisame-localidad" class="form-select" maxlength="80" placeholder="Ej.: Oberá, Misiones" autocomplete="address-level2" required></label>
+ <label class="avisame-campo"><span>Email o WhatsApp</span>
+ <input type="text" id="avisame-contacto" class="form-select" maxlength="120" placeholder="tu@mail.com o 3755 123456" autocomplete="email" required></label>
+ <label class="avisame-campo"><span>Nombre <small>(opcional)</small></span>
+ <input type="text" id="avisame-nombre" class="form-select" maxlength="80" autocomplete="name"></label>
+ <div class="campo-trampa" aria-hidden="true"><label for="avisame-web">No completar</label><input type="text" id="avisame-web" tabindex="-1" autocomplete="off"></div>
+ <p class="avisame-error" id="avisame-error" role="alert" hidden></p>
+ <button type="submit" class="btn-computo avisame-enviar">Avisame</button>
+ <p class="avisame-legal">Solo lo usamos para avisarte del lanzamiento y de cuando NEXOBRA llegue a tu zona. Ver <a href="/privacidad" target="_blank" rel="noopener">privacidad</a>.</p>
+ </form>
+ <div class="avisame-ok" id="avisame-ok" hidden>
+ <p class="avisame-ok-tit">¡Listo, quedaste anotado!</p>
+ <p data-avisame-ok-texto></p>
+ <button type="button" class="btn-computo" data-avisame-cerrar>Seguir mirando</button>
+ </div>
+ </div>
+ </div>
+
  <div class="modal-backdrop" id="role-modal-backdrop"></div>
+
+
  <div class="excel-modal" id="role-modal" role="dialog" aria-labelledby="modal-role-title" style="max-width: 420px;">
  <div class="modal-header">
  <div style="display: flex; align-items: center; gap: 10px;">
@@ -2516,6 +2568,7 @@
  <!-- (26/11, paquete 2) js/panel-datos.js, migración 048 -->
  <button type="button" class="admin-menu-card" data-admin-go="profesionales"><strong>Profesionales y oficios</strong><span>Verificar matrículas y aprobar el acceso a la versión profesional de la Calculadora.</span><em class="admin-menu-badge" id="admin-menu-badge-profesionales" hidden></em></button>
  <button type="button" class="admin-menu-card" data-admin-go="rendimientos"><strong>Rendimientos de mercado</strong><span>Lo que usan los usuarios frente a tu base: alertas, cortes por ciudad y rol, y decisiones.</span><em class="admin-menu-badge" id="admin-menu-badge-rendimientos" hidden></em></button>
+ <button type="button" class="admin-menu-card" data-admin-go="interesados"><strong>Interesados en el lanzamiento</strong><span>Quiénes pidieron que les avisemos (personas y comercios, por zona). Descargar la lista.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="historial"><strong>Historial de cambios</strong><span>Cada cambio en APU, jornales, materiales, precios base e índices, con restaurar.</span></button>
  </nav>
  <div id="admin-page-bar" class="admin-page-bar" hidden>
@@ -3040,6 +3093,10 @@
  <details class="provider-section" open data-admin-page="rendimientos">
  <summary>Rendimientos de mercado</summary>
  <div class="provider-section-body" id="pd-rend-root"></div>
+ </details>
+ <details class="provider-section" open data-admin-page="interesados">
+ <summary>Interesados en el lanzamiento</summary>
+ <div class="provider-section-body" id="pd-int-root"></div>
  </details>
  <details class="provider-section" open data-admin-page="historial">
  <summary>Historial de cambios</summary>
