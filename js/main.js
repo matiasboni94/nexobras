@@ -32,6 +32,7 @@ import * as CostoM2 from './costo-m2.js';
 import * as Trabajos from './trabajos.js';
 import * as Cuenta from './cuenta.js';
 import * as Modo from './modo.js';
+import * as Lanzamiento from './lanzamiento.js';
 import * as Excel from './excel.js';
 import * as MapModule from './map.js';
 import * as Pricing from './pricing.js';
@@ -466,6 +467,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  }
 
  export function init() {
+ Lanzamiento.initLanzamiento(); // (30/11) franja "versión de prueba" y "Avisame cuando lance"
  // Presupuesto compartido por link público (?share=TOKEN): se muestra una
  // vista mínima de solo lectura, sin inicializar el resto de la app
  // (nav, mapa, auth, etc. no hacen falta acá).
@@ -1011,6 +1013,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  loadCuentaView: Cuenta.loadCuentaView,
  aplicarModo: Modo.aplicarModo,
  actualizarSaludo: Modo.actualizarSaludo,
+ abrirAvisame: Lanzamiento.abrirAvisame,
  actualizarNavAdmin,
  cargarAdmin,
  setGuidePerfil,

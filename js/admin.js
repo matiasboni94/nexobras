@@ -973,6 +973,7 @@ const ADMIN_PAGES = {
  // (26/11, paquete 2) js/panel-datos.js
  profesionales: { title: 'Profesionales y oficios', subtitle: 'Matrículas y acceso a la versión profesional.', load: () => { PanelDatos.cargarProfesionales(); } },
  rendimientos: { title: 'Rendimientos de mercado', subtitle: 'Lo que usan los usuarios frente a tu base.', load: () => { PanelDatos.cargarRendimientos(); } },
+ interesados: { title: 'Interesados en el lanzamiento', subtitle: 'Personas y comercios que pidieron que les avisemos.', load: () => { PanelDatos.cargarInteresados(); } },
  historial: { title: 'Historial de cambios', subtitle: 'Cambios en los datos de referencia, con restaurar.', load: () => { PanelDatos.cargarHistorial(); } },
 };
 const adminPagesLoaded = new Set();

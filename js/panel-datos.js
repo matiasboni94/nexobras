@@ -288,3 +288,68 @@ export async function insigniasPanelDatos() {
     set('admin-menu-badge-rendimientos', r.error ? 0 : (r.data || []).filter(x => x.alerta).length);
   } catch (e) { /* sin la 048 no hay insignias */ }
 }
+
+// ===========================================================================
+// (30/11) Interesados en el lanzamiento (migración 049)
+// ===========================================================================
+const TIPO_INT = { particular: 'Va a construir', profesional: 'Profesional', oficio: 'Oficio', comercio: 'Comercio' };
+let interesados = [];
+export async function cargarInteresados() {
+  const root = document.getElementById('pd-int-root');
+  if (!root) return;
+  if (!root.dataset.listo) {
+    root.dataset.listo = '1';
+    root.innerHTML = `
+      <p class="admin-dash-note">Quienes tocaron <b>"Avisame cuando lance"</b> en la franja de versión de prueba o en "¿Estás fuera de Misiones?". Si alguien se anota dos veces con el mismo contacto, se actualizan sus datos. Usá la lista solo para avisar del lanzamiento o de la llegada a su zona.</p>
+      <div class="pd-filtros"><button type="button" class="btn-action-drawer" data-int="csv">Descargar CSV</button>
+        <button type="button" class="btn-action-drawer" data-int="recargar">Actualizar</button></div>
+      <div id="pd-int-resumen" class="pd-int-resumen"></div>
+      <div id="pd-int-lista"><p class="trb-muted">Cargando…</p></div>`;
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-int]');
+      if (!b) return;
+      if (b.dataset.int === 'csv') descargarCsv();
+      if (b.dataset.int === 'recargar') cargarInteresados();
+    });
+  }
+  const lista = document.getElementById('pd-int-lista');
+  const { data, error } = await ST.supabaseClient.rpc('admin_interesados');
+  if (error) {
+    lista.innerHTML = sinMigracion(error) ? '<p class="admin-dash-note">Esta sección necesita la migración <b>049</b>. Corrila en el SQL Editor y volvé a entrar.</p>' : `<p class="trb-aviso">No se pudo cargar: ${esc(error.message)}</p>`;
+    return;
+  }
+  interesados = data || [];
+  const porTipo = {}; const porZona = {};
+  interesados.forEach(i => {
+    porTipo[i.tipo] = (porTipo[i.tipo] || 0) + 1;
+    const z = String(i.localidad || '').split(',').pop().trim() || '–';
+    porZona[z] = (porZona[z] || 0) + 1;
+  });
+  const zonas = Object.entries(porZona).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  document.getElementById('pd-int-resumen').innerHTML = interesados.length ? `
+    <span class="pd-chip">${interesados.length} en total</span>
+    ${Object.entries(porTipo).map(([t, n]) => `<span class="pd-chip">${esc(TIPO_INT[t] || t)}: ${n}</span>`).join('')}
+    ${zonas.map(([z, n]) => `<span class="pd-chip pd-chip-zona">${esc(z)}: ${n}</span>`).join('')}` : '';
+  if (!interesados.length) { lista.innerHTML = '<p class="trb-muted">Todavía no se anotó nadie.</p>'; return; }
+  lista.innerHTML = `<div class="pd-tabla-wrap"><table class="pd-tabla">
+    <thead><tr><th>Fecha</th><th>Qué es</th><th>Nombre</th><th>Contacto</th><th>Localidad</th><th>Rubro</th><th>Desde</th></tr></thead>
+    <tbody>${interesados.map(i => `<tr>
+      <td>${esc(fecha(i.creado))}</td><td>${esc(TIPO_INT[i.tipo] || i.tipo)}${i.con_cuenta ? ' <span class="pd-chip">con cuenta</span>' : ''}</td>
+      <td>${esc(i.nombre || '')}</td><td>${esc(i.contacto)}</td><td>${esc(i.localidad)}</td><td>${esc(i.rubro || '')}</td><td>${esc(i.origen || '')}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+function descargarCsv() {
+  if (!interesados.length) return;
+  const col = ['creado', 'tipo', 'nombre', 'contacto', 'localidad', 'rubro', 'origen'];
+  const celda = (v) => {
+    let t = String(v ?? '');
+    if (/^[=+\-@]/.test(t)) t = "'" + t; // que Excel no lo tome como fórmula
+    return '"' + t.replace(/"/g, '""') + '"';
+  };
+  const csv = '\ufeff' + [col.join(';'), ...interesados.map(i => col.map(c => celda(c === 'tipo' ? (TIPO_INT[i.tipo] || i.tipo) : i[c])).join(';'))].join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `nexobra-interesados-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
