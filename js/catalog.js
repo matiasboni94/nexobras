@@ -415,7 +415,7 @@ import * as ST from './state.js';
  </div>
  ${equiv ? `<div class="card-equiv">${ST.escapeHtml(equiv)}</div>` : ''}
  <div class="card-source">${ST.escapeHtml(fuente)}</div>
- ${item.precioEstimado ? '<div class="precio-estimado" title="Precio sacado de internet para poder calcular. Todavía no lo confirmó ningún corralón de la zona.">Precio estimado, a confirmar</div>' : ''}
+ ${item.precioEstimado ? '<div class="precio-estimado" title="Precio provisorio que cargó NEXOBRA para poder calcular. Todavía no lo confirmó ningún corralón de la zona: pedí precio antes de comprar.">Precio provisorio, a confirmar</div>' : ''}
  `}
  ${ofertasHtml}
  <div class="card-actions">
@@ -559,6 +559,7 @@ import * as ST from './state.js';
  ? '<div class="material-price-row"><span class="card-price-none">Sin precio de referencia todavía</span></div>'
  : `<div class="material-price-row"><span class="material-price-val">${ST.formatMoney(trace.currentPrice)}</span><span class="material-price-unit">/ ${ST.escapeHtml(unidad)}</span></div>`}
  <div class="material-equiv">${equiv ? ST.escapeHtml(equiv) + ' · ' : ''}<a href="/quienes-somos" onclick="event.preventDefault(); window.nexoBraApp.switchView('about')">cómo se calcula</a></div>
+ ${item.precioEstimado ? '<div class="precio-estimado" title="Precio provisorio que cargó NEXOBRA para poder calcular. Todavía no lo confirmó ningún corralón de la zona: pedí precio antes de comprar.">Precio provisorio, a confirmar</div>' : ''}
  </div>
  <div class="material-add">
  <label for="material-page-qty">Cantidad</label>
@@ -584,11 +585,13 @@ import * as ST from './state.js';
  <h2 id="material-where-title">Dónde comprarlo</h2>
  <p class="material-muted">Precios cargados por cada corralón o relevados por NEXOBRA. Zona piloto: Oberá.</p>
  <div id="material-offers" class="material-offers"><p class="material-muted">Buscando corralones...</p></div>
+ <div id="material-comunidad" class="material-comunidad"></div>
  </aside>
  </div>
  `;
  loadMaterialHistory(item);
  loadMaterialOffers(item);
+ import('./aportes.js').then(m => m.pintarEnMaterial(item.id)).catch(() => {}); // (01/12) precios informados por la comunidad
  }
 
  async function loadMaterialHistory(item) {

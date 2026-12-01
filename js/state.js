@@ -544,6 +544,23 @@ export function escapeHtml(value) {
  return `<span class="offer-age${age.stale ? ' stale' : ''}" title="Precio cargado por el proveedor el ${age.date}${age.stale ? '. Puede estar desactualizado: confirmalo antes de comprar.' : ''}">${age.text}</span>`;
  }
 
+ /**
+ * (01/12) Trae TODAS las filas de una consulta, de a 1000. Supabase corta cada
+ * respuesta en 1000 filas: con 1257 materiales y 1792 componentes de APU, el
+ * catálogo y la Calculadora estaban quedando incompletos (129 APU en $ 0).
+ * "armar" devuelve la consulta nueva cada vez (con un .order() estable).
+ */
+ export async function traerTodo(armar, tam = 1000) {
+ const filas = [];
+ for (let desde = 0; desde < 200000; desde += tam) {
+ const { data, error } = await armar().range(desde, desde + tam - 1);
+ if (error) return { data: filas.length ? filas : null, error };
+ filas.push(...(data || []));
+ if (!data || data.length !== tam) break; // menos de una página (o un servidor que no respeta el rango): fin
+ }
+ return { data: filas, error: null };
+ }
+
  export function formatMoney(amount) {
  if (isNaN(amount)) return '$ 0,00';
  return new Intl.NumberFormat('es-AR', {

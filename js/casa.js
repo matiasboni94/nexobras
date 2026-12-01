@@ -1166,6 +1166,8 @@ function costear(lineas) {
  if (!l.apuId) { l.motivo = 'Sin APU todavía'; return; }
  const task = tasks.find(t => t.id === l.apuId);
  if (!task) { l.motivo = `No se encontró la tarea APU ${l.apuId}`; return; }
+ // (01/12) El admin recibe también las tareas deshabilitadas: las descartadas en el Excel no se costean
+ if (task.habilitada === false) { l.motivo = `APU ${task.codigo || l.apuId} deshabilitada (${task.estado || 'descartada'}): falta elegir otra`; return; }
  try {
  const item = Apu.buildBudgetItem(l.apuId, l.cantidad);
  const b = Apu.calcItemBreakdown(item);

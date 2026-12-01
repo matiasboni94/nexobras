@@ -14,6 +14,7 @@ import * as Auth from './auth.js';
 import * as ST from './state.js';
 import { esRubroOficio } from './modo.js';
 import * as Perfil from './perfil.js'; // (01/12) foto o avatar y Factor K propio
+import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y plan (migración 054)
 
 const esc = (t) => ST.escapeHtml(String(t ?? ''));
 // (26/11, paquete 2) Perfiles: usuario, oficio, profesional y comercio. Tener una ficha
@@ -107,6 +108,7 @@ function render() {
  <p class="catalog-subtitle">${S.pendiente ? 'Son tres pasos y te lleva un minuto. Así te mostramos lo que te sirve. Lo podés cambiar cuando quieras desde el menú de tu cuenta.' : 'Tu foto, cómo usás NEXOBRA, tus datos y qué avisos te mandamos por mail.'}</p>
  </div>
  ${S.pendiente ? '' : renderAvatar(p, mail)}
+ ${S.pendiente ? '' : '<div id="ver-root"></div>'}
  <form class="cta-form" id="cuenta-form" novalidate>
  <section class="cta-card">
  <h3><span>1</span> ¿Cómo vas a usar NEXOBRA?</h3>
@@ -149,9 +151,11 @@ function render() {
  <button type="submit" class="btn-computo" id="cta-guardar"${S.guardando ? ' disabled' : ''}>${S.guardando ? 'Guardando…' : S.pendiente ? 'Guardar y empezar' : 'Guardar cambios'}</button>
  ${S.pendiente ? '<button type="button" class="casa-link" data-cta="despues">Completar después</button>' : ''}
  </div>
- </form>`;
+ </form>
+ ${S.pendiente ? '' : '<div id="plan-root"></div><div id="aportes-root"></div>'}`;
  const form = document.getElementById('cuenta-form');
  if (form) form.addEventListener('submit', (e) => { e.preventDefault(); guardar(); });
+ if (!S.pendiente) { Ver.pintarEnPerfil(); import('./aportes.js').then(m => m.pintarEnPerfil()).catch(() => {}); } // (01/12) verificación, plan y aportes
 }
 
 /** (01/12) Foto o avatar: subir una foto (se recorta y achica en el navegador) o elegir un ícono / las iniciales. */

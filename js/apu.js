@@ -20,6 +20,7 @@ import * as Main from './main.js';
 import * as Pricing from './pricing.js';
 import * as ST from './state.js';
 import * as Perfil from './perfil.js'; // (01/12) Factor K propio
+import * as Ver from './verificacion.js'; // (01/12) cupos del plan (migración 054)
 
 // =========================================================
 // Carga del catálogo de referencia (una vez por sesión)
@@ -80,10 +81,11 @@ async function cargarApuCatalog() {
 
  try {
  const [tasksRes, componentsRes, laborRes, equipmentRes] = await Promise.all([
- ST.supabaseClient.from('apu_tasks').select('*').order('rubro').order('nombre'),
- ST.supabaseClient.from('apu_task_components').select('*'),
- ST.supabaseClient.from('apu_labor_rates').select('*'),
- ST.supabaseClient.from('apu_equipment_rates').select('*')
+ // (01/12) de a 1000 filas: hay más de 1000 componentes y Supabase corta ahí
+ ST.traerTodo(() => ST.supabaseClient.from('apu_tasks').select('*').order('rubro').order('nombre').order('id')),
+ ST.traerTodo(() => ST.supabaseClient.from('apu_task_components').select('*').order('id')),
+ ST.traerTodo(() => ST.supabaseClient.from('apu_labor_rates').select('*').order('id')),
+ ST.traerTodo(() => ST.supabaseClient.from('apu_equipment_rates').select('*').order('id'))
  ]);
 
  if (tasksRes.error || componentsRes.error || laborRes.error || equipmentRes.error) {
@@ -1111,7 +1113,7 @@ export function addCatalogMaterialToBudget(materialId, qty, mode = 'computo', of
  return item;
 }
 
-/** (01/12) true si el material de la línea tiene precio estimado (de internet) y no viene de un corralón elegido. */
+/** (01/12) true si el material de la línea tiene precio provisorio (estimado, migraciones 050/056) y no viene de un corralón elegido. */
 function esPrecioEstimado(l) {
  if (!l || !l.material_id || l.source_kind === 'provider_offer') return false;
  const material = findMaterial(l.material_id);
@@ -1959,7 +1961,7 @@ function renderComponentRow(item, l) {
  : ''}${renderMercadoRend(l)}` : `<span class="apu-rend-fijo">${ST.formatQty(l.rendimiento)}</span>`}
  </td>
  <td>${ST.formatQty(l.cantidadNecesaria)} ${ST.escapeHtml(l.unidad_snapshot)}</td>
- <td>${l.disponible ? ST.formatMoney(l.unitPriceConK) : '<span style="color:#b91c1c;">s/d</span>'}${esPrecioEstimado(l) ? ' <span class="precio-estimado precio-estimado-chico" title="Precio sacado de internet, a confirmar">estimado</span>' : ''}</td>
+ <td>${l.disponible ? ST.formatMoney(l.unitPriceConK) : '<span style="color:#b91c1c;">s/d</span>'}${esPrecioEstimado(l) ? ' <span class="precio-estimado precio-estimado-chico" title="Precio provisorio, a confirmar con un corralón">provisorio</span>' : ''}</td>
  <td style="text-align:right;">${ST.formatMoney(l.costo)}</td>
  <td>${calcCompleta() ? `<button class="apu-item-remove" title="Quitar este componente" onclick="window.nexoBraApp.removeApuItemComponent('${item.localId}', '${l.localId}')">&times;</button>` : ''}</td>
  </tr>
@@ -2388,7 +2390,7 @@ export function renderConsolidated(breakdown) {
  }
  ST.apuConsolidatedBody.innerHTML = breakdown.materialesConsolidados.map(m => `
  <tr>
- <td>${ST.escapeHtml(m.denominacion)}${esPrecioEstimado(m) ? ' <span class="precio-estimado precio-estimado-chico" title="Precio sacado de internet, a confirmar">estimado</span>' : ''}</td>
+ <td>${ST.escapeHtml(m.denominacion)}${esPrecioEstimado(m) ? ' <span class="precio-estimado precio-estimado-chico" title="Precio provisorio, a confirmar con un corralón">provisorio</span>' : ''}</td>
  <td>${ST.formatQty(m.cantidad)} ${ST.escapeHtml(m.unidad)}</td>
  <td><strong>${ST.formatQty(m.cantidadAPedir)}</strong> × ${ST.escapeHtml(m.unidadCompra)}</td>
  <td>${renderApuPurchaseCell(m)}</td>
@@ -2828,6 +2830,7 @@ export async function saveApuBudget() {
  ST.logEvent('save_budget', 'calculadora');
  ST.showToast('Presupuesto de obra guardado.');
  } catch (err) {
+ if (Ver.manejarError(err)) return; // (01/12) tope de presupuestos guardados del plan
  ST.showToast('No se pudo guardar: ' + err.message);
  } finally {
  ST.btnSaveApuBudget.disabled = false;
@@ -3010,6 +3013,7 @@ export async function duplicateApuBudget(id) {
  .select('id')
  .single();
  if (insertError) {
+ if (Ver.manejarError(insertError)) return;
  ST.showToast('No se pudo duplicar el presupuesto de obra.');
  return;
  }
@@ -3284,6 +3288,7 @@ export async function exportApuFull() {
  alert('No hay tareas en tu presupuesto de obra para exportar.');
  return;
  }
+ if (!(await Ver.usar('excel_completo'))) return; // (01/12) cuenta el uso; con límites activos, respeta el cupo
  try {
  await ST.ensureXlsxLoaded();
  } catch (err) {
@@ -3920,6 +3925,21 @@ export function sendApuProviderOrder(branchId) {
  if (!digits) { ST.showToast('Este proveedor no tiene WhatsApp cargado.'); return; }
  ST.logEvent('provider_contact', `pedido desde la Calculadora a ${group.businessName}`.slice(0, 120));
  window.open(`https://wa.me/${digits}?text=${encodeURIComponent(buildApuProviderOrderMessage(group))}`, '_blank');
+ invitarAAportar(branchId);
+}
+
+/** (01/12) Al volver de WhatsApp: "¿Te pasaron precio? Cargalo" (aportes de precios, js/aportes.js). */
+function invitarAAportar(branchId = null) {
+ if (!ST.authState.user) return;
+ const alVolver = () => {
+ if (document.visibilityState !== 'visible') return;
+ document.removeEventListener('visibilitychange', alVolver);
+ setTimeout(() => ST.showToast('¿Te pasaron precio? Cargalo y ayudá a la comunidad.', {
+ actionLabel: 'Cargar precio',
+ onAction: () => import('./aportes.js').then(m => m.abrirAportar({ branchId }))
+ }), 800);
+ };
+ document.addEventListener('visibilitychange', alVolver);
 }
 
 /** Abre un wa.me por cada proveedor tildado (06/11, pedido del usuario: poder mandar a varios de una). Mismo fallback whatsapp_phone || providers.contact_phone que el resto del sitio (ver js/map.js). */
@@ -3949,6 +3969,7 @@ export function sendApuListToSelectedProviders() {
  if (abiertos > 0) {
  ST.logEvent('provider_contact', `lista de la calculadora a ${abiertos} proveedor${abiertos === 1 ? '' : 'es'}`);
  closeApuProviderPicker();
+ invitarAAportar(abiertos === 1 ? ids[0] : null);
  }
 }
 

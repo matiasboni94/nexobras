@@ -17,17 +17,11 @@ import * as ST from './state.js';
 const ALFABETO_RE = /^[A-HJKMNP-Z2-9]{5}$/;
 const SITIO = 'nexobra.com.ar';
 
+// (01/12) La librería de QR va como módulo en js/qrcode-lib.js (antes en js/vendor/, que no se publicó).
 let qrLibPromise = null;
 function ensureQrLib() {
   if (window.qrcode) return Promise.resolve();
-  if (qrLibPromise) return qrLibPromise;
-  qrLibPromise = new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = '/js/vendor/qrcode.js';
-    s.onload = () => resolve();
-    s.onerror = () => { qrLibPromise = null; reject(new Error('No se pudo cargar el generador de QR.')); };
-    document.head.appendChild(s);
-  });
+  if (!qrLibPromise) qrLibPromise = import('./qrcode-lib.js').then(m => { window.qrcode = m.default; }).catch(e => { qrLibPromise = null; throw new Error('No se pudo cargar el generador de QR.'); });
   return qrLibPromise;
 }
 

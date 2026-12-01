@@ -333,11 +333,12 @@ import * as ST from './state.js';
  // se aprueba una oferta, y un job nocturno la refresca completa como
  // red de seguridad) -- una consulta simple, no un cálculo pesado.
  await Promise.all(['sale', 'measurement'].map(async (kind) => {
- const { data, error } = await ST.supabaseClient
+ const { data, error } = await ST.traerTodo(() => ST.supabaseClient
  .from('material_reference_anchors_cache')
  .select('material_id, anchor_month, anchor_price, is_market_sourced')
  .eq('price_kind', kind)
- .eq('target_month', targetMonth);
+ .eq('target_month', targetMonth)
+ .order('material_id')); // (01/12) de a 1000 filas
  if (error) {
  console.warn(`No se pudieron cargar las anclas de mercado (${kind}): ${error.message}`);
  return;
@@ -603,13 +604,14 @@ import * as ST from './state.js';
  variant_group_mode, package_net_qty,
  material_aliases(alias),
  material_price_bases(amount, price_kind, base_month, is_active)`;
- let { data, error } = await ST.supabaseClient
+ // (01/12) De a 1000 filas: hay más de 1000 materiales y Supabase corta ahí.
+ let { data, error } = await ST.traerTodo(() => ST.supabaseClient
  .from('materials')
  .select(columnas + ', precio_estimado, precio_fuente')
  .eq('active', true)
- .order('id');
+ .order('id'));
  if (error) {
- ({ data, error } = await ST.supabaseClient.from('materials').select(columnas).eq('active', true).order('id'));
+ ({ data, error } = await ST.traerTodo(() => ST.supabaseClient.from('materials').select(columnas).eq('active', true).order('id')));
  }
 
  if (error) {

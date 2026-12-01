@@ -9,6 +9,7 @@ import * as Provider from './provider.js';
 import * as Apu from './apu.js';
 import * as ST from './state.js';
 import * as Perfil from './perfil.js'; // (01/12) avatar en las reseñas
+import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil verificado (migración 054)
 
  export function initProviderMap() {
  if (ST.mapState.initialized || typeof L === 'undefined') return;
@@ -734,6 +735,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <textarea id="${prefix}-comment-input" class="form-select" placeholder="Comentario corto (opcional)" rows="2" maxlength="300" style="width:100%; margin-top:8px; resize:vertical;" oninput="document.getElementById('${prefix}-char-count').textContent = this.value.length"></textarea>
  <span id="${prefix}-char-count" style="font-size:0.7rem; color:var(--text-subtle); float:right;">0</span>/300
  <button class="btn-computo" style="margin-top:8px; width:100%; justify-content:center;" onclick="window.nexoBraApp.submitReview(${ST.escAttr(providerId)}, ${ST.escAttr(branchId)}, '${containerId}', '${prefix}')">Publicar reseña</button>
+ ${Ver.esVerificado() ? '' : '<p class="ver-nota-chica">Para publicar reseñas tenés que tener el <button type="button" class="casa-link" onclick="window.nexoBraApp.irAVerificar()">perfil verificado</button>.</p>'}
  </div>
  `;
 
@@ -761,12 +763,14 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  return;
  }
  const comment = document.getElementById(`${prefix}-comment-input`)?.value.trim() || null;
+ if (!(await Ver.exigirVerificado('publicar una reseña'))) return; // (01/12)
 
  const { error } = await ST.supabaseClient
  .from('provider_reviews')
  .upsert({ provider_id: providerId, user_id: ST.authState.user.id, rating, comment }, { onConflict: 'provider_id,user_id' });
 
  if (error) {
+ if (Ver.manejarError(error)) return;
  ST.showToast('No se pudo publicar la reseña: ' + error.message);
  return;
  }

@@ -5,12 +5,64 @@ import * as MapModule from './map.js';
 import * as Provider from './provider.js';
 import * as ST from './state.js';
 import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
+import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y plan (migración 054)
+
+  // -------------------------------------------------------------------------
+  // (01/12) Anti-bots en el ingreso y el registro: Cloudflare Turnstile.
+  // Se activa solo si supabase-config.js trae turnstileSiteKey. La clave
+  // secreta va en Supabase (Authentication → Attack Protection → CAPTCHA,
+  // proveedor Turnstile). Primero se publica la web con la clave del sitio y
+  // DESPUÉS se prende en Supabase; al revés, nadie puede ingresar.
+  // -------------------------------------------------------------------------
+  const captcha = { cargando: null, ids: {}, tokens: {} };
+  function captchaKey() { return (window.NEXOBRA_SUPABASE && window.NEXOBRA_SUPABASE.turnstileSiteKey) || ''; }
+  function cargarTurnstile() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (captcha.cargando) return captcha.cargando;
+    captcha.cargando = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.async = true;
+      s.onload = () => resolve(window.turnstile);
+      s.onerror = () => { captcha.cargando = null; reject(new Error('No se pudo cargar el control anti-bots.')); };
+      document.head.appendChild(s);
+    });
+    return captcha.cargando;
+  }
+  async function prepararCaptcha(cual) {
+    const key = captchaKey();
+    const el = document.getElementById(cual + '-captcha');
+    if (!key || !el) return;
+    el.hidden = false;
+    try {
+      const ts = await cargarTurnstile();
+      if (captcha.ids[cual] !== undefined) return;
+      captcha.ids[cual] = ts.render(el, {
+        sitekey: key, language: 'es', theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+        callback: (t) => { captcha.tokens[cual] = t; },
+        'expired-callback': () => { captcha.tokens[cual] = null; },
+        'error-callback': () => { captcha.tokens[cual] = null; },
+      });
+    } catch (err) { showAuthError(err.message); }
+  }
+  /** Token para mandar a Supabase (undefined si Turnstile no está configurado). */
+  function tokenCaptcha(cual) {
+    if (!captchaKey()) return undefined;
+    return captcha.tokens[cual] || null;
+  }
+  /** Los tokens sirven una sola vez: después de cada intento se pide otro. */
+  function reiniciarCaptcha(cual) {
+    captcha.tokens[cual] = null;
+    if (window.turnstile && captcha.ids[cual] !== undefined) { try { window.turnstile.reset(captcha.ids[cual]); } catch (err) { /* nada */ } }
+  }
 
   export function openAuthModal() {
     hideAuthMessages();
     ST.authModal.classList.add('open');
     ST.authModalBackdrop.classList.add('open');
     document.body.style.overflow = 'hidden';
+    prepararCaptcha('login');
+    prepararCaptcha('register');
   }
 
   /**
@@ -76,6 +128,8 @@ import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
       'Password should be at least 6 characters': 'La contraseña debe tener al menos 6 caracteres.',
       'Email not confirmed': 'Todavía no confirmaste tu email. Revisá tu casilla de correo.'
     };
+    // (01/12) Turnstile: el token venció o falta
+    if (/captcha/i.test(message || '')) return 'No pudimos confirmar que no sos un robot. Completá el control de nuevo y volvé a intentar.';
     return map[message] || message;
   }
 
@@ -97,6 +151,7 @@ import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
         ({ data: profile } = await ST.supabaseClient.from('profiles').select(COLS).eq('id', ST.authState.user.id).single());
       }
       ST.authState.profile = profile || null;
+      Ver.cargarEstado(true); // (01/12) verificación y plan, sin esperar
       window.nexoBraApp?.actualizarSaludo?.(); // (26/11) "Hola, {nombre}" apenas llega el perfil
 
       const nombre = (profile?.full_name || '').trim() || ST.authState.user.email;
@@ -143,6 +198,7 @@ import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
         if (ST.state.currentView === 'cuenta') window.nexoBraApp?.loadCuentaView?.();
       }
     } else {
+      Ver.olvidarEstado();
       ST.authHeaderLabel.textContent = 'Ingresar';
       Perfil.pintarAvatarHeader();
     }
@@ -156,10 +212,13 @@ import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
     const email = document.getElementById('login-email').value.trim();
     const password = document.getElementById('login-password').value;
     const btn = document.getElementById('btn-submit-login');
+    const captchaToken = tokenCaptcha('login');
+    if (captchaToken === null) { showAuthError('Completá el control "No soy un robot" y volvé a tocar Ingresar.'); return; }
     btn.disabled = true;
     btn.textContent = 'Ingresando...';
 
-    const { error } = await ST.supabaseClient.auth.signInWithPassword({ email, password });
+    const { error } = await ST.supabaseClient.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined });
+    reiniciarCaptcha('login');
 
     btn.disabled = false;
     btn.textContent = 'Ingresar';
@@ -182,6 +241,8 @@ import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
     const role = document.querySelector('input[name="register-role"]:checked').value;
     const referralSource = document.getElementById('register-referral-source').value;
     const btn = document.getElementById('btn-submit-register');
+    const captchaToken = tokenCaptcha('register');
+    if (captchaToken === null) { showAuthError('Completá el control "No soy un robot" y volvé a tocar Crear cuenta.'); return; }
     btn.disabled = true;
     btn.textContent = 'Creando cuenta...';
     ST.logEvent('signup_start', 'email');
@@ -189,8 +250,9 @@ import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
     const { data, error } = await ST.supabaseClient.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName, role, referral_source: referralSource || null } }
+      options: { data: { full_name: fullName, role, referral_source: referralSource || null }, ...(captchaToken ? { captchaToken } : {}) }
     });
+    reiniciarCaptcha('register');
 
     btn.disabled = false;
     btn.textContent = 'Crear cuenta';
@@ -228,7 +290,10 @@ import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
       showAuthError('Escribí tu email arriba primero y volvé a tocar "Olvidé mi contraseña".');
       return;
     }
-    const { error } = await ST.supabaseClient.auth.resetPasswordForEmail(email);
+    const captchaToken = tokenCaptcha('login');
+    if (captchaToken === null) { showAuthError('Completá el control "No soy un robot" y volvé a tocar "Olvidé mi contraseña".'); return; }
+    const { error } = await ST.supabaseClient.auth.resetPasswordForEmail(email, captchaToken ? { captchaToken } : undefined);
+    reiniciarCaptcha('login');
     if (error) {
       showAuthError(translateAuthError(error.message));
       return;

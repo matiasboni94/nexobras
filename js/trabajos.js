@@ -11,6 +11,7 @@
 import * as Apu from './apu.js';
 import * as Auth from './auth.js';
 import * as ST from './state.js';
+import * as Ver from './verificacion.js'; // (01/12) publicar y ofertar piden perfil verificado (migración 054)
 
 const esc = (t) => ST.escapeHtml(String(t ?? ''));
 const f = (n, d = 1) => Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -322,6 +323,7 @@ async function publicar() {
  if (!ST.authState.user) { Auth.showAuthTab('login'); Auth.openAuthModal(); return; }
  const T = tipoDe(S.tipo), m = medidasDe(T), R = referencia(T, m);
  if (R.falta || !(R.total > 0)) { ST.showToast('Este trabajo todavía no tiene precio de referencia.'); return; }
+ if (!(await Ver.exigirVerificado('publicar un pedido de presupuesto'))) return;
  // "12 × 1,5 m", "85 m²" o "12 m · 2 bajadas"
  const dimsM = T.medidas.filter(([, , u]) => u !== 'un'), dimsU = T.medidas.filter(([, , u]) => u === 'un');
  const fm = (v) => f(v, Number.isInteger(v) ? 0 : 2);
@@ -334,7 +336,7 @@ async function publicar() {
  apu_detalle: R.detalle.map(d => ({ apu_id: d.apu_id, cantidad: d.cantidad }))
  });
  S.publicando = false;
- if (error) { ST.showToast(errTxt(error, 'publicar el pedido')); render(); return; }
+ if (error) { if (!Ver.manejarError(error)) ST.showToast(errTxt(error, 'publicar el pedido')); render(); return; }
  ST.showToast('¡Listo! Tu pedido ya lo ven los prestadores de la zona.');
  S.descripcion = ''; S.tab = 'mios'; S.mios = null; render();
  await cargarMios();
@@ -345,8 +347,9 @@ async function ofertar(id) {
  const pct = Number(String(b.pct).replace(',', '.'));
  if (!Number.isFinite(pct) || pct < PCT_MIN || pct > PCT_MAX) { ST.showToast(`El porcentaje tiene que estar entre ${PCT_MIN} % y +${PCT_MAX} %.`); return; }
  const plazo = parseInt(b.plazo, 10);
+ if (!(await Ver.exigirVerificado('mandar ofertas'))) return;
  const { error } = await ST.supabaseClient.rpc('trabajo_ofertar', { p_trabajo: id, p_pct: pct, p_plazo: Number.isFinite(plazo) && plazo > 0 ? plazo : null, p_mensaje: (b.msj || '').trim() || null });
- if (error) { ST.showToast(errTxt(error, 'enviar la oferta')); return; }
+ if (error) { if (!Ver.manejarError(error)) ST.showToast(errTxt(error, 'enviar la oferta')); return; }
  delete S.borradores[id];
  ST.showToast('Oferta enviada. Si te eligen lo vas a ver en "Mis ofertas".');
  cargarParaOfertar();

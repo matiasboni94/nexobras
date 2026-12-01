@@ -130,13 +130,13 @@ export function initAyuda() {
       <button type="button" class="ayuda-cerrar" aria-label="Cerrar ayuda">&times;</button>
     </div>
     <label class="sr-only" for="ayuda-buscar">Escribí tu pregunta</label>
-    <input type="search" id="ayuda-buscar" class="ayuda-buscar" placeholder="Ej.: cómo guardo mi presupuesto" autocomplete="off">
+    <input type="search" id="ayuda-buscar" class="ayuda-buscar" placeholder="Escribí tu duda acá" autocomplete="off">
     <div id="ayuda-cuerpo" class="ayuda-cuerpo" aria-live="polite"></div>`;
   document.body.appendChild(p);
   p.querySelector('.ayuda-cerrar').addEventListener('click', cerrarPanel);
   const input = p.querySelector('#ayuda-buscar');
   let t = null;
-  input.addEventListener('input', () => { pintarResultados(input.value); clearTimeout(t); t = setTimeout(() => anotarSinRespuesta(input.value), 1500); });
+  input.addEventListener('input', () => { if (!input.value.trim()) pantalla = { nivel: 'inicio' }; pintarResultados(input.value); clearTimeout(t); t = setTimeout(() => anotarSinRespuesta(input.value), 1500); });
   input.addEventListener('keydown', e => { if (e.key === 'Enter') anotarSinRespuesta(input.value, true); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
@@ -157,6 +157,7 @@ export function abrirPanel(texto = '') {
   document.getElementById('ayuda-boton')?.setAttribute('aria-expanded', 'true');
   const input = p.querySelector('#ayuda-buscar');
   input.value = texto;
+  pantalla = { nivel: 'inicio' };
   pintarResultados(texto);
   setTimeout(() => input.focus(), 30);
 }
@@ -167,40 +168,90 @@ export function cerrarPanel() {
   document.getElementById('ayuda-boton')?.setAttribute('aria-expanded', 'false');
 }
 
-function tarjetaPregunta(q, abierta = false) {
-  return `<details class="ayuda-q"${abierta ? ' open' : ''}>
-      <summary>${ST.escapeHtml(q.p)}</summary>
-      <p>${textoRico(q.r)}</p>
-      ${q.ir ? `<button type="button" class="ayuda-ir" data-ir="${q.id}">Mostrame dónde</button>` : ''}
-    </details>`;
+// (01/12-f) El panel va por pasos: buscador + "sobre esta pantalla" + temas; al tocar un tema,
+// pocas preguntas; al tocar una pregunta, solo su respuesta. Nunca la lista entera de una.
+const TEMA_DE_VISTA = { catalog: 'precios', material: 'precios', labor: 'precios', apu: 'calculadora', 'my-apu-budgets': 'calculadora',
+  'providers-directory': 'proveedores', 'provider-public': 'proveedores', home: 'general', cuenta: 'cuenta', provider: 'negocio',
+  favorites: 'proveedores', alerts: 'precios', guide: 'general', contact: 'general' };
+const POR_TEMA = 5;
+let pantalla = { nivel: 'inicio' };   // inicio | tema | respuesta | recorridos
+
+function ordenadas(lista) { return [...lista].sort((a, b) => (paraMi(b) ? 1 : 0) - (paraMi(a) ? 1 : 0)); }
+function botonPregunta(q) { return `<button type="button" class="ayuda-pregunta" data-q="${q.id}">${ST.escapeHtml(q.p)}</button>`; }
+function volver(txt = 'Volver') { return `<button type="button" class="ayuda-volver" data-volver="1">← ${txt}</button>`; }
+
+function pintarPantalla() {
+  const cuerpo = document.getElementById('ayuda-cuerpo');
+  if (!cuerpo) return;
+  const m = modo();
+  if (pantalla.nivel === 'respuesta') {
+    const q = PREGUNTAS.find(x => x.id === pantalla.id);
+    cuerpo.innerHTML = `${volver()}
+      <div class="ayuda-respuesta">
+        <h3>${ST.escapeHtml(q.p)}</h3>
+        <p>${textoRico(q.r)}</p>
+        ${q.ir ? `<button type="button" class="ayuda-ir" data-ir="${q.id}">Mostrame dónde</button>` : ''}
+      </div>
+      <p class="ayuda-pie">¿No era esto? Escribí tu duda arriba con otras palabras.</p>`;
+  } else if (pantalla.nivel === 'tema') {
+    const todas = ordenadas(PREGUNTAS.filter(q => q.tema === pantalla.tema && (paraMi(q) || pantalla.todas)));
+    const lista = pantalla.todas ? todas : todas.slice(0, POR_TEMA);
+    const resto = ordenadas(PREGUNTAS.filter(q => q.tema === pantalla.tema)).length - lista.length;
+    cuerpo.innerHTML = `${volver()}
+      <h3 class="ayuda-tema">${ST.escapeHtml(TEMAS[pantalla.tema])}</h3>
+      <div class="ayuda-lista">${lista.map(botonPregunta).join('')}</div>
+      ${resto > 0 ? `<button type="button" class="ayuda-mas" data-mas="1">Ver ${resto} más de este tema</button>` : ''}`;
+  } else if (pantalla.nivel === 'recorridos') {
+    const recorridos = Object.entries(RECORRIDOS).filter(([, r]) => m === 'admin' || r.para === 'todos' || r.para.includes(m));
+    cuerpo.innerHTML = `${volver()}
+      <h3 class="ayuda-tema">Recorridos guiados</h3>
+      ${recorridos.map(([id, r]) => `<div class="ayuda-rec">
+          <div><strong>${ST.escapeHtml(r.titulo)}</strong><span>${ST.escapeHtml(r.descripcion)}${recorridoHecho(id) ? ' · <em>ya lo viste</em>' : ''}</span></div>
+          <button type="button" class="ayuda-ir" data-recorrido="${id}">${recorridoHecho(id) ? 'Ver de nuevo' : 'Empezar'}</button>
+        </div>`).join('')}`;
+  } else {
+    const mias = PREGUNTAS.filter(paraMi);
+    const temaAqui = TEMA_DE_VISTA[ST.state.currentView] || 'general';
+    const aqui = ordenadas(mias.filter(q => q.tema === temaAqui)).slice(0, 3);
+    const temas = Object.keys(TEMAS).filter(k => mias.some(q => q.tema === k));
+    cuerpo.innerHTML = `
+      ${aqui.length ? `<h3>Sobre esta pantalla</h3><div class="ayuda-lista">${aqui.map(botonPregunta).join('')}</div>` : ''}
+      <h3>O elegí un tema</h3>
+      <div class="ayuda-temas">${temas.map(k => `<button type="button" class="ayuda-chip" data-tema="${k}">${ST.escapeHtml(TEMAS[k])}</button>`).join('')}</div>
+      <button type="button" class="ayuda-rec-link" data-recorridos="1"><span aria-hidden="true">▶</span> Ver un recorrido guiado por la pantalla</button>`;
+  }
+  enganchar(cuerpo);
 }
 
 function pintarResultados(texto) {
   const cuerpo = document.getElementById('ayuda-cuerpo');
   if (!cuerpo) return;
   const t = String(texto || '').trim();
-  if (t.length >= 2) {
-    const res = buscar(t);
-    cuerpo.innerHTML = res.length
-      ? res.map((q, i) => tarjetaPregunta(q, i === 0 && res.length <= 2)).join('')
-      : `<div class="ayuda-vacio"><p>No encontramos una respuesta para eso todavía. Probá con otras palabras, o escribinos y te contestamos.</p>
-           <button type="button" class="ayuda-ir" data-contacto="1">Escribirnos</button></div>`;
+  if (t.length < 2) { pintarPantalla(); return; }
+  const res = buscar(t).slice(0, 5);
+  if (!res.length) {
+    cuerpo.innerHTML = `<div class="ayuda-vacio"><p>No encontramos una respuesta para eso todavía. Probá con otras palabras, o escribinos y te contestamos.</p>
+      <button type="button" class="ayuda-ir" data-contacto="1">Escribirnos</button></div>`;
   } else {
-    const m = modo();
-    const mias = PREGUNTAS.filter(paraMi);
-    const temas = Object.keys(TEMAS).filter(k => mias.some(q => q.tema === k));
-    const recorridos = Object.entries(RECORRIDOS).filter(([, r]) => m === 'admin' || r.para === 'todos' || r.para.includes(m));
-    cuerpo.innerHTML = `
-      <div class="ayuda-recorridos">
-        <h3>Recorridos guiados</h3>
-        ${recorridos.map(([id, r]) => `<div class="ayuda-rec">
-            <div><strong>${ST.escapeHtml(r.titulo)}</strong><span>${ST.escapeHtml(r.descripcion)}${recorridoHecho(id) ? ' · <em>ya lo viste</em>' : ''}</span></div>
-            <button type="button" class="ayuda-ir" data-recorrido="${id}">${recorridoHecho(id) ? 'Ver de nuevo' : 'Empezar'}</button>
-          </div>`).join('')}
+    const [q0] = res;
+    cuerpo.innerHTML = `<div class="ayuda-respuesta ayuda-respuesta-top">
+        <h3>${ST.escapeHtml(q0.p)}</h3>
+        <p>${textoRico(q0.r)}</p>
+        ${q0.ir ? `<button type="button" class="ayuda-ir" data-ir="${q0.id}">Mostrame dónde</button>` : ''}
       </div>
-      ${temas.map(k => `<h3 class="ayuda-tema">${ST.escapeHtml(TEMAS[k])}</h3>${mias.filter(q => q.tema === k).slice(0, 6).map(q => tarjetaPregunta(q)).join('')}`).join('')}
-      <p class="ayuda-pie">¿No está tu duda? Escribila arriba, o mirá la <a href="/guia-de-uso" data-guia="1">guía completa</a>.</p>`;
+      ${res.length > 1 ? `<h3>¿Era otra cosa?</h3><div class="ayuda-lista">${res.slice(1).map(botonPregunta).join('')}</div>` : ''}`;
   }
+  enganchar(cuerpo);
+}
+
+function enganchar(cuerpo) {
+  const input = document.getElementById('ayuda-buscar');
+  const ir = nivel => { pantalla = nivel; if (input) input.value = ''; pintarPantalla(); cuerpo.scrollTop = 0; };
+  cuerpo.querySelectorAll('[data-q]').forEach(b => b.addEventListener('click', () => ir({ nivel: 'respuesta', id: b.dataset.q, desde: pantalla })));
+  cuerpo.querySelectorAll('[data-tema]').forEach(b => b.addEventListener('click', () => ir({ nivel: 'tema', tema: b.dataset.tema })));
+  cuerpo.querySelectorAll('[data-mas]').forEach(b => b.addEventListener('click', () => ir({ ...pantalla, todas: true })));
+  cuerpo.querySelectorAll('[data-recorridos]').forEach(b => b.addEventListener('click', () => ir({ nivel: 'recorridos' })));
+  cuerpo.querySelectorAll('[data-volver]').forEach(b => b.addEventListener('click', () => ir(pantalla.desde && pantalla.desde.nivel !== 'respuesta' ? pantalla.desde : { nivel: 'inicio' })));
   cuerpo.querySelectorAll('[data-ir]').forEach(b => b.addEventListener('click', () => {
     const q = PREGUNTAS.find(x => x.id === b.dataset.ir);
     if (q) { cerrarPanel(); mostrarDonde(q.ir); }

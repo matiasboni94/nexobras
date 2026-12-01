@@ -79,6 +79,8 @@ export async function computeCostoM2(proto = PROTOTIPO_A_2021) {
  const lines = proto.items.map(l => {
  const task = l.apuId ? tasks.find(t => t.id === l.apuId) : null;
  if (!task) return { ...l, item: null, total: null, motivo: l.apuId ? `No se encontró la tarea APU ${l.apuId}` : 'Sin APU todavía' };
+ // (01/12) El admin recibe también las tareas deshabilitadas: las descartadas en el Excel no se costean
+ if (task.habilitada === false) return { ...l, item: null, total: null, motivo: `APU ${task.codigo || l.apuId} deshabilitada (${task.estado || 'descartada'}): elegí otra` };
  const item = Apu.buildBudgetItem(l.apuId, l.cantidad);
  item.task_nombre_snapshot = l.tarea;
  return { ...l, item, apuNombre: task.nombre, apuUnidad: task.unidad };

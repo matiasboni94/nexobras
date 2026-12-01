@@ -31,6 +31,7 @@ function loadCasaView() {
 import * as CostoM2 from './costo-m2.js';
 import * as Trabajos from './trabajos.js';
 import * as Cuenta from './cuenta.js';
+import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y plan (migración 054)
 import * as Modo from './modo.js';
 import * as Lanzamiento from './lanzamiento.js';
 import * as Excel from './excel.js';
@@ -393,6 +394,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  if (ST.providerView) ST.providerView.style.display = 'none';
  } else {
  Provider.loadProviderData();
+ import('./aportes.js').then(m => m.pintarEnProveedor()).catch(() => {}); // (01/12) precios que informó la comunidad
  }
  }
  if (viewName === 'admin') {
@@ -473,6 +475,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  }
 
  export function init() {
+ Ver.marcarSiEsApp(); // (01/12) en la app de Android no se muestran precios ni compras de planes
  Lanzamiento.initLanzamiento(); // (30/11) franja "versión de prueba" y "Avisame cuando lance"
  import('./ayuda.js').then(m => m.initAyuda()).catch(() => {}); // (01/12) botón de Ayuda y recorridos guiados
  // Presupuesto compartido por link público (?share=TOKEN): se muestra una
@@ -1033,6 +1036,8 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  aplicarModo: Modo.aplicarModo,
  actualizarSaludo: Modo.actualizarSaludo,
  abrirAvisame: Lanzamiento.abrirAvisame,
+ irAVerificar: Ver.irAVerificar, // (01/12)
+ abrirAportar: (materialId) => import('./aportes.js').then(m => m.abrirAportar({ materialId: materialId || null })), // (01/12) aportes de precios
  abrirAyuda: (texto) => import('./ayuda.js').then(m => m.abrirPanel(texto || '')),
  iniciarRecorrido: (id) => import('./ayuda.js').then(m => m.iniciarRecorrido(id)),
  aplicarMiKPorDefecto: Apu.aplicarMiKPorDefecto,
