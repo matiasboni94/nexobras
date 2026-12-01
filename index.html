@@ -227,10 +227,10 @@
  </div>
 
  <div class="catalog-header-banner" style="margin-top: 0;">
- <p id="map-status-msg" style="font-size: 0.8rem; color: var(--text-muted); margin: 0;"></p>
+ <p id="map-status-msg" style="font-size: .8125rem; color: var(--text-muted); margin: 0;"></p>
  <div class="map-controls">
  <button class="btn-computo" id="btn-geolocate" style="padding: 9px 14px;">Usar mi ubicación</button>
- <label for="map-radius-select" style="font-size: 0.8rem; font-weight: 700; margin-left: 6px;">Radio:</label>
+ <label for="map-radius-select" style="font-size: .8125rem; font-weight: 700; margin-left: 6px;">Radio:</label>
  <select id="map-radius-select" class="sort-select">
  <option value="10">10 km</option>
  <option value="25" selected>25 km</option>
@@ -244,7 +244,7 @@
  <div id="provider-map" class="provider-map-container"></div>
  <div id="map-branch-panel" class="map-branch-panel">
  <div class="map-branch-panel-empty">
- <div style="font-size: 2rem;"></div>
+ <div style="font-size: 1.875rem;"></div>
  <p>Buscá un material arriba, o tocá un pin para ver la ficha del proveedor.</p>
  </div>
  </div>
@@ -408,7 +408,7 @@
  <!-- BANNER: CALCULADORA DE OBRA (APU) -- (06/11, a pedido del usuario: la función solo se veía desde el menú de arriba, le faltaba visibilidad en el home). Reusa las mismas clases que el banner de "Excel" de arriba (.excel-banner-card/.mock-excel-sheet), solo cambia el contenido. -->
  <section class="section-excel-cta" data-modos="visitante usuario profesional oficio">
  <div class="container">
- <div class="excel-banner-card">
+ <div class="excel-banner-card excel-banner-card--claro"><!-- (01/12, auditoría) claro: antes eran tres bloques oscuros seguidos -->
  <div class="excel-banner-content">
  <h3 class="excel-banner-title">¿Tenés que presupuestar una obra completa?</h3>
  <p class="excel-banner-text">Armá tu obra tarea por tarea con la Calculadora de Obra (APU): cada tarea trae su desglose de materiales, mano de obra y equipos, agrupado por rubro y por fase, con el Factor K que vos cargues.
@@ -547,7 +547,7 @@
  <option value="50">50 km</option>
  <option value="100">100 km</option>
  </select>
- <span id="catalog-providers-status" style="font-size:0.78rem; color:var(--text-subtle);"></span>
+ <span id="catalog-providers-status" style="font-size:.8125rem; color:var(--text-subtle);"></span>
  </div>
  <p class="catalog-ref-note"><span id="reference-price-status">Valores de referencia</span> · Precios orientativos, sin impuestos ni flete.</p>
 
@@ -584,9 +584,9 @@
 
  <!-- PAGINACIÓN DEL CATÁLOGO -->
  <div class="catalog-pagination-row">
- <span id="catalog-pagination-status" style="font-size: 0.82rem; color: var(--text-muted);"></span>
+ <span id="catalog-pagination-status" style="font-size: .8125rem; color: var(--text-muted);"></span>
  <div style="display: flex; align-items: center; gap: 10px;">
- <label for="catalog-page-size-select" style="font-size: 0.8rem; font-weight: 700; color: var(--text-muted);">Mostrar de a:</label>
+ <label for="catalog-page-size-select" style="font-size: .8125rem; font-weight: 700; color: var(--text-muted);">Mostrar de a:</label>
  <select id="catalog-page-size-select" class="sort-select">
  <option value="25" selected>25</option>
  <option value="50">50</option>
@@ -598,8 +598,8 @@
  <!-- RUBROS DE OBRA, debajo del listado de materiales -->
  <div style="margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border-light, #eee);">
  <div class="section-heading-center" style="margin-bottom: 1.5rem;">
- <div class="subheading-accent" style="font-size: 0.95rem; letter-spacing: 2px;">Explorar por especialidad</div>
- <h2 class="section-title" style="font-size: 2.3rem;">Rubros de Obra</h2>
+ <div class="subheading-accent" style="font-size: .9375rem; letter-spacing: 2px;">Explorar por especialidad</div>
+ <h2 class="section-title" style="font-size: 2.25rem;">Rubros de Obra</h2>
  <p class="section-desc">Filtrá el catálogo por rubro, o explorá abajo.</p>
  </div>
  <div class="rubros-hub-grid" id="rubros-hub-grid"><!-- Populated by JavaScript --></div>
@@ -675,7 +675,7 @@
  <span>Total Estimado:</span>
  <span id="drawer-total" style="color: var(--brand-yellow); text-shadow: 0 0 1px #000;">$ 0,00</span>
  </div>
- <p style="font-size: 0.7rem; color: var(--text-subtle); margin: 6px 0 0; line-height: 1.4;">Valores orientativos. No incluyen impuestos, cargas sociales ni fletes — cargalos vos según tu caso antes de presupuestar.
+ <p style="font-size: .6875rem; color: var(--text-subtle); margin: 6px 0 0; line-height: 1.4;">Valores orientativos. No incluyen impuestos, cargas sociales ni fletes — cargalos vos según tu caso antes de presupuestar.
  </p>
 
  <div class="drawer-actions">
@@ -716,7 +716,7 @@
  </svg>Lista de Compra (Excel)
  </button>
  </div>
- <button class="btn-action-drawer" id="btn-clear-computo" style="background: none; color: #EF4444; font-size: 0.78rem; text-decoration: underline; margin-top: 4px;">Vaciar cómputo
+ <button class="btn-action-drawer" id="btn-clear-computo" style="background: none; color: var(--txt-error); font-size: .8125rem; text-decoration: underline; margin-top: 4px;">Vaciar cómputo
  </button>
  </div>
 
@@ -731,7 +731,7 @@
  <div class="modal-icon-badge"></div>
  <div>
  <h3 id="modal-auth-title" style="font-size: 1.25rem; font-weight: 800; margin-bottom: 2px;">Mi cuenta NEXOBRA</h3>
- <p style="font-size: 0.8rem; color: var(--text-subtle);">Guardá tus presupuestos o cargá tu proveedor</p>
+ <p style="font-size: .8125rem; color: var(--text-subtle);">Guardá tus presupuestos o cargá tu proveedor</p>
  </div>
  </div>
  <button class="modal-close-btn" id="auth-modal-close-btn">&times;</button>
@@ -743,7 +743,7 @@
  <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.99.66-2.25 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.84 14.09A6.6 6.6 0 0 1 5.5 12c0-.73.12-1.43.34-2.09V7.07H2.18A11 11 0 0 0 1 12c0 1.77.43 3.45 1.18 4.93z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
  <span>Continuar con Google</span>
  </button>
- <p style="font-size: 0.7rem; color: var(--text-subtle); margin-top: 10px; line-height: 1.4;">Al continuar con Google, NEXOBRA solo accede a tu nombre y email para crear tu cuenta — no publicamos nada en tu nombre ni accedemos a otros datos de tu perfil de Google.
+ <p style="font-size: .6875rem; color: var(--text-subtle); margin-top: 10px; line-height: 1.4;">Al continuar con Google, NEXOBRA solo accede a tu nombre y email para crear tu cuenta — no publicamos nada en tu nombre ni accedemos a otros datos de tu perfil de Google.
  </p>
 
  <div class="auth-divider"><span>o con tu email</span></div>
@@ -770,7 +770,7 @@
  <div class="auth-captcha" id="login-captcha" hidden></div>
  <button type="submit" class="btn-computo" style="width: 100%; justify-content: center;" id="btn-submit-login">Ingresar
  </button>
- <button type="button" id="btn-forgot-password" style="background: none; border: none; color: var(--text-subtle); font-size: 0.78rem; text-decoration: underline; cursor: pointer; margin-top: 8px;">Olvidé mi contraseña
+ <button type="button" id="btn-forgot-password" style="background: none; border: none; color: var(--text-subtle); font-size: .8125rem; text-decoration: underline; cursor: pointer; margin-top: 8px;">Olvidé mi contraseña
  </button>
  </form>
 
@@ -837,7 +837,7 @@
  <div class="modal-icon-badge"></div>
  <div>
  <h3 id="modal-profile-title" style="font-size: 1.25rem; font-weight: 800; margin-bottom: 2px;">Mi perfil</h3>
- <p style="font-size: 0.8rem; color: var(--text-subtle);">Se usa para centrar el mapa de precios en tu zona</p>
+ <p style="font-size: .8125rem; color: var(--text-subtle);">Se usa para centrar el mapa de precios en tu zona</p>
  </div>
  </div>
  <button class="modal-close-btn" id="profile-modal-close-btn">&times;</button>
@@ -881,8 +881,8 @@
  </form>
 
  <div id="profile-become-provider-section" style="display:none; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-light);">
- <p style="font-size: 0.85rem; font-weight: 700; margin-bottom: 4px;"> ¿Vendés materiales de construcción?</p>
- <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px;">Convertite en proveedor para cargar tu ubicación y tus precios, y aparecer en el mapa. Tu perfil sigue necesitando aprobación antes de mostrarse públicamente.</p>
+ <p style="font-size: .875rem; font-weight: 700; margin-bottom: 4px;"> ¿Vendés materiales de construcción?</p>
+ <p style="font-size: .8125rem; color: var(--text-muted); margin-bottom: 10px;">Convertite en proveedor para cargar tu ubicación y tus precios, y aparecer en el mapa. Tu perfil sigue necesitando aprobación antes de mostrarse públicamente.</p>
  <button type="button" class="btn-action-drawer btn-copy" style="width: 100%;" id="btn-become-provider">Convertirme en proveedor</button>
  </div>
  </div>
@@ -894,7 +894,7 @@
  <div class="excel-modal cuenta-gate" id="cuenta-gate" role="dialog" aria-modal="true" aria-labelledby="cuenta-gate-titulo" style="max-width: 440px;">
  <div class="modal-header">
  <div>
- <h3 id="cuenta-gate-titulo" style="font-size: 1.2rem; font-weight: 800; margin-bottom: 2px;">Creá tu cuenta gratis</h3>
+ <h3 id="cuenta-gate-titulo" style="font-size: 1.25rem; font-weight: 800; margin-bottom: 2px;">Creá tu cuenta gratis</h3>
  <p id="cuenta-gate-motivo" class="cuenta-gate-motivo">Esto es para cuentas registradas. Es gratis.</p>
  </div>
  <button type="button" class="modal-close-btn" data-gate="cerrar" aria-label="Cerrar">&times;</button>
@@ -919,7 +919,7 @@
  <div class="excel-modal avisame-modal" id="avisame-modal" role="dialog" aria-modal="true" aria-labelledby="avisame-titulo" style="max-width: 480px;">
  <div class="modal-header">
  <div>
- <h3 id="avisame-titulo" style="font-size: 1.2rem; font-weight: 800; margin-bottom: 2px;">Avisame cuando lance</h3>
+ <h3 id="avisame-titulo" style="font-size: 1.25rem; font-weight: 800; margin-bottom: 2px;">Avisame cuando lance</h3>
  <p class="avisame-sub">NEXOBRA se lanza en enero de 2027. Hoy es una prueba piloto en Oberá, Misiones.</p>
  </div>
  <button type="button" class="modal-close-btn" data-avisame-cerrar aria-label="Cerrar">&times;</button>
@@ -963,7 +963,7 @@
  <div class="modal-icon-badge"></div>
  <div>
  <h3 id="modal-role-title" style="font-size: 1.25rem; font-weight: 800; margin-bottom: 2px;">¡Bienvenido a NEXOBRA!</h3>
- <p style="font-size: 0.8rem; color: var(--text-subtle);">Un último paso antes de arrancar</p>
+ <p style="font-size: .8125rem; color: var(--text-subtle);">Un último paso antes de arrancar</p>
  </div>
  </div>
  </div>
@@ -1017,8 +1017,8 @@
  <div class="excel-modal" id="offer-picker-modal" role="dialog" aria-labelledby="modal-offer-picker-title" style="max-width: 520px;">
  <div class="modal-header">
  <div>
- <h3 id="modal-offer-picker-title" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">Elegir proveedor</h3>
- <p id="offer-picker-subtitle" style="font-size: 0.8rem; color: var(--text-subtle);"></p>
+ <h3 id="modal-offer-picker-title" style="font-size: 1.125rem; font-weight: 800; margin-bottom: 2px;">Elegir proveedor</h3>
+ <p id="offer-picker-subtitle" style="font-size: .8125rem; color: var(--text-subtle);"></p>
  </div>
  <button class="modal-close-btn" id="offer-picker-modal-close-btn">&times;</button>
  </div>
@@ -1032,13 +1032,13 @@
  <div class="excel-modal" id="material-history-modal" role="dialog" aria-labelledby="modal-material-history-title" style="max-width: 640px;">
  <div class="modal-header">
  <div>
- <h3 id="modal-material-history-title" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">Evolución histórica</h3>
- <p id="material-history-subtitle" style="font-size: 0.8rem; color: var(--text-subtle);"></p>
+ <h3 id="modal-material-history-title" style="font-size: 1.125rem; font-weight: 800; margin-bottom: 2px;">Evolución histórica</h3>
+ <p id="material-history-subtitle" style="font-size: .8125rem; color: var(--text-subtle);"></p>
  </div>
  <button class="modal-close-btn" id="material-history-modal-close-btn">&times;</button>
  </div>
  <div class="modal-body">
- <div id="material-history-status" style="font-size: 0.85rem; color: var(--text-muted); padding: 1rem 0;"></div>
+ <div id="material-history-status" style="font-size: .875rem; color: var(--text-muted); padding: 1rem 0;"></div>
  <canvas id="material-history-chart" height="240" style="display:none;"></canvas>
  </div>
  </div>
@@ -1048,8 +1048,8 @@
  <div class="excel-modal" id="compare-modal" role="dialog" aria-labelledby="modal-compare-title" style="max-width: 640px;">
  <div class="modal-header">
  <div>
- <h3 id="modal-compare-title" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">Comparar ofertas</h3>
- <p id="compare-modal-subtitle" style="font-size: 0.8rem; color: var(--text-subtle);"></p>
+ <h3 id="modal-compare-title" style="font-size: 1.125rem; font-weight: 800; margin-bottom: 2px;">Comparar ofertas</h3>
+ <p id="compare-modal-subtitle" style="font-size: .8125rem; color: var(--text-subtle);"></p>
  </div>
  <button class="modal-close-btn" id="compare-modal-close-btn">&times;</button>
  </div>
@@ -1063,8 +1063,8 @@
  <div class="excel-modal" id="new-material-modal" role="dialog" aria-labelledby="modal-new-material-title" style="max-width: 480px;">
  <div class="modal-header">
  <div>
- <h3 id="modal-new-material-title" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">Proponer material nuevo</h3>
- <p style="font-size: 0.8rem; color: var(--text-subtle);">Para productos o servicios que todavía no están en el catálogo de NEXOBRA.</p>
+ <h3 id="modal-new-material-title" style="font-size: 1.125rem; font-weight: 800; margin-bottom: 2px;">Proponer material nuevo</h3>
+ <p style="font-size: .8125rem; color: var(--text-subtle);">Para productos o servicios que todavía no están en el catálogo de NEXOBRA.</p>
  </div>
  <button class="modal-close-btn" id="new-material-modal-close-btn">&times;</button>
  </div>
@@ -1101,7 +1101,7 @@
  <div class="modal-icon-badge"></div>
  <div>
  <h3 id="modal-excel-title" style="font-size: 1.25rem; font-weight: 800; margin-bottom: 2px;">Procesador Masivo de Cómputos en Excel</h3>
- <p style="font-size: 0.8rem; color: var(--text-subtle);">Subí tu listado de materiales y descargá una cotización con base, fecha y factor de actualización informados</p>
+ <p style="font-size: .8125rem; color: var(--text-subtle);">Subí tu listado de materiales y descargá una cotización con base, fecha y factor de actualización informados</p>
  </div>
  </div>
  <button class="modal-close-btn" id="excel-modal-close-btn">&times;</button>
@@ -1116,7 +1116,7 @@
  <select id="excel-target-year" class="form-select" style="flex:1; min-width:0;"></select>
  <select id="excel-target-month" class="form-select" style="flex:1.4; min-width:0;"></select>
  </div>
- <label style="display:flex; align-items:center; gap:6px; margin-top:8px; font-weight:400; font-size:0.8rem; cursor:pointer;">
+ <label style="display:flex; align-items:center; gap:6px; margin-top:8px; font-weight:400; font-size:.8125rem; cursor:pointer;">
  <input type="checkbox" id="excel-use-custom-factor" style="width:auto;">Usar un factor personalizado en vez del período de arriba
  </label>
  </div>
@@ -1139,8 +1139,8 @@
  <div class="file-dropzone" id="excel-dropzone">
  <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" style="display: none;">
  <div class="dropzone-icon"></div>
- <h4 style="font-size: 1.05rem; font-weight: 700; margin-bottom: 6px;">Arrastrá tu archivo Excel (.xlsx) o hacé clic para seleccionar</h4>
- <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 12px;">Admite planillas con columnas: <em>"Material / Descripción"</em> y <em>"Cantidad"</em> (o Código de material).
+ <h4 style="font-size: 1rem; font-weight: 700; margin-bottom: 6px;">Arrastrá tu archivo Excel (.xlsx) o hacé clic para seleccionar</h4>
+ <p style="font-size: .8125rem; color: var(--text-muted); margin-bottom: 12px;">Admite planillas con columnas: <em>"Material / Descripción"</em> y <em>"Cantidad"</em> (o Código de material).
  </p>
  <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
  <button class="btn-computo" id="btn-browse-file" type="button">Seleccionar archivo Excel</button>
@@ -1153,7 +1153,7 @@
  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px;">
  <div>
  <h4 style="font-size: 1rem; font-weight: 800;" id="excel-results-heading">Materiales cotizados con éxito</h4>
- <span style="font-size: 0.8rem; color: var(--text-muted);" id="excel-stats-text"></span>
+ <span style="font-size: .8125rem; color: var(--text-muted);" id="excel-stats-text"></span>
  </div>
  <div style="display: flex; gap: 8px; flex-wrap: wrap;">
  <button class="btn-computo" id="btn-save-excel-to-computo" style="background-color: var(--brand-yellow); color: var(--brand-dark);">
@@ -1230,7 +1230,7 @@
 
  <div id="labor-grid" class="products-grid"><!-- se completa con loadLaborSeries() --></div>
 
- <p class="pilar-text" style="margin-top: 1.5rem; font-size: 0.8rem; color: var(--text-muted);">Fuente: UOCRA. Los valores de Oficial Especializado, Oficial, Medio Oficial y Ayudante son jornales por hora, sin cargas sociales. El valor de Sereno corresponde al mensual convencional. Son valores orientativos, sin cargas sociales, impuestos ni flete incluidos: confirmá siempre el convenio vigente antes de presupuestar. Solo se muestran los meses en los que también hay dato de IPC cargado, para que el presupuesto de materiales y mano de obra quede siempre con la misma fecha de referencia.
+ <p class="pilar-text" style="margin-top: 1.5rem; font-size: .8125rem; color: var(--text-muted);">Fuente: UOCRA. Los valores de Oficial Especializado, Oficial, Medio Oficial y Ayudante son jornales por hora, sin cargas sociales. El valor de Sereno corresponde al mensual convencional. Son valores orientativos, sin cargas sociales, impuestos ni flete incluidos: confirmá siempre el convenio vigente antes de presupuestar. Solo se muestran los meses en los que también hay dato de IPC cargado, para que el presupuesto de materiales y mano de obra quede siempre con la misma fecha de referencia.
  </p>
  </div>
  </div>
@@ -1248,7 +1248,7 @@
  </div>
 
  <div id="cuenta-view" class="view-section" style="display: none;">
- <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem; max-width: 860px;">
+ <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem;">
  <div id="cuenta-root" class="cta-root"></div>
  </div>
  </div>
@@ -1315,7 +1315,7 @@
  </a>
  </div>
  <div class="about-origen-text">
- <h3 class="pilar-title" style="font-size: 1.2rem; margin-bottom: 10px;">Un desarrollo nacido en la práctica profesional</h3>
+ <h3 class="pilar-title" style="font-size: 1.25rem; margin-bottom: 10px;">Un desarrollo nacido en la práctica profesional</h3>
  <p class="pilar-text">NEXOBRA nace como una iniciativa de innovación aplicada impulsada por <strong>HIDEAR Construcciones</strong>, una firma enfocada en la ingeniería, el diseño y la gestión eficiente de obras.
  </p>
  <p class="pilar-text">En la práctica diaria de la construcción, detectamos una problemática recurrente: la enorme dispersión de precios, la disparidad en las denominaciones comerciales y el tiempo que insume transformar una lista de insumos en un cómputo métrico real.
@@ -1442,7 +1442,7 @@
  </article>
  </div>
 
- <p class="pilar-text" style="margin-top: 1.5rem; font-size: 0.8rem; color: var(--text-muted);">Fuente: INDEC (IPC, Zona Noreste), UOCRA (Zona A), y los precios reales cargados por proveedores verificados en NEXOBRA. Todos los valores son orientativos, no incluyen impuestos, cargas sociales ni flete. Confirmá siempre el precio final, la disponibilidad y las condiciones con el proveedor.
+ <p class="pilar-text" style="margin-top: 1.5rem; font-size: .8125rem; color: var(--text-muted);">Fuente: INDEC (IPC, Zona Noreste), UOCRA (Zona A), y los precios reales cargados por proveedores verificados en NEXOBRA. Todos los valores son orientativos, no incluyen impuestos, cargas sociales ni flete. Confirmá siempre el precio final, la disponibilidad y las condiciones con el proveedor.
  </p>
  </div>
  </div>
@@ -1871,7 +1871,7 @@
  VISTA: DIRECTORIO DE PROVEEDORES
  ========================================================================= -->
  <div id="provider-public-view" class="view-section" style="display: none;">
- <div class="container" style="padding: 2rem 1.5rem 4rem; max-width: 980px;">
+ <div class="container" style="padding-top: 2rem; padding-bottom: 4rem;">
  <div id="provider-public-content"></div>
  </div>
  </div>
@@ -1885,7 +1885,7 @@
  <div class="catalog-search-box" style="margin-bottom: 1rem;">
  <div style="display:flex; flex-wrap:wrap; gap: 10px; align-items:center;">
  <button type="button" class="btn-computo" id="btn-directory-use-location">Usar mi ubicación</button>
- <label style="font-size:0.85rem; font-weight:600;">Radio:
+ <label style="font-size:.875rem; font-weight:600;">Radio:
  <select id="directory-radius-select" class="sort-select">
  <option value="10">10 km</option>
  <option value="25">25 km</option>
@@ -1904,7 +1904,7 @@
 
  <div class="category-filter-bar" id="directory-category-pills" style="margin-bottom: 1.5rem;"></div>
 
- <div id="directory-status" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;"></div>
+ <div id="directory-status" style="font-size: .875rem; color: var(--text-muted); margin-bottom: 1rem;"></div>
  <div id="directory-cards-container" class="providers-directory-grid"></div>
  <!-- (18/11, auditoría 12/11) Llamado para proveedores en el Directorio. -->
  <div class="provider-cta-card provider-cta-compact">
@@ -1958,7 +1958,7 @@
  <!-- (26/11, hardening) Campo trampa para robots: una persona no lo ve ni lo completa. -->
  <div class="campo-trampa" aria-hidden="true"><label for="contact-form-web">No completar</label><input type="text" id="contact-form-web" name="web" tabindex="-1" autocomplete="off"></div>
  <button type="submit" class="btn-computo" style="width: 100%; justify-content: center;">Enviar</button>
- <p id="contact-form-status" style="margin-top: 10px; font-size: 0.85rem; color: #15803d; display: none;">Formulario enviado con éxito ✓</p>
+ <p id="contact-form-status" style="margin-top: 10px; font-size: .875rem; color: var(--txt-ok); display: none;">Formulario enviado con éxito ✓</p>
  </form>
  </div>
  </div>
@@ -2111,7 +2111,7 @@
  <!-- Fases de obra (05/11): agrupador propio del usuario dentro de este presupuesto, para organizar las tareas por etapa y poder pedir materiales por fase (ver sección "Materiales por fase" más abajo, y el selector de fase en cada tarea). -->
  <details class="drawer-obra-data" id="apu-phases-section">
  <summary>Fases de obra (opcional)</summary>
- <p style="font-size:0.78rem; color:var(--text-muted); margin:0 0 10px;">Creá una fase por cada etapa de la obra (ej. "Cimientos", "Mampostería", "Terminaciones") y después asignale una fase a cada tarea desde su tarjeta, más abajo. Así podés pedir los materiales etapa por etapa en vez de todos juntos.</p>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin:0 0 10px;">Creá una fase por cada etapa de la obra (ej. "Cimientos", "Mampostería", "Terminaciones") y después asignale una fase a cada tarea desde su tarjeta, más abajo. Así podés pedir los materiales etapa por etapa en vez de todos juntos.</p>
  <div id="apu-phases-list"><!-- Apu.renderApuPhasesPanel() --></div>
  <div class="apu-task-row" style="margin-top:10px;">
  <div class="apu-task-row-info" style="flex:1;">
@@ -2127,8 +2127,8 @@
 
  <div id="apu-budget-empty" class="computo-empty-state">
  <div class="empty-icon"></div>
- <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 6px;">Tu presupuesto está vacío</h4>
- <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Sumá una tarea, materiales o mano de obra sueltos, acá o desde Precios.</p>
+ <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">Tu presupuesto está vacío</h4>
+ <p style="font-size: .875rem; color: var(--text-muted); margin-bottom: 12px;">Sumá una tarea, materiales o mano de obra sueltos, acá o desde Precios.</p>
  <button type="button" class="btn-computo" data-apu-goto="agregar">Agregar tareas o materiales</button>
  </div>
 
@@ -2144,9 +2144,9 @@
  <div class="summary-row"><span>Mano de obra:</span><strong id="apu-total-mano-obra">$ 0,00</strong></div>
  <div class="summary-row"><span>Equipos + Herramientas:</span><strong id="apu-total-equipos">$ 0,00</strong></div>
  <div class="summary-row total-row"><span>Total estimado:</span><span id="apu-total-general" style="color: var(--brand-yellow); text-shadow: 0 0 1px #000;">$ 0,00</span></div>
- <p style="font-size: 0.7rem; color: var(--text-subtle); margin: 6px 0 0; line-height: 1.4;">Valores orientativos: materiales con precio de referencia NEXOBRA y mano de obra con el jornal UOCRA del mes. No incluyen cargas sociales, impuestos ni fletes: sumalos con el Factor K en Ajustes.</p>
+ <p style="font-size: .6875rem; color: var(--text-subtle); margin: 6px 0 0; line-height: 1.4;">Valores orientativos: materiales con precio de referencia NEXOBRA y mano de obra con el jornal UOCRA del mes. No incluyen cargas sociales, impuestos ni fletes: sumalos con el Factor K en Ajustes.</p>
  <button type="button" class="btn-computo apu-goto-pedir" data-apu-goto="pedir">Pedir y compartir →</button>
- <button class="btn-action-drawer" id="btn-clear-apu-budget" style="background: none; color: #EF4444; font-size: 0.78rem; text-decoration: underline; margin-top: 4px;">Vaciar presupuesto</button>
+ <button class="btn-action-drawer" id="btn-clear-apu-budget" style="background: none; color: var(--txt-error); font-size: .8125rem; text-decoration: underline; margin-top: 4px;">Vaciar presupuesto</button>
 
 
  </div>
@@ -2157,8 +2157,8 @@
  <!-- PASO 3: PEDIR Y COMPARTIR -->
  <section id="apu-step-pedir" class="apu-step-panel" role="tabpanel" aria-labelledby="apu-step-tab-pedir" hidden>
  <div class="computo-empty-state apu-when-empty">
- <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 6px;">Todavía no hay nada para pedir</h4>
- <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Agregá tareas o materiales y acá te armamos la lista para comprar y el pedido para los corralones.</p>
+ <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">Todavía no hay nada para pedir</h4>
+ <p style="font-size: .875rem; color: var(--text-muted); margin-bottom: 12px;">Agregá tareas o materiales y acá te armamos la lista para comprar y el pedido para los corralones.</p>
  <button type="button" class="btn-computo" data-apu-goto="agregar">Agregar tareas o materiales</button>
  </div>
  <div class="apu-needs-items">
@@ -2183,7 +2183,7 @@
  <details class="provider-section" id="apu-materiales-por-fase-section" style="margin-top: 24px; display:none;">
  <summary>Materiales por fase de obra</summary>
  <div class="provider-section-body">
- <p style="font-size:0.78rem; color:var(--text-muted); margin:0 0 10px;">La misma lista de materiales de arriba, separada por la fase asignada a cada tarea -- para pedir o acopiar de a una etapa. Registrá los pedidos desde la lista consolidada de arriba (es la misma información, solo que ahí ya está todo junto).</p>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin:0 0 10px;">La misma lista de materiales de arriba, separada por la fase asignada a cada tarea — para pedir o acopiar de a una etapa. Registrá los pedidos desde la lista consolidada de arriba (es la misma información, solo que ahí ya está todo junto).</p>
  <div id="apu-materiales-por-fase-body"><!-- Apu.renderApuMaterialesPorFase() --></div>
  </div>
  </details>
@@ -2219,10 +2219,10 @@
  <details class="provider-section" id="apu-curva-inversion-section" style="margin-top: 24px; display:none;">
  <summary>Curva de inversiones (por fase)</summary>
  <div class="provider-section-body">
- <p style="font-size:0.78rem; color:var(--text-muted); margin:0 0 10px;">Gasto de cada fase (barras) y gasto acumulado a lo largo de la obra (línea) -- se arma a partir de la fecha estimada que le pusiste a cada fase, más abajo. Cargá o editá la fecha estimada en "Fases de obra", más arriba.</p>
- <p id="apu-curva-inversion-empty" style="font-size:0.82rem; color:var(--text-muted);">Todavía ninguna fase con tareas asignadas tiene fecha estimada -- cargá una fecha en "Fases de obra" para ver la curva.</p>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin:0 0 10px;">Gasto de cada fase (barras) y gasto acumulado a lo largo de la obra (línea) — se arma a partir de la fecha estimada que le pusiste a cada fase, más abajo. Cargá o editá la fecha estimada en "Fases de obra", más arriba.</p>
+ <p id="apu-curva-inversion-empty" style="font-size:.8125rem; color:var(--text-muted);">Todavía ninguna fase con tareas asignadas tiene fecha estimada — cargá una fecha en "Fases de obra" para ver la curva.</p>
  <canvas id="apu-curva-inversion-chart" height="90" style="display:none;"></canvas>
- <p id="apu-curva-inversion-note" style="font-size:0.72rem; color:var(--text-subtle); margin-top:8px;"></p>
+ <p id="apu-curva-inversion-note" style="font-size:.75rem; color:var(--text-subtle); margin-top:8px;"></p>
  </div>
  </details> </div>
  </section>
@@ -2252,7 +2252,7 @@
  VISTA 6: MI CORRALÓN (Fase C, solo rol 'provider')
  ========================================================================= -->
  <div id="provider-view" class="view-section" style="display: none;">
- <div class="container" style="max-width: 980px;">
+ <div class="container">
  <div class="catalog-header-banner">
  <div>
  <h2 class="catalog-title">Mi Proveedor</h2>
@@ -2278,10 +2278,10 @@
  </div>
  </div>
 
- <div id="provider-public-link-box" style="display:none; margin: 10px 0 16px; padding:10px 12px; background:var(--bg-subtle,#f5f5f0); border-radius:var(--radius-md,10px); font-size:0.82rem;">
+ <div id="provider-public-link-box" style="display:none; margin: 10px 0 16px; padding:10px 12px; background:var(--bg-subtle,#f5f5f0); border-radius:var(--radius-md,10px); font-size:.8125rem;">
  <strong>Tu página pública:</strong> <span id="provider-public-link-text"></span>
- <button type="button" class="btn-action-drawer btn-copy" id="btn-share-provider-link" style="margin-left:8px; padding:4px 10px; font-size:0.78rem;">Compartir</button>
- <button type="button" class="btn-action-drawer btn-copy" id="btn-copy-provider-link" style="margin-left:6px; padding:4px 10px; font-size:0.78rem;">Copiar link</button>
+ <button type="button" class="btn-action-drawer btn-copy" id="btn-share-provider-link" style="margin-left:8px; padding:4px 10px; font-size:.8125rem;">Compartir</button>
+ <button type="button" class="btn-action-drawer btn-copy" id="btn-copy-provider-link" style="margin-left:6px; padding:4px 10px; font-size:.8125rem;">Copiar link</button>
  <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Compartila por WhatsApp, Instagram o donde quieras — muestra tu ficha y tu lista de precios.</p>
  </div>
 
@@ -2372,12 +2372,12 @@
  </div>
  </div>
 
- <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; margin-bottom: 16px;">
+ <label style="display: flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 600; margin-bottom: 16px;">
  <input type="checkbox" id="branch-delivery-available" style="width: auto;">Ofrezco flete/entrega a domicilio
  </label>
 
  <button type="submit" class="btn-computo" id="btn-save-provider-profile">Guardar datos comerciales</button>
- <span id="provider-profile-status" style="margin-left: 10px; font-size: 0.85rem; color: var(--text-muted);"></span>
+ <span id="provider-profile-status" style="margin-left: 10px; font-size: .875rem; color: var(--text-muted);"></span>
  </form>
  </div>
  </details>
@@ -2386,7 +2386,7 @@
  <details class="provider-section">
  <summary>Palabras clave</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Además de tu rubro, sumá palabras sueltas por las que te gustaría que te encuentren (ej: "delivery gratis", "importados", "obra en seco"). Se usan en el buscador del Directorio de Proveedores y, si coinciden, también aparecés sugerido desde el buscador del catálogo principal.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Además de tu rubro, sumá palabras sueltas por las que te gustaría que te encuentren (ej: "delivery gratis", "importados", "obra en seco"). Se usan en el buscador del Directorio de Proveedores y, si coinciden, también aparecés sugerido desde el buscador del catálogo principal.
  </p>
  <div style="display:flex; gap:8px; margin-bottom:14px;">
  <input type="text" id="provider-keyword-input" class="form-select" placeholder="Ej: delivery gratis" maxlength="40" style="flex:1;">
@@ -2412,7 +2412,7 @@
  <details class="provider-section">
  <summary>Carga masiva desde Excel/CSV</summary>
  <div class="provider-section-body">
- <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 12px;">Subí un archivo con columnas: <strong>SKU</strong> (tu código propio, opcional), <strong>Nombre</strong> (descripción de tu producto), <strong>Precio</strong>, <strong>Unidad</strong> (opcional — decinos si tu precio es por unidad de compra, ej. "Bolsa", o por unidad de cómputo, ej. "kg"; si no la ponés, asumimos unidad de compra) y opcionalmente <strong>Stock</strong> (en stock / a pedido / agotado). Vamos a intentar emparejar cada fila con el catálogo de NEXOBRA — revisá los resultados antes de confirmar.
+ <p style="font-size: .875rem; color: var(--text-muted); margin-bottom: 12px;">Subí un archivo con columnas: <strong>SKU</strong> (tu código propio, opcional), <strong>Nombre</strong> (descripción de tu producto), <strong>Precio</strong>, <strong>Unidad</strong> (opcional — decinos si tu precio es por unidad de compra, ej. "Bolsa", o por unidad de cómputo, ej. "kg"; si no la ponés, asumimos unidad de compra) y opcionalmente <strong>Stock</strong> (en stock / a pedido / agotado). Vamos a intentar emparejar cada fila con el catálogo de NEXOBRA — revisá los resultados antes de confirmar.
  </p>
  <button class="btn-action-drawer btn-copy" id="btn-download-provider-template" type="button" style="margin-bottom: 12px;">
  ⬇ Descargar plantilla de ejemplo
@@ -2450,7 +2450,7 @@
  <details class="provider-section">
  <summary>Anuncios / Promos</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Publicá una promo corta con fecha de vencimiento (ej: "Esta semana 20% off en cemento"). Se ve al instante en el Directorio de Proveedores y en tu ficha del mapa, y desaparece solo cuando vence.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Publicá una promo corta con fecha de vencimiento (ej: "Esta semana 20% off en cemento"). Se ve al instante en el Directorio de Proveedores y en tu ficha del mapa, y desaparece solo cuando vence.
  </p>
  <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
  <input type="text" id="provider-announcement-message" class="form-select" placeholder="Ej: 20% off en cemento esta semana" maxlength="140" style="flex:2; min-width:200px;">
@@ -2465,7 +2465,7 @@
  <details class="provider-section">
  <summary>Fotos de trabajos realizados</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Subí hasta 3 fotos de trabajos que hiciste -- se ven en tu página pública de NEXOBRA. Se achican solas antes de subir, así no pesan en tu plan de almacenamiento.</p>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Subí hasta 3 fotos de trabajos que hiciste — se ven en tu página pública de NEXOBRA. Se achican solas antes de subir, así no pesan en tu plan de almacenamiento.</p>
  <div id="provider-photos-grid" class="provider-photos-grid"></div>
  <input type="file" id="provider-photo-input" accept="image/*" style="display:none;">
  <button type="button" class="btn-computo" id="btn-add-provider-photo" style="margin-top:10px;">+ Agregar foto</button>
@@ -2491,7 +2491,7 @@
  <option value="100">100 km</option>
  </select>
  </div>
- <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Por cada material que tenés cargado, así se compara tu precio contra la mediana de otros proveedores en el radio elegido. No mostramos precios individuales de la competencia, solo la mediana de la zona.
+ <p style="font-size: .8125rem; color: var(--text-muted); margin-bottom: 12px;">Por cada material que tenés cargado, así se compara tu precio contra la mediana de otros proveedores en el radio elegido. No mostramos precios individuales de la competencia, solo la mediana de la zona.
  </p>
  <div id="provider-dashboard-results"><!-- se completa con loadProviderDashboard() --></div>
  </div>
@@ -2501,7 +2501,7 @@
  <details class="provider-section">
  <summary>Ofertas por mail a tus suscriptores</summary>
  <div class="provider-section-body">
- <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 14px;">Los clientes que se suscriben a tus ofertas (desde tu ficha en el mapa) reciben un mail con tu catálogo activo cuando vos decidís mandarlo. Es aparte de tus favoritos. Máximo un envío cada 24 horas.
+ <p style="font-size: .8125rem; color: var(--text-muted); margin-bottom: 14px;">Los clientes que se suscriben a tus ofertas (desde tu ficha en el mapa) reciben un mail con tu catálogo activo cuando vos decidís mandarlo. Es aparte de tus favoritos. Máximo un envío cada 24 horas.
  </p>
  <div id="provider-broadcast-status"><!-- se completa con loadProviderBroadcastStatus() --></div>
  </div>
@@ -2511,20 +2511,20 @@
  <details class="provider-section" open>
  <summary>Consultas que recibís</summary>
  <div class="provider-section-body">
- <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 14px;">Cada vez que alguien ve tu ficha en el mapa o el Directorio, o te escribe por WhatsApp, queda registrado acá. Arranca a sumar datos desde que activamos esto -- no incluye consultas anteriores.
+ <p style="font-size: .8125rem; color: var(--text-muted); margin-bottom: 14px;">Cada vez que alguien ve tu ficha en el mapa o el Directorio, o te escribe por WhatsApp, queda registrado acá. Arranca a sumar datos desde que activamos esto — no incluye consultas anteriores.
  </p>
  <div id="provider-stats-summary" class="provider-stats-summary-cards"></div>
  <div id="provider-stats-body"><!-- se completa con loadProviderInteractionStats() --></div>
 
  <div style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border-light);">
  <h4 style="margin-bottom:6px;">Informe mensual</h4>
- <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Descargá un PDF con el resumen de un mes puntual: cantidad de consultas, clicks a WhatsApp, materiales más consultados y de dónde te contactan. Ojo: NEXOBRA registra consultas, no ventas -- "material más consultado" no es lo mismo que "material más vendido".
+ <p style="font-size: .8125rem; color: var(--text-muted); margin-bottom: 12px;">Descargá un PDF con el resumen de un mes puntual: cantidad de consultas, clicks a WhatsApp, materiales más consultados y de dónde te contactan. Ojo: NEXOBRA registra consultas, no ventas — "material más consultado" no es lo mismo que "material más vendido".
  </p>
  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
  <input type="month" id="provider-report-month" class="form-input" style="max-width:180px;">
  <button type="button" class="btn-action-drawer btn-copy" onclick="window.nexoBraApp.downloadProviderMonthlyReport()">Descargar informe (PDF)</button>
  </div>
- <div id="provider-report-status" style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;"></div>
+ <div id="provider-report-status" style="font-size:.8125rem; color:var(--text-muted); margin-top:8px;"></div>
  </div>
  </div>
  </details>
@@ -2547,7 +2547,7 @@
  </div>
  <div id="favorites-list" class="computations-list"><!-- se completa con loadFavorites() --></div>
 
- <h3 style="margin: 28px 0 4px; font-size: 1.05rem;">Ofertas por mail</h3>
+ <h3 style="margin: 28px 0 4px; font-size: 1rem;">Ofertas por mail</h3>
  <p class="catalog-subtitle" style="margin-bottom: 14px;">Proveedores que te avisan por mail cuando mandan sus ofertas del día o de la semana.</p>
  <div id="offer-subscriptions-list" class="computations-list"><!-- se completa con loadOfferSubscriptions() --></div>
  </div>
@@ -2568,7 +2568,7 @@
 
  <div class="catalog-header-banner" style="margin-top: 2.5rem;">
  <div>
- <h2 class="catalog-title" style="font-size: 1.4rem;">Alertas de Rubro</h2>
+ <h2 class="catalog-title" style="font-size: 1.5rem;">Alertas de Rubro</h2>
  <p class="catalog-subtitle">Avisos por mail cuando aparece un proveedor nuevo de un rubro puntual cerca tuyo. Se crean desde el Directorio de Proveedores.</p>
  </div>
  </div>
@@ -2580,10 +2580,15 @@
  VISTA 10: PANEL DE ADMINISTRACIÓN (Fase F, solo role='admin')
  ========================================================================= -->
  <div id="admin-view" class="view-section" style="display: none;">
- <div class="container" style="max-width: 1000px;">
+ <div class="container">
+ <!-- (01/12, auditoría) Volver al menú arriba, como migas; el título de la página va en el h2 (antes se repetía "Panel de Administración") -->
+ <div id="admin-page-bar" class="admin-page-bar" hidden>
+ <button type="button" class="admin-volver" data-admin-go="">&larr; Panel de Administración</button>
+ <h3 id="admin-page-title" hidden></h3>
+ </div>
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Panel de Administración</h2>
+ <h2 class="catalog-title" id="admin-main-title">Panel de Administración</h2>
  <p class="catalog-subtitle" id="admin-page-subtitle">Elegí qué querés hacer.</p>
  </div>
  </div>
@@ -2608,10 +2613,6 @@
  <button type="button" class="admin-menu-card" data-admin-go="interesados"><strong>Interesados en el lanzamiento</strong><span>Quiénes pidieron que les avisemos (personas y comercios, por zona). Descargar la lista.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="historial"><strong>Historial de cambios</strong><span>Cada cambio en APU, jornales, materiales, precios base e índices, con restaurar.</span></button>
  </nav>
- <div id="admin-page-bar" class="admin-page-bar" hidden>
- <button type="button" class="btn-action-drawer" data-admin-go="">&larr; Menú del panel</button>
- <h3 id="admin-page-title"></h3>
- </div>
 
  <!-- TABLERO DEL SITIO (16/11, a pedido del usuario: los contadores que estaban en el home pasan acá, solo para administradores, ampliados con el recorrido de las visitas y su origen. Datos: función get_admin_dashboard, migración 032). -->
  <details class="provider-section admin-dash" open data-admin-page="tablero">
@@ -2701,7 +2702,7 @@
  <div id="admin-material-results" class="provider-search-results"></div>
 
  <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light, #eee);">
- <h4 style="margin-bottom: 10px; font-size: 0.9rem;">O navegá el listado completo</h4>
+ <h4 style="margin-bottom: 10px; font-size: .875rem;">O navegá el listado completo</h4>
  <div class="provider-bulk-edit" style="margin-bottom: 14px;">
  <label for="admin-material-date-filter">Modificados desde:</label>
  <input type="date" id="admin-material-date-filter" class="form-select" style="width: auto;">
@@ -2757,7 +2758,7 @@
  </div>
  <div class="config-field">
  <label for="admin-edit-precio-computo">Precio base — cómputo
- <button type="button" id="btn-recalc-precio-computo" style="font-size:0.7rem; margin-left:6px; padding:2px 6px;">↻ Calcular (venta ÷ envase)</button>
+ <button type="button" id="btn-recalc-precio-computo" style="font-size:.6875rem; margin-left:6px; padding:2px 6px;">↻ Calcular (venta ÷ envase)</button>
  </label>
  <input type="number" id="admin-edit-precio-computo" class="form-select" min="0" step="0.01">
  </div>
@@ -2767,7 +2768,7 @@
  <input type="text" id="admin-edit-tags" class="form-select" placeholder="cemento, portland, loma negra, 50kg">
  </div>
 
- <h5 style="margin: 16px 0 10px; font-size:0.85rem;">Ficha técnica (opcional)</h5>
+ <h5 style="margin: 16px 0 10px; font-size:.875rem;">Ficha técnica (opcional)</h5>
  <div class="excel-config-grid" style="margin-bottom: 12px;">
  <div class="config-field">
  <label for="admin-edit-brand">Marca</label>
@@ -2786,7 +2787,7 @@
  <label for="admin-edit-technical-description">Descripción técnica</label>
  <textarea id="admin-edit-technical-description" class="form-select" rows="2" style="width:100%; resize:vertical;"></textarea>
  </div>
- <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; font-weight:600; margin-bottom:14px;">
+ <label style="display:flex; align-items:center; gap:8px; font-size:.875rem; font-weight:600; margin-bottom:14px;">
  <input type="checkbox" id="admin-edit-active" style="width:auto;">Material activo (visible en el catálogo)
  </label>
  <div style="display:flex; gap:8px;">
@@ -2801,7 +2802,7 @@
  <details class="provider-section" data-admin-page="materiales">
  <summary>Sugerencias técnicas pendientes</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Marca, descripción técnica y rendimiento que sugirieron proveedores para materiales de su catálogo. Se aplican al material recién cuando las aprobás.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Marca, descripción técnica y rendimiento que sugirieron proveedores para materiales de su catálogo. Se aplican al material recién cuando las aprobás.
  </p>
  <div id="admin-tech-suggestions-list"></div>
  </div>
@@ -2811,7 +2812,7 @@
  <details class="provider-section" data-admin-page="tablero">
  <summary>Analítica de búsquedas</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Qué busca la gente en el catálogo y en el mapa. Las búsquedas con <strong>0 resultados</strong> son las más valiosas: es literalmente lo que alguien quiso encontrar y no está en NEXOBRA todavía (ni en el catálogo, ni con proveedores cerca).
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Qué busca la gente en el catálogo y en el mapa. Las búsquedas con <strong>0 resultados</strong> son las más valiosas: es literalmente lo que alguien quiso encontrar y no está en NEXOBRA todavía (ni en el catálogo, ni con proveedores cerca).
  </p>
  <div style="display:flex; gap:10px; margin-bottom:16px;">
  <button class="btn-computo" id="btn-analytics-zero-results">Sin resultados</button>
@@ -2825,7 +2826,7 @@
  <details class="provider-section" open data-admin-page="indices">
  <summary>Índices (IPC y Mano de Obra)</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Cargá acá el valor de cada mes para el IPC (materiales) o para cualquiera de los roles de UOCRA (mano de obra). Si volvés a cargar un mes que ya existía, se actualiza el valor (no se duplica).
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Cargá acá el valor de cada mes para el IPC (materiales) o para cualquiera de los roles de UOCRA (mano de obra). Si volvés a cargar un mes que ya existía, se actualiza el valor (no se duplica).
  </p>
  <div class="excel-config-grid" style="margin-bottom:14px;">
  <div class="config-field">
@@ -2843,7 +2844,7 @@
  </div>
  <button class="btn-computo" id="btn-save-index-value" type="button" style="margin-bottom:16px;">Guardar valor</button>
 
- <h4 style="font-size:0.85rem; margin-bottom:8px;">Últimos valores cargados de esta serie</h4>
+ <h4 style="font-size:.875rem; margin-bottom:8px;">Últimos valores cargados de esta serie</h4>
  <div id="admin-index-recent-values" class="provider-search-results"></div>
  </div>
  </details>
@@ -2852,7 +2853,7 @@
  <details class="provider-section" data-admin-page="indices">
  <summary>Actualizar precios base desde Excel (revista)</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Para cuando salga una edición nueva de la revista de precios. El Excel tiene que tener las columnas <strong>Código</strong>, <strong>Precio Venta</strong> y, opcional, <strong>Precio Cómputo</strong>. Por cada material, el precio base anterior queda guardado como historial (no se borra) y este pasa a ser el activo.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Para cuando salga una edición nueva de la revista de precios. El Excel tiene que tener las columnas <strong>Código</strong>, <strong>Precio Venta</strong> y, opcional, <strong>Precio Cómputo</strong>. Por cada material, el precio base anterior queda guardado como historial (no se borra) y este pasa a ser el activo.
  </p>
  <div class="excel-config-grid" style="margin-bottom:14px;">
  <div class="config-field">
@@ -2866,7 +2867,7 @@
  </div>
  <input type="file" id="admin-bulk-price-file" accept=".xlsx,.xls,.csv" style="display:none;">
  <label for="admin-bulk-price-file" class="btn-action-drawer btn-copy" style="display:inline-flex; cursor:pointer;">Elegir archivo Excel</label>
- <span id="admin-bulk-price-filename" style="font-size:0.8rem; color:var(--text-muted); margin-left:8px;"></span>
+ <span id="admin-bulk-price-filename" style="font-size:.8125rem; color:var(--text-muted); margin-left:8px;"></span>
  <div id="admin-bulk-price-preview" style="margin-top:14px;"></div>
  </div>
  </details>
@@ -2875,7 +2876,7 @@
  <details class="provider-section" open data-admin-page="proveedores">
  <summary>Gestionar proveedores</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Creá un proveedor vos mismo y cargale sus datos y precios reales como primer paso -- ideal para arrancar con un corralón que todavía no quiere cargar nada por su cuenta. Más adelante, si el negocio quiere hacerse cargo, se lo podés <strong>transferir</strong> a su propio email sin perder el catálogo ya cargado.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Creá un proveedor vos mismo y cargale sus datos y precios reales como primer paso — ideal para arrancar con un corralón que todavía no quiere cargar nada por su cuenta. Más adelante, si el negocio quiere hacerse cargo, se lo podés <strong>transferir</strong> a su propio email sin perder el catálogo ya cargado.
  </p>
 
  <div id="admin-prov-manage-picker">
@@ -2904,10 +2905,10 @@
  </div>
  </div>
 
- <div id="admin-prov-public-link-box" style="display:none; margin: 10px 0 16px; padding:10px 12px; background:var(--bg-subtle,#f5f5f0); border-radius:var(--radius-md,10px); font-size:0.82rem;">
+ <div id="admin-prov-public-link-box" style="display:none; margin: 10px 0 16px; padding:10px 12px; background:var(--bg-subtle,#f5f5f0); border-radius:var(--radius-md,10px); font-size:.8125rem;">
  <strong>Página pública:</strong> <span id="admin-prov-public-link-text"></span>
- <button type="button" class="btn-action-drawer btn-copy" id="btn-admin-share-provider-link" style="margin-left:8px; padding:4px 10px; font-size:0.78rem;">Compartir</button>
- <button type="button" class="btn-action-drawer btn-copy" id="btn-admin-copy-provider-link" style="margin-left:6px; padding:4px 10px; font-size:0.78rem;">Copiar link</button>
+ <button type="button" class="btn-action-drawer btn-copy" id="btn-admin-share-provider-link" style="margin-left:8px; padding:4px 10px; font-size:.8125rem;">Compartir</button>
+ <button type="button" class="btn-action-drawer btn-copy" id="btn-admin-copy-provider-link" style="margin-left:6px; padding:4px 10px; font-size:.8125rem;">Copiar link</button>
  <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Pasale este link al proveedor — lo puede pegar en su WhatsApp o Instagram apenas se sume.</p>
  </div>
 
@@ -2995,21 +2996,21 @@
  </div>
  </div>
 
- <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 600; margin-bottom: 16px;">
+ <label style="display: flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 600; margin-bottom: 16px;">
  <input type="checkbox" id="admin-branch-delivery-available" style="width: auto;">Ofrece flete/entrega a domicilio
  </label>
 
  <button type="submit" class="btn-computo" id="btn-admin-save-prov-profile">Guardar datos comerciales</button>
- <span id="admin-prov-profile-status" style="margin-left: 10px; font-size: 0.85rem; color: var(--text-muted);"></span>
+ <span id="admin-prov-profile-status" style="margin-left: 10px; font-size: .875rem; color: var(--text-muted);"></span>
  </form>
 
  <h4 class="provider-subsection-title">Transferir a un dueño real</h4>
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Si el negocio ya se registró en NEXOBRA con su propio email, transferíselo acá: pasa a ser el dueño de esta ficha (con todo el catálogo ya cargado) y vos dejás de administrarla desde este panel.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:10px;">Si el negocio ya se registró en NEXOBRA con su propio email, transferíselo acá: pasa a ser el dueño de esta ficha (con todo el catálogo ya cargado) y vos dejás de administrarla desde este panel.
  </p>
- <p id="admin-prov-owner-info" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px;"></p>
+ <p id="admin-prov-owner-info" style="font-size:.8125rem; color:var(--text-muted); margin-bottom:10px;"></p>
  <div style="display:flex; gap:8px; margin-bottom:24px; flex-wrap:wrap;">
  <input type="email" id="admin-prov-transfer-email" class="form-select" placeholder="email@delnegocio.com" style="flex:1; min-width:200px;">
- <button type="button" class="btn-action-drawer" style="color:#b91c1c;" id="btn-admin-prov-transfer">Transferir proveedor</button>
+ <button type="button" class="btn-action-drawer" style="color:var(--txt-error);" id="btn-admin-prov-transfer">Transferir proveedor</button>
  </div>
 
  <h4 class="provider-subsection-title">Palabras clave</h4>
@@ -3048,7 +3049,7 @@
  <div id="admin-prov-catalog-list" class="provider-catalog-list"></div>
 
  <h4 class="provider-subsection-title">Anuncios / Promos</h4>
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Promo corta con fecha de vencimiento (ej: "Esta semana 20% off en cemento") -- se ve al instante en el Directorio y en la ficha del mapa, y desaparece sola al vencer.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:10px;">Promo corta con fecha de vencimiento (ej: "Esta semana 20% off en cemento") — se ve al instante en el Directorio y en la ficha del mapa, y desaparece sola al vencer.
  </p>
  <div style="display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap;">
  <input type="text" id="admin-prov-announcement-message" class="form-select" placeholder="Ej: 20% off en cemento esta semana" maxlength="140" style="flex:2; min-width:200px;">
@@ -3058,7 +3059,7 @@
  <div id="admin-prov-announcements-list"></div>
 
  <h4 class="provider-subsection-title">Fotos de trabajos realizados</h4>
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:10px;">Hasta 3 fotos para su página pública -- se achican solas antes de subir.</p>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:10px;">Hasta 3 fotos para su página pública — se achican solas antes de subir.</p>
  <div id="admin-prov-photos-grid" class="provider-photos-grid"></div>
  <input type="file" id="admin-prov-photo-input" accept="image/*" style="display:none;">
  <button type="button" class="btn-computo" id="btn-admin-add-prov-photo" style="margin-top:10px;">+ Agregar foto</button>
@@ -3107,7 +3108,7 @@
  <details class="provider-section" open data-admin-page="pendientes">
  <summary>Precios pendientes de aprobación</summary>
  <div class="provider-section-body">
- <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:12px;">Materiales nuevos y cambios de precio que cargaron los proveedores. El stock se refleja al instante y no aparece acá.</p>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:12px;">Materiales nuevos y cambios de precio que cargaron los proveedores. El stock se refleja al instante y no aparece acá.</p>
  <div id="admin-pending-offers"></div>
  </div>
  </details>
@@ -3116,7 +3117,7 @@
  <details class="provider-section" open data-admin-page="pendientes">
  <summary>Reseñas reportadas</summary>
  <div class="provider-section-body">
- <p style="font-size:0.82rem; color:var(--text-muted); margin-bottom:14px;">Reseñas que algún usuario marcó como inapropiadas. Podés eliminar la reseña (no se puede deshacer) o descartar el reporte si te parece que está bien como está.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Reseñas que algún usuario marcó como inapropiadas. Podés eliminar la reseña (no se puede deshacer) o descartar el reporte si te parece que está bien como está.
  </p>
  <div id="admin-reported-reviews-list"></div>
  </div>
@@ -3204,7 +3205,7 @@
  <div class="brand-name" style="margin-bottom: 8px;">NEX<span class="accent">OBRA</span></div>
  <p>Planificador de obra: el nexo entre tu obra y los proveedores de tu zona. Precios de referencia trazables, cálculo por tarea y pedidos directos a corralones, sin intermediación en la compra.
  </p>
- <p style="margin-top: 10px; font-size: 0.72rem; font-weight:700; text-transform:uppercase; width: 160px; text-align: justify; text-align-last: justify;">Parte del ecosistema
+ <p style="margin-top: 10px; font-size: .75rem; font-weight:700; text-transform:uppercase; width: 160px; text-align: left; text-align-last: justify;">Parte del ecosistema
  </p>
  <a href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener" style="display:inline-block; margin-top: 6px;">
  <img src="/assets/hidear-logo.png" alt="HIDEAR Construcciones" style="width: 160px; height: auto; filter: brightness(0) invert(1);">
@@ -3302,8 +3303,8 @@
  <div class="excel-modal" id="apu-provider-picker-modal" role="dialog" aria-labelledby="apu-provider-picker-title" style="max-width: 520px;">
  <div class="modal-header">
  <div>
- <h3 id="apu-provider-picker-title" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">Compartir lista de materiales</h3>
- <p style="font-size: 0.8rem; color: var(--text-subtle);">Elegí uno o varios proveedores de NEXOBRA para mandarles la lista por WhatsApp. Te mostramos cuántos materiales de tu lista ya tiene cargados cada uno.</p>
+ <h3 id="apu-provider-picker-title" style="font-size: 1.125rem; font-weight: 800; margin-bottom: 2px;">Compartir lista de materiales</h3>
+ <p style="font-size: .8125rem; color: var(--text-subtle);">Elegí uno o varios proveedores de NEXOBRA para mandarles la lista por WhatsApp. Te mostramos cuántos materiales de tu lista ya tiene cargados cada uno.</p>
  </div>
  <button class="modal-close-btn" id="apu-provider-picker-close-btn">&times;</button>
  </div>
@@ -3311,7 +3312,7 @@
  <input type="text" id="apu-provider-picker-search" class="form-select" placeholder="Nombre del proveedor o localidad...">
  <div id="apu-provider-picker-results" style="margin-top:12px; max-height:320px; overflow-y:auto;"></div>
  <div id="apu-provider-picker-footer" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-light); display:flex; align-items:center; justify-content:space-between; gap:10px;">
- <span id="apu-provider-picker-selected-count" style="font-size:0.78rem; color:var(--text-muted);">Ningún proveedor elegido</span>
+ <span id="apu-provider-picker-selected-count" style="font-size:.8125rem; color:var(--text-muted);">Ningún proveedor elegido</span>
  <button class="btn-computo" id="btn-send-apu-provider-selection" disabled>Enviar por WhatsApp</button>
  </div>
  </div>
@@ -3322,8 +3323,8 @@
  <div class="excel-modal" id="apu-material-offer-modal" role="dialog" aria-labelledby="apu-material-offer-title" style="max-width: 520px;">
  <div class="modal-header">
  <div>
- <h3 id="apu-material-offer-title" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">Elegir proveedor para este material</h3>
- <p id="apu-material-offer-subtitle" style="font-size: 0.8rem; color: var(--text-subtle);"></p>
+ <h3 id="apu-material-offer-title" style="font-size: 1.125rem; font-weight: 800; margin-bottom: 2px;">Elegir proveedor para este material</h3>
+ <p id="apu-material-offer-subtitle" style="font-size: .8125rem; color: var(--text-subtle);"></p>
  </div>
  <button class="modal-close-btn" id="apu-material-offer-close-btn">&times;</button>
  </div>
@@ -3337,8 +3338,8 @@
  <div class="excel-modal" id="apu-custom-task-modal" role="dialog" aria-labelledby="apu-custom-task-title" style="max-width: 720px;">
  <div class="modal-header">
  <div>
- <h3 id="apu-custom-task-title" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">Crear tu propia APU</h3>
- <p style="font-size: 0.8rem; color: var(--text-subtle);">Definí la tarea con tus propios rendimientos y agregale los materiales, mano de obra y equipos que quieras.</p>
+ <h3 id="apu-custom-task-title" style="font-size: 1.125rem; font-weight: 800; margin-bottom: 2px;">Crear tu propia APU</h3>
+ <p style="font-size: .8125rem; color: var(--text-subtle);">Definí la tarea con tus propios rendimientos y agregale los materiales, mano de obra y equipos que quieras.</p>
  </div>
  <button class="modal-close-btn" id="apu-custom-task-close-btn">&times;</button>
  </div>
@@ -3404,7 +3405,7 @@
  </div>
  </details>
 
- <h4 style="font-size:0.9rem; font-weight:800; margin: 14px 0 8px;">Componentes agregados</h4>
+ <h4 style="font-size:.875rem; font-weight:800; margin: 14px 0 8px;">Componentes agregados</h4>
  <div id="apu-custom-draft-list" class="apu-task-results"></div>
 
  <div class="excel-config-grid" style="margin-top:16px;">
@@ -3423,8 +3424,8 @@
  <div class="excel-modal" id="provider-claim-modal" role="dialog" aria-labelledby="provider-claim-title" style="max-width: 520px;">
  <div class="modal-header">
  <div>
- <h3 id="provider-claim-title" style="font-size: 1.1rem; font-weight: 800;">Reclamá tu negocio</h3>
- <p style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">Es gratis. Lo revisamos y te contactamos para confirmarlo.</p>
+ <h3 id="provider-claim-title" style="font-size: 1.125rem; font-weight: 800;">Reclamá tu negocio</h3>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-top:2px;">Es gratis. Lo revisamos y te contactamos para confirmarlo.</p>
  </div>
  <button class="modal-close-btn" type="button" onclick="window.nexoBraApp.closeProviderClaim()" aria-label="Cerrar">&times;</button>
  </div>
@@ -3433,13 +3434,14 @@
 
  <div class="modal-backdrop" id="admin-apu-task-backdrop"></div>
  <div class="excel-modal" id="admin-apu-task-modal" role="dialog" aria-labelledby="admin-apu-task-title" style="max-width: 720px;">
- <div class="excel-modal-header">
+ <div class="modal-header">
  <div>
- <h3 id="admin-apu-task-title" style="font-size: 1.15rem; font-weight: 800; margin-bottom: 2px;">Agregar un APU al catálogo</h3>
+ <h3 id="admin-apu-task-title" style="font-size: 1.125rem; font-weight: 800; margin-bottom: 2px;">Agregar un APU al catálogo</h3>
+ <p style="font-size: .8125rem; color: var(--text-subtle);">Guardar y habilitar están siempre abajo, en la barra fija.</p>
  </div>
- <button class="modal-close-btn" id="admin-apu-task-close-btn">&times;</button>
+ <button class="modal-close-btn" id="admin-apu-task-close-btn" type="button" aria-label="Cerrar">&times;</button>
  </div>
- <div class="excel-modal-body">
+ <div class="modal-body admin-apu-modal-body">
  <div class="admin-apu-status-box">
  <label class="admin-apu-check"><input type="checkbox" id="admin-apu-habilitada"> <span><strong>Habilitada en la Calculadora de Obra</strong><small>La ven todos los visitantes.</small></span></label>
  <label class="admin-apu-check"><input type="checkbox" id="admin-apu-revisar"> <span><strong>Marcar para revisar</strong><small>Queda como recordatorio en tu lista.</small></span></label>
@@ -3525,13 +3527,20 @@
  </div>
  </details>
 
- <h4 style="font-size:0.9rem; font-weight:800; margin: 14px 0 8px;">Componentes agregados</h4>
+ <h4 style="font-size:.875rem; font-weight:800; margin: 14px 0 8px;">Componentes agregados</h4>
  <div id="admin-apu-draft-list" class="apu-task-results"></div>
 
- <h4 style="font-size:0.9rem; font-weight:800; margin: 16px 0 8px;">Cómo la va a ver la gente: costo por unidad</h4>
+ <h4 style="font-size:.875rem; font-weight:800; margin: 16px 0 8px;">Cómo la va a ver la gente: costo por unidad</h4>
  <div id="admin-apu-preview" class="admin-apu-preview"></div>
 
- <button class="btn-action-drawer" id="btn-admin-apu-save" style="background: var(--color-success); color:#fff; margin-top:16px;">Guardar en el catálogo de NEXOBRA</button>
+ </div>
+ <div class="modal-footer admin-apu-modal-footer">
+ <span class="admin-apu-footer-estado" id="admin-apu-footer-estado" aria-live="polite"></span>
+ <div class="admin-apu-footer-btns">
+ <button class="btn-action-drawer" type="button" id="btn-admin-apu-cancel">Cancelar</button>
+ <button class="btn-action-drawer btn-admin-apu-save" type="button" id="btn-admin-apu-save">Guardar en el catálogo de NEXOBRA</button>
+ <button class="btn-computo" type="button" id="btn-admin-apu-save-enable">Guardar y habilitar</button>
+ </div>
  </div>
  </div>
 
