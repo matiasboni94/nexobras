@@ -149,9 +149,9 @@
  <button type="button" id="btn-open-my-provider" style="display: none;">Mi Proveedor</button>
  <button type="button" id="btn-open-trabajos" data-goto-view="trabajos" style="display: none;">Pedí presupuesto (prueba)</button>
  <button type="button" id="btn-open-admin" style="display: none;">Panel de Admin <span id="admin-pending-badge" class="admin-pending-badge" style="display:none;"></span></button>
- <button type="button" id="btn-open-cuenta" data-goto-view="cuenta">Mi cuenta y avisos</button>
+ <button type="button" id="btn-open-cuenta" data-goto-view="cuenta">Mi perfil y avisos</button>
  <button type="button" id="btn-ver-como-usuario" data-accion-modo="usuario" hidden>Ver el sitio como usuario</button>
- <button type="button" id="btn-open-profile">Mi Perfil</button>
+ <button type="button" id="btn-open-profile" hidden>Mi Perfil</button>
  <button type="button" id="btn-logout" class="danger">Cerrar sesión</button>
  </div>
  </div>
@@ -1236,6 +1236,13 @@
  aparece en el menú; la vivienda modelo se publica después de revisar las APUs)
  ========================================================================= -->
  <!-- (24/11) MI CUENTA: configuración inicial y avisos (lo dibuja js/cuenta.js) -->
+ <!-- (01/12) Página de un cartel con QR sin asignar: /q/<código> (js/qr.js) -->
+ <div id="qr-view" class="view-section" style="display: none;">
+ <div class="container" style="padding-top: 2rem; padding-bottom: 3rem; max-width: 720px;">
+ <div id="qr-root"></div>
+ </div>
+ </div>
+
  <div id="cuenta-view" class="view-section" style="display: none;">
  <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem; max-width: 860px;">
  <div id="cuenta-root" class="cta-root"></div>
@@ -1446,6 +1453,8 @@
  <h2 class="catalog-title">Guía de Uso</h2>
  <p class="catalog-subtitle">Abrí una sección para ver cómo funciona, con ejemplos.</p>
  </div>
+ <!-- (01/12) Ayuda: preguntas frecuentes y recorridos guiados (js/ayuda.js) -->
+ <button type="button" class="btn-hero-secondary guia-btn-ayuda" onclick="window.nexoBraApp.abrirAyuda()">Preguntas frecuentes y recorridos guiados</button>
  </div>
 
  <!-- (24/11, 25/11) La guía cambia según quién la lee: visitante (sin cuenta), usuario, técnico u oficio, o proveedor. Cada bloque marcado con data-para se muestra solo para esos perfiles (main.js: setGuidePerfil). -->
@@ -2088,6 +2097,10 @@
  <input type="text" id="apu-k-factor-display" readonly placeholder="—">
  </label>
  </div>
+ <div class="apu-k-mio">
+ <button type="button" class="btn-action-drawer" onclick="window.nexoBraApp.usarMiK()">Usar mi Factor K</button>
+ <button type="button" class="btn-action-drawer" onclick="window.nexoBraApp.guardarComoMiK()">Guardar como mi Factor K</button>
+ </div>
  <p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">El factor K se calcula solo a partir de estos 4 coeficientes (igual que la planilla de referencia) y se aplica multiplicando el precio de cada material/mano de obra/equipo del presupuesto. Dejá los 4 vacíos para costo puro (sin K). ¿Qué es cada coeficiente? Mirá la sección "Factor K" en la Guía de Uso (menú de cuenta).</p>
  </details>
 
@@ -2420,6 +2433,15 @@
  </div>
  </details>
 
+ <!-- (01/12) CARTEL CON QR PARA EL LOCAL (js/qr.js, migración 051) -->
+ <details class="provider-section" id="provider-qr-section">
+ <summary>Cartel con QR para tu local</summary>
+ <div class="provider-section-body">
+ <p class="provider-section-help">Imprimilo y pegalo en el mostrador o la vidriera: tus clientes lo escanean y ven tus precios y dejan su reseña. Los escaneos se suman a tu reporte mensual.</p>
+ <div id="provider-qr-preview"><button type="button" class="btn-computo" onclick="window.nexoBraApp.prepararCartelQr()">Ver mi cartel</button></div>
+ </div>
+ </details>
+
  <!-- ANUNCIOS / PROMOS TEMPORALES -->
  <details class="provider-section">
  <summary>Anuncios / Promos</summary>
@@ -2568,6 +2590,8 @@
  <!-- (26/11, paquete 2) js/panel-datos.js, migración 048 -->
  <button type="button" class="admin-menu-card" data-admin-go="profesionales"><strong>Profesionales y oficios</strong><span>Verificar matrículas y aprobar el acceso a la versión profesional de la Calculadora.</span><em class="admin-menu-badge" id="admin-menu-badge-profesionales" hidden></em></button>
  <button type="button" class="admin-menu-card" data-admin-go="rendimientos"><strong>Rendimientos de mercado</strong><span>Lo que usan los usuarios frente a tu base: alertas, cortes por ciudad y rol, y decisiones.</span><em class="admin-menu-badge" id="admin-menu-badge-rendimientos" hidden></em></button>
+ <button type="button" class="admin-menu-card" data-admin-go="qr"><strong>QR y carteles</strong><span>Carteles con QR para los locales: generar una tanda, asignarlos y ver cuántas veces los escanean.</span></button>
+ <button type="button" class="admin-menu-card" data-admin-go="ayuda"><strong>Ayuda del sitio</strong><span>Lo que la gente busca en Ayuda y no encuentra respuesta.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="interesados"><strong>Interesados en el lanzamiento</strong><span>Quiénes pidieron que les avisemos (personas y comercios, por zona). Descargar la lista.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="historial"><strong>Historial de cambios</strong><span>Cada cambio en APU, jornales, materiales, precios base e índices, con restaurar.</span></button>
  </nav>
@@ -3093,6 +3117,14 @@
  <details class="provider-section" open data-admin-page="rendimientos">
  <summary>Rendimientos de mercado</summary>
  <div class="provider-section-body" id="pd-rend-root"></div>
+ </details>
+ <details class="provider-section" open data-admin-page="qr">
+ <summary>QR y carteles</summary>
+ <div class="provider-section-body" id="admin-qr-root"></div>
+ </details>
+ <details class="provider-section" open data-admin-page="ayuda">
+ <summary>Ayuda: búsquedas sin respuesta</summary>
+ <div class="provider-section-body" id="admin-ayuda-root"></div>
  </details>
  <details class="provider-section" open data-admin-page="interesados">
  <summary>Interesados en el lanzamiento</summary>

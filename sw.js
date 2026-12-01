@@ -25,7 +25,7 @@
 // este archivo TAMBIÉN y cambiá el número de acá abajo (SW_VERSION) --
 // alcanza con sumarle 1. Eso hace que el Service Worker se reinstale solo y
 // tire a la basura la caché anterior.
-const SW_VERSION = 'v65';
+const SW_VERSION = 'v68';
 
 const SHELL_CACHE = `nexobra-shell-${SW_VERSION}`;
 const DATA_CACHE = `nexobra-data-${SW_VERSION}`;
@@ -51,6 +51,11 @@ const SHELL_ASSETS = [
   '/js/cuenta.js',
   '/js/modo.js',
   '/js/lanzamiento.js',
+  '/js/qr.js',
+  '/js/perfil.js',
+  '/js/ayuda.js',
+  '/js/ayuda-datos.js',
+  '/js/vendor/qrcode.js',
   '/js/main.js',
   // (26/11) admin.js, casa.js y panel-datos.js NO van acá: son solo para el
   // admin y se bajan a pedido (import dinámico). Igual quedan en caché la
@@ -144,6 +149,10 @@ self.addEventListener('fetch', (event) => {
 
   // Carga directa de la página (abrir/refrescar) -- último HTML conocido
   // si no hay red.
+  // (01/12) Carteles con QR: siempre a la red (el Worker decide adónde va y
+  // cuenta el escaneo); nunca desde la caché.
+  if (isSameOrigin && url.pathname.startsWith('/q/')) return;
+
   if (request.mode === 'navigate') {
     event.respondWith(
       networkFirst(request, SHELL_CACHE).catch(() => caches.match('/index.html')),

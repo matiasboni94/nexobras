@@ -81,7 +81,7 @@ const ROUTES = {
   },
   // (24/11) Prueba cerrada: no se indexa.
   '/pedi-presupuesto': { title: 'Pedí presupuesto (prueba cerrada) | NEXOBRA', index: false },
-  '/mi-cuenta': { title: 'Mi cuenta y avisos | NEXOBRA', index: false },
+  '/mi-cuenta': { title: 'Mi perfil | NEXOBRA', index: false },
   '/mis-presupuestos': { title: 'Listas anteriores (Mi Cómputo) | NEXOBRA', index: false },
   '/mis-presupuestos-de-obra': { title: 'Mis presupuestos | NEXOBRA', index: false },
   '/mi-proveedor': { title: 'Panel de proveedor | NEXOBRA', index: false },
@@ -124,6 +124,37 @@ async function supabaseGet(path) {
   });
   if (!res.ok) throw new Error(`Supabase ${res.status}`);
   return res.json();
+}
+
+/**
+ * (01/12) Cartel con QR: pregunta a Supabase adónde va el código (qr_resolver
+ * suma el escaneo). Asignado → 302 a la ficha del comercio. Sin asignar o si
+ * Supabase no responde → la app, que muestra "todavía no activó su página"
+ * (y, al admin, el buscador para asignarlo). Nunca se cachea: el destino
+ * puede cambiar sin reimprimir el cartel.
+ */
+async function serveQr(request, env, codigo) {
+  const base = (env && env.SUPABASE_URL) || SUPABASE_URL;
+  const key = (env && env.SUPABASE_ANON_KEY) || SUPABASE_ANON_KEY;
+  try {
+    const res = await fetch(`${base}/rest/v1/rpc/qr_resolver`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_codigo: codigo }),
+    });
+    if (res.ok) {
+      const info = await res.json();
+      if (info && info.estado === 'asignado' && info.slug) {
+        const origin = new URL(request.url).origin;
+        const destino = `${origin}/proveedor/${encodeURIComponent(info.slug)}?utm_source=qr&utm_medium=cartel&qr=${codigo}${info.destino === 'resenas' ? '#resenas' : ''}`;
+        return new Response(null, { status: 302, headers: { Location: destino, 'Cache-Control': 'no-store' } });
+      }
+    }
+  } catch (err) { /* si Supabase no responde, la app lo vuelve a intentar */ }
+  const page = await servePage(request, env, { title: 'Código QR | NEXOBRA', description: 'Cartel de NEXOBRA para comercios de materiales de construcción.', index: false, canonical: `/q/${codigo}` });
+  const out = new Response(page.body, page);
+  out.headers.set('Cache-Control', 'no-store');
+  return out;
 }
 
 /** La app (index.html) con los meta tags de esta página. status 404 para las que no existen. */
@@ -326,6 +357,10 @@ async function handleRequest(request, env) {
       const privado = r.index === false || url.searchParams.has('share') || url.searchParams.has('apu_share');
       return servePage(request, env, { ...r, index: !privado, canonical: path });
     }
+
+    // (01/12) QR dinámicos de los carteles: /q/<código> (migración 051)
+    const qr = path.match(/^\/q\/([A-Za-z0-9]{5})$/);
+    if (qr) return serveQr(request, env, qr[1].toUpperCase());
 
     const prov = path.match(/^\/proveedor\/([^/]+)$/);
     if (prov) return serveProvider(request, env, decodeURIComponent(prov[1]));
