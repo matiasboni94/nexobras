@@ -143,7 +143,7 @@ import * as ST from './state.js';
  .order('updated_at', { ascending: false });
 
  if (error) {
- ST.myComputationsList.innerHTML = `<p style="color:#b91c1c;">${ST.friendlyError(error, 'cargar Mis Presupuestos')}</p>`;
+ ST.myComputationsList.innerHTML = `<p style="color:var(--txt-error);">${ST.friendlyError(error, 'cargar Mis Presupuestos')}</p>`;
  return;
  }
 
@@ -151,8 +151,8 @@ import * as ST from './state.js';
  ST.myComputationsList.innerHTML = `
  <div class="computo-empty-state">
  <div class="empty-icon"></div>
- <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 6px;">No tenés listas anteriores</h4>
- <p style="font-size: 0.85rem; color: var(--text-muted);">Tus presupuestos están en "Mis presupuestos" (Calculadora de Obra).</p>
+ <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">No tenés listas anteriores</h4>
+ <p style="font-size: .875rem; color: var(--text-muted);">Tus presupuestos están en "Mis presupuestos" (Calculadora de Obra).</p>
  </div>
  `;
  return;
@@ -489,12 +489,12 @@ import * as ST from './state.js';
  box.id = 'share-link-box';
  box.className = 'share-link-box';
  box.innerHTML = `
- <p style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">Link para compartir (sin login, cualquiera puede verlo):</p>
+ <p style="font-size:.8125rem; font-weight:700; margin-bottom:6px;">Link para compartir (sin login, cualquiera puede verlo):</p>
  <div style="display:flex; gap:6px;">
- <input type="text" value="${ST.escapeHtml(url)}" readonly class="form-select" style="flex:1; min-width:0; font-size:0.78rem;" onclick="this.select()">
+ <input type="text" value="${ST.escapeHtml(url)}" readonly class="form-select" style="flex:1; min-width:0; font-size:.8125rem;" onclick="this.select()">
  <button class="btn-computo" style="flex-shrink:0;" onclick="navigator.clipboard.writeText('${url}'); window.nexoBraApp.showToast('Copiado.')">Copiar</button>
  </div>
- <button style="background:none; border:none; color:var(--text-subtle); font-size:0.72rem; text-decoration:underline; cursor:pointer; margin-top:6px;" onclick="window.nexoBraApp.unshareComputation()">Dejar de compartir</button>
+ <button style="background:none; border:none; color:var(--text-subtle); font-size:.75rem; text-decoration:underline; cursor:pointer; margin-top:6px;" onclick="window.nexoBraApp.unshareComputation()">Dejar de compartir</button>
  `;
  const actions = document.querySelector('.drawer-actions');
  actions.insertAdjacentElement('afterend', box);
@@ -578,7 +578,7 @@ import * as ST from './state.js';
  <span>Total Estimado</span>
  <span>${ST.formatMoney(total)}</span>
  </div>
- <p style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">Valores orientativos, calculados con precios de NEXOBRA al momento de compartir este presupuesto. No incluyen impuestos, cargas sociales ni fletes.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-top:8px;">Valores orientativos, calculados con precios de NEXOBRA al momento de compartir este presupuesto. No incluyen impuestos, cargas sociales ni fletes.
  </p>
  <div style="text-align:center; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--border-light);">
  <p style="margin-bottom:12px;">¿Necesitás armar tu propio presupuesto?</p>
@@ -612,11 +612,11 @@ import * as ST from './state.js';
  <div class="computo-item">
  <div class="computo-item-head">
  <div>
- <span class="card-code" style="font-size: 0.7rem;">${esManoDeObra ? 'MANO DE OBRA' : item.id}</span>
+ <span class="card-code" style="font-size: .6875rem;">${esManoDeObra ? 'MANO DE OBRA' : item.id}</span>
  <h4 class="computo-item-title">${ST.escapeHtml(item.denominacion)}</h4>
  ${pricing.isProviderSourced ? '<span class="cart-badge-provider">Precio fijo del proveedor</span>' : ''}
- ${pricing.projectedFromEarlierMonth ? `<span class="cart-badge-provider" style="background:#fef3c7; color:#92400e;">Con dato de ${ST.monthLabel(pricing.projectedFromEarlierMonth)}</span>` : ''}
- ${item.roundedFrom ? `<span class="cart-badge-provider" style="background:#dbeafe; color:#1e40af;">Redondeado desde ${item.roundedFrom.qty} ${ST.escapeHtml(item.roundedFrom.unit)}</span>` : ''}
+ ${pricing.projectedFromEarlierMonth ? `<span class="cart-badge-provider" style="background:var(--bg-warn); color:var(--txt-warn);">Con dato de ${ST.monthLabel(pricing.projectedFromEarlierMonth)}</span>` : ''}
+ ${item.roundedFrom ? `<span class="cart-badge-provider" style="background:var(--bg-info); color:var(--txt-info);">Redondeado desde ${item.roundedFrom.qty} ${ST.escapeHtml(item.roundedFrom.unit)}</span>` : ''}
  </div>
  <button class="btn-remove-item" onclick="window.nexoBraApp.removeCartItem(${idx})" title="Eliminar ítem">&times;</button>
  </div>
@@ -632,14 +632,14 @@ import * as ST from './state.js';
  step="${esManoDeObra ? 0.5 : 1}"
  onchange="window.nexoBraApp.updateItemQtyInCart(${idx}, parseFloat(this.value) || 1)"
  >
- <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">${ST.escapeHtml(item.unit)}</span>
+ <span style="font-size: .8125rem; font-weight: 600; color: var(--text-muted);">${ST.escapeHtml(item.unit)}</span>
  </div>
  <div style="text-align: right;">
  ${pricing.disponible
- ? `<div style="font-size: 0.74rem; color: var(--text-subtle);">${ST.formatMoney(pricing.unitPrice)}/${ST.escapeHtml(item.unit)}</div>
+ ? `<div style="font-size: .75rem; color: var(--text-subtle);">${ST.formatMoney(pricing.unitPrice)}/${ST.escapeHtml(item.unit)}</div>
  ${pricing.basePrice ? `<div class="cart-price-trace">Base ${ST.formatMoney(pricing.basePrice)} · × ${ST.formatFactor(pricing.factor || 1)}</div>` : ''}
  <div class="computo-item-subtotal">${ST.formatMoney(subtotal)}</div>`
- : `<div style="font-size: 0.74rem; color: #b91c1c;">Sin dato para este mes</div>`
+ : `<div style="font-size: .75rem; color: var(--txt-error);">Sin dato para este mes</div>`
  }
  </div>
  </div>
@@ -674,8 +674,8 @@ import * as ST from './state.js';
  ST.drawerBody.innerHTML = `
  <div class="computo-empty-state">
  <div class="empty-icon"></div>
- <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 6px;">Tu cómputo está vacío</h4>
- <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.5rem;">Sumá materiales y mano de obra desde el catálogo para calcular los costos de tu obra o presupuesto al instante.
+ <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">Tu cómputo está vacío</h4>
+ <p style="font-size: .875rem; color: var(--text-muted); margin-bottom: 1.5rem;">Sumá materiales y mano de obra desde el catálogo para calcular los costos de tu obra o presupuesto al instante.
  </p>
  <button class="btn-computo" onclick="document.getElementById('drawer-close-btn').click(); document.getElementById('nav-btn-catalogo').click();">Explorar catálogo
  </button>
@@ -690,7 +690,7 @@ import * as ST from './state.js';
  <div class="provider-group">
  <div class="provider-group-header">
  <h4> ${ST.escapeHtml(group.businessName)} — ${ST.escapeHtml(group.branchName)}</h4>
- ${group.whatsapp ? `<a class="whatsapp-mini-btn" target="_blank" href="${buildProviderWhatsappUrl(group)}" onclick="window.nexoBraApp.logEvent('provider_contact', 'pedido desde Mi Cómputo')">Mandar pedido a este proveedor</a>` : '<span style="font-size:0.72rem; color:var(--text-muted);">Sin WhatsApp cargado</span>'}
+ ${group.whatsapp ? `<a class="whatsapp-mini-btn" target="_blank" href="${buildProviderWhatsappUrl(group)}" onclick="window.nexoBraApp.logEvent('provider_contact', 'pedido desde Mi Cómputo')">Mandar pedido a este proveedor</a>` : '<span style="font-size:.75rem; color:var(--text-muted);">Sin WhatsApp cargado</span>'}
  </div>
  <div class="provider-group-body">
  ${group.items.map(({ item, idx }) => renderCartItemRow(item, idx)).join('')}
@@ -699,7 +699,7 @@ import * as ST from './state.js';
  `).join('');
 
  const sinProveedorHtml = sinProveedor.length === 0 ? '' : `
- ${groups.length > 0 ? '<p style="font-size:0.78rem; font-weight:700; color:var(--text-muted); margin: 14px 0 8px;">SIN PROVEEDOR ASIGNADO (referencia NEXOBRA)</p>' : ''}
+ ${groups.length > 0 ? '<p style="font-size:.8125rem; font-weight:700; color:var(--text-muted); margin: 14px 0 8px;">SIN PROVEEDOR ASIGNADO (referencia NEXOBRA)</p>' : ''}
  <div class="computo-list">
  ${sinProveedor.map(({ item, idx }) => renderCartItemRow(item, idx)).join('')}
  </div>
@@ -954,7 +954,7 @@ import * as ST from './state.js';
  <div class="header-print">
  <div>
  <div class="logo">NEX<span>OBRA</span></div>
- <div style="font-size: 12px; color: #666; font-weight: bold;">COMPARADOR TÉCNICO & CÓMPUTO DE OBRA</div>
+ <div style="font-size: 12px; color:var(--text-muted); font-weight: bold;">COMPARADOR TÉCNICO & CÓMPUTO DE OBRA</div>
  </div>
  <div class="meta" style="text-align: right;">
  <div>Fecha de emisión: <strong>${dateStr}</strong></div>

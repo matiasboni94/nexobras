@@ -108,8 +108,9 @@ async function dibujarCartel(doc, x0, y0, { codigo, comercio = '', destino = 'fi
   doc.text(frase, x0 + W / 2, y0 + 120, { align: 'center' });
   doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(95, 105, 119);
   doc.text('Escaneá el código con la cámara del celular', x0 + W / 2, y0 + 133, { align: 'center' });
-  doc.setFont('courier', 'bold'); doc.setFontSize(7.5); doc.setTextColor(60);
-  doc.text(`${SITIO}/q/${codigo}`, x0 + W / 2, y0 + 141, { align: 'center' });
+  // (01/12) Pedido de Matías: sin el link con el código (/q/XXXXX) a la vista; solo el sitio
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(8); doc.setTextColor(60);
+  doc.text(SITIO, x0 + W / 2, y0 + 141, { align: 'center' });
 }
 
 async function pdfCarteles(lista, nombreArchivo) {

@@ -52,12 +52,12 @@ import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil ve
  <strong>No encontramos ese material</strong><br>
  <span style="color:var(--text-muted); font-size:0.75rem;">Pero sí hay proveedores en "${ST.escapeHtml(categoriaEncontrada.name)}" cerca tuyo</span>
  </div>
- <button class="btn-computo" style="padding:6px 12px; font-size:0.78rem;" onclick="window.nexoBraApp.goToProvidersDirectoryWithCategory(${ST.escAttr(categoriaEncontrada.id)})">Ver proveedores</button>
+ <button class="btn-computo" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.goToProvidersDirectoryWithCategory(${ST.escAttr(categoriaEncontrada.id)})">Ver proveedores</button>
  </div>
  `;
  return;
  }
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted); padding: 8px 0;">Sin resultados.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted); padding: 8px 0;">Sin resultados.</p>';
  return;
  }
  // (26/11) El buscador de la portada es este: cada resultado va al mapa
@@ -69,8 +69,8 @@ import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil ve
  <span style="color:var(--text-muted); font-size:0.75rem;">${ST.escapeHtml(item.id)} · ${ST.escapeHtml(item.rubro)}</span>
  </div>
  <div class="provider-search-row-acciones">
- <button type="button" class="btn-computo" style="padding:6px 12px; font-size:0.78rem;" onclick="window.nexoBraApp.selectMaterialOnMap(${ST.escAttr(item.id)}, ${ST.escAttr(item.denominacion)})">Ver en el mapa</button>
- <button type="button" class="btn-action-drawer btn-copy" style="padding:6px 12px; font-size:0.78rem;" onclick="window.nexoBraApp.buscarEnCatalogo(${ST.escAttr(item.denominacion)})">Precio</button>
+ <button type="button" class="btn-computo" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.selectMaterialOnMap(${ST.escAttr(item.id)}, ${ST.escAttr(item.denominacion)})">Ver en el mapa</button>
+ <button type="button" class="btn-action-drawer btn-copy" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.buscarEnCatalogo(${ST.escAttr(item.denominacion)})">Precio</button>
  </div>
  </div>
  `).join('') + `
@@ -187,7 +187,7 @@ import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil ve
  if (!hours) return '';
  // white-space: pre-line respeta los saltos de línea que haya escrito el
  // proveedor (ej. "Lun a Vie 8 a 18\nSáb 8 a 13"), sin necesitar HTML.
- return `<p style="font-size:0.8rem; color:var(--text-muted); margin: 4px 0 8px; white-space: pre-line;"> ${ST.escapeHtml(hours)}</p>`;
+ return `<p style="font-size:.8125rem; color:var(--text-muted); margin: 4px 0 8px; white-space: pre-line;"> ${ST.escapeHtml(hours)}</p>`;
  }
 
  function renderAnnouncementBanner(announcement) {
@@ -219,7 +219,7 @@ import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil ve
  // "colgada" la ficha de un proveedor viejo mientras carga la búsqueda nueva.
  ST.mapBranchPanel.innerHTML = `
  <div class="map-branch-panel-empty">
- <div style="font-size: 2rem;"></div>
+ <div style="font-size: 1.875rem;"></div>
  <p>Buscando ofertas de "${materialName}"...</p>
  </div>
  `;
@@ -289,13 +289,13 @@ import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil ve
  : `<div class="price-source-tag ipc">Proyectado por IPC${trace.projectedFromEarlierMonth ? ' de ' + ST.monthLabel(trace.projectedFromEarlierMonth) : ''}</div>`
  }
  </div>
- <p style="font-size:0.78rem; color:var(--text-muted); margin-top:10px;">Este es el precio de referencia general, no de un proveedor puntual cerca tuyo. Probá ampliar el radio de búsqueda para ver ofertas reales de la zona.</p>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-top:10px;">Este es el precio de referencia general, no de un proveedor puntual cerca tuyo. Probá ampliar el radio de búsqueda para ver ofertas reales de la zona.</p>
  </div>
  `;
  } else {
  ST.mapBranchPanel.innerHTML = `
  <div class="map-branch-panel-empty">
- <div style="font-size: 2rem;"></div>
+ <div style="font-size: 1.875rem;"></div>
  <p>Nadie cerca tuyo cargó "${materialName}" todavía. Probá ampliar el radio de búsqueda.</p>
  </div>
  `;
@@ -350,7 +350,7 @@ import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil ve
  <span class="price-main-val">${ST.formatMoney(offer.amount)}</span>
  <span class="price-unit-tag">/ ${offer.unit}</span>
  </div>
- <div class="price-secondary-row" style="color: ${varClass === 'below' ? '#15803d' : varClass === 'above' ? '#b91c1c' : 'var(--text-subtle)'};">
+ <div class="price-secondary-row" style="color: ${varClass === 'below' ? 'var(--txt-ok)' : varClass === 'above' ? 'var(--txt-error)' : 'var(--text-subtle)'};">
  <span>${materialName}</span>
  <strong>${varTxt}</strong>
  </div>
@@ -411,14 +411,14 @@ import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil ve
  }
  bar.style.display = 'flex';
  bar.innerHTML = `
- <span style="font-size:0.85rem; font-weight:700;">Comparando (${items.length}/2):</span>
+ <span style="font-size:.875rem; font-weight:700;">Comparando (${items.length}/2):</span>
  ${items.map(o => `
  <span class="compare-bar-chip">
  ${o.brand ? ST.escapeHtml(o.brand) + ' — ' : ''}${ST.escapeHtml(o.business_name)}
  <button type="button" onclick="window.nexoBraApp.toggleCompareOffer('${o.offer_id}')" title="Sacar de la comparación">&times;</button>
  </span>
  `).join('')}
- ${items.length === 2 ? `<button class="btn-computo" style="padding:8px 16px; font-size:0.82rem;" onclick="window.nexoBraApp.openCompareModal()">Ver comparación</button>` : `<span style="font-size:0.78rem; color:var(--text-muted);">Elegí una oferta más para comparar</span>`}
+ ${items.length === 2 ? `<button class="btn-computo" style="padding:8px 16px; font-size:.8125rem;" onclick="window.nexoBraApp.openCompareModal()">Ver comparación</button>` : `<span style="font-size:.8125rem; color:var(--text-muted);">Elegí una oferta más para comparar</span>`}
  `;
  }
 
@@ -444,8 +444,8 @@ import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil ve
  <thead>
  <tr>
  <th></th>
- <th style="${masBarata === 0 ? 'color:#15803d;' : ''}">${masBarata === 0 ? '✓ ' : ''}${ST.escapeHtml(a.business_name)}</th>
- <th style="${masBarata === 1 ? 'color:#15803d;' : ''}">${masBarata === 1 ? '✓ ' : ''}${ST.escapeHtml(b.business_name)}</th>
+ <th style="${masBarata === 0 ? 'color:var(--txt-ok);' : ''}">${masBarata === 0 ? '✓ ' : ''}${ST.escapeHtml(a.business_name)}</th>
+ <th style="${masBarata === 1 ? 'color:var(--txt-ok);' : ''}">${masBarata === 1 ? '✓ ' : ''}${ST.escapeHtml(b.business_name)}</th>
  </tr>
  </thead>
  <tbody>
@@ -578,7 +578,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  }
 
  export async function showBranchDetail(branchId, branchInfo) {
- ST.mapBranchPanel.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando ficha...</p>';
+ ST.mapBranchPanel.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando ficha...</p>';
  ST.mapState.lastSelectedBranch = branchInfo;
 
  const { data, error } = await ST.supabaseClient.rpc('branch_price_variation', {
@@ -589,7 +589,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  });
 
  if (error) {
- ST.mapBranchPanel.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, "cargar la ficha del proveedor")}</p>`;
+ ST.mapBranchPanel.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, "cargar la ficha del proveedor")}</p>`;
  return;
  }
 
@@ -631,7 +631,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <div class="variation-row">
  <span class="variation-name">${ST.escapeHtml(row.denomination)}${row.stock_status === 'agotado' ? ' <em>(agotado)</em>' : ''}</span>
  <span style="text-align:right;">
- <strong style="display:block; font-size:0.85rem;">${ST.formatMoney(row.branch_amount)}</strong>
+ <strong style="display:block; font-size:.875rem;">${ST.formatMoney(row.branch_amount)}</strong>
  <span class="variation-badge ${cls}">${texto}</span>
  </span>
  </div>
@@ -649,8 +649,8 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ${renderBusinessHours(businessHours)}
  ${publicPageBtn}
  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">${whatsappLink}${favBtn}${subBtn}</div>
- <p style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;">Variación de precio vs. la mediana de proveedores en ${ST.mapState.radiusKm} km a la redonda:</p>
- ${filas || '<p style="font-size:0.8rem; color:var(--text-muted);">Sin materiales cargados todavía.</p>'}
+ <p style="font-size: .8125rem; color: var(--text-muted); margin-bottom: 8px;">Variación de precio vs. la mediana de proveedores en ${ST.mapState.radiusKm} km a la redonda:</p>
+ ${filas || '<p style="font-size:.8125rem; color:var(--text-muted);">Sin materiales cargados todavía.</p>'}
 
  <div id="branch-reviews-section" style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border-light);">
  <button class="btn-action-drawer btn-copy" style="width:100%;" onclick="window.nexoBraApp.loadBranchReviews('${branchId}', ${ST.escAttr(branchInfo.provider_id)})">Ver / dejar una reseña</button>
@@ -670,7 +670,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  export async function loadBranchReviews(branchId, providerId, containerId = 'branch-reviews-body', prefix = 'review') {
  const container = document.getElementById(containerId);
  if (!container) return;
- container.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted); margin-top:10px;">Cargando reseñas...</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted); margin-top:10px;">Cargando reseñas...</p>';
 
  const { data: reviews, error } = await ST.supabaseClient
  .from('provider_reviews')
@@ -680,7 +680,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  .limit(10);
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.8rem; margin-top:10px;">${ST.friendlyError(error, "cargar reseñas")}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.8125rem; margin-top:10px;">${ST.friendlyError(error, "cargar reseñas")}</p>`;
  return;
  }
 
@@ -706,18 +706,18 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  const avatarDe = (uid) => Perfil.avatarHtml({ ...(avatares[uid] || {}), public_nickname: displayNames[uid] || 'U' }, 22, 'review-avatar');
 
  const reviewsHtml = (reviews || []).length === 0
- ? '<p style="font-size:0.8rem; color:var(--text-muted); margin-top:10px;">Todavía nadie dejó una reseña. ¡Sé el primero!</p>'
+ ? '<p style="font-size:.8125rem; color:var(--text-muted); margin-top:10px;">Todavía nadie dejó una reseña. ¡Sé el primero!</p>'
  : reviews.map(r => `
  <div class="review-row">
  <div class="review-row-header">
  <span class="star-rating-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
- <span class="review-autor" style="font-size:0.72rem; color:var(--text-subtle);">${avatarDe(r.user_id)}${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
+ <span class="review-autor" style="font-size:.75rem; color:var(--text-subtle);">${avatarDe(r.user_id)}${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
  </div>
  ${r.comment ? `<p class="review-row-comment">${ST.escapeHtml(r.comment)}</p>` : ''}
  ${r.reply ? `
  <div class="review-reply-box">
  <strong style="font-size:0.75rem;">Respuesta del proveedor:</strong>
- <p style="font-size:0.8rem; margin-top:2px;">${ST.escapeHtml(r.reply)}</p>
+ <p style="font-size:.8125rem; margin-top:2px;">${ST.escapeHtml(r.reply)}</p>
  </div>
  ` : ''}
  ${ST.authState.user ? `<button class="review-report-link" onclick="window.nexoBraApp.reportReview(${ST.escAttr(r.id)})">Reportar</button>` : ''}
@@ -725,15 +725,15 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  `).join('');
 
  const formHtml = !ST.authState.user ? `
- <p style="font-size:0.78rem; color:var(--text-muted); margin-top:12px;">Iniciá sesión para dejar tu reseña.</p>
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-top:12px;">Iniciá sesión para dejar tu reseña.</p>
  ` : `
  <div class="review-form" style="margin-top:14px;">
- <label style="font-size:0.78rem; font-weight:700; display:block; margin-bottom:6px;">Tu calificación</label>
+ <label style="font-size:.8125rem; font-weight:700; display:block; margin-bottom:6px;">Tu calificación</label>
  <div class="review-star-picker" id="${prefix}-star-picker" data-value="0">
  ${[1,2,3,4,5].map(n => `<span class="review-star-option" data-star="${n}" onclick="window.nexoBraApp.setReviewStars(${n}, '${prefix}')">☆</span>`).join('')}
  </div>
  <textarea id="${prefix}-comment-input" class="form-select" placeholder="Comentario corto (opcional)" rows="2" maxlength="300" style="width:100%; margin-top:8px; resize:vertical;" oninput="document.getElementById('${prefix}-char-count').textContent = this.value.length"></textarea>
- <span id="${prefix}-char-count" style="font-size:0.7rem; color:var(--text-subtle); float:right;">0</span>/300
+ <span id="${prefix}-char-count" style="font-size:.6875rem; color:var(--text-subtle); float:right;">0</span>/300
  <button class="btn-computo" style="margin-top:8px; width:100%; justify-content:center;" onclick="window.nexoBraApp.submitReview(${ST.escAttr(providerId)}, ${ST.escAttr(branchId)}, '${containerId}', '${prefix}')">Publicar reseña</button>
  ${Ver.esVerificado() ? '' : '<p class="ver-nota-chica">Para publicar reseñas tenés que tener el <button type="button" class="casa-link" onclick="window.nexoBraApp.irAVerificar()">perfil verificado</button>.</p>'}
  </div>
@@ -936,7 +936,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ST.mapState.offerPickerCartIndex = cartIndex;
 
  ST.offerPickerSubtitle.textContent = material.denominacion;
- ST.offerPickerResults.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Buscando ofertas...</p>';
+ ST.offerPickerResults.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Buscando ofertas...</p>';
  ST.offerPickerModal.classList.add('open');
  ST.offerPickerModalBackdrop.classList.add('open');
  document.body.style.overflow = 'hidden';
@@ -949,11 +949,11 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  });
 
  if (error) {
- ST.offerPickerResults.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, "buscar ofertas de proveedores")}</p>`;
+ ST.offerPickerResults.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, "buscar ofertas de proveedores")}</p>`;
  return;
  }
  if (!data || data.length === 0) {
- ST.offerPickerResults.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">No hay ofertas cercanas para este material.</p>';
+ ST.offerPickerResults.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">No hay ofertas cercanas para este material.</p>';
  return;
  }
  await attachOfferBrands(data);
@@ -962,12 +962,12 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <div class="offer-picker-row">
  <div class="offer-picker-row-info">
  <h5>${offer.brand ? `${ST.escapeHtml(offer.brand)} — ` : ''}${ST.escapeHtml(offer.business_name)}</h5>
- <span>${ST.escapeHtml(offer.branch_name)} · ${ST.escapeHtml(offer.locality)} · ${offer.distance_km.toFixed(1)} km${offer.stock_status === 'agotado' ? ' · <strong style="color:#b91c1c;">Agotado</strong>' : offer.stock_status === 'a_pedido' ? ' · A pedido' : ' · En stock'}</span>
+ <span>${ST.escapeHtml(offer.branch_name)} · ${ST.escapeHtml(offer.locality)} · ${offer.distance_km.toFixed(1)} km${offer.stock_status === 'agotado' ? ' · <strong style="color:var(--txt-error);">Agotado</strong>' : offer.stock_status === 'a_pedido' ? ' · A pedido' : ' · En stock'}</span>
  ${ST.offerAgeTag(offer.reported_at)}
  </div>
  <div class="offer-picker-row-price">
  <strong>${ST.formatMoney(offer.amount)}</strong>
- <span style="font-size:0.72rem; color:var(--text-muted);">/ ${offer.unit}</span>
+ <span style="font-size:.75rem; color:var(--text-muted);">/ ${offer.unit}</span>
  <button class="btn-computo" style="padding: 6px 12px; font-size: 0.75rem; margin-top: 4px; display:block;" onclick='window.nexoBraApp.chooseProviderOffer(${ST.escAttr(materialId)}, ${idx})'>Elegir
  </button>
  </div>
@@ -1087,7 +1087,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  export async function loadFavorites() {
  const list = document.getElementById('favorites-list');
  if (!ST.authState.user) return;
- list.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ list.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('provider_favorites')
@@ -1096,15 +1096,15 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  .order('created_at', { ascending: false });
 
  if (error) {
- list.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, "cargar favoritos")}</p>`;
+ list.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, "cargar favoritos")}</p>`;
  return;
  }
  if (!data || data.length === 0) {
  list.innerHTML = `
  <div class="computo-empty-state">
  <div class="empty-icon"></div>
- <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 6px;">Todavía no guardaste ningún proveedor</h4>
- <p style="font-size: 0.85rem; color: var(--text-muted);">Desde el mapa, tocá un pin y usá el botón de favorito en su ficha.</p>
+ <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">Todavía no guardaste ningún proveedor</h4>
+ <p style="font-size: .875rem; color: var(--text-muted);">Desde el mapa, tocá un pin y usá el botón de favorito en su ficha.</p>
  </div>
  `;
  return;
@@ -1122,8 +1122,8 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <span>${ST.escapeHtml(branch.name)} · ${ST.escapeHtml(branch.locality)}</span>
  </div>
  <div class="computation-row-actions">
- ${branch.slug ? `<button class="btn-action-drawer btn-copy" style="padding:7px 12px; font-size:0.78rem;" onclick='window.nexoBraApp.goToProviderPublicPage(${ST.escAttr(branch.slug)})'>Ver ficha</button>` : ''}
- ${whatsappUrl ? `<a href="${whatsappUrl}" target="_blank" class="btn-computo" style="padding:7px 12px; font-size:0.78rem; text-decoration:none;">WhatsApp</a>` : ''}
+ ${branch.slug ? `<button class="btn-action-drawer btn-copy" style="padding:7px 12px; font-size:.8125rem;" onclick='window.nexoBraApp.goToProviderPublicPage(${ST.escAttr(branch.slug)})'>Ver ficha</button>` : ''}
+ ${whatsappUrl ? `<a href="${whatsappUrl}" target="_blank" class="btn-computo" style="padding:7px 12px; font-size:.8125rem; text-decoration:none;">WhatsApp</a>` : ''}
  <button class="danger" onclick="window.nexoBraApp.removeFavorite('${fav.branch_id}')">Quitar</button>
  </div>
  </div>
@@ -1185,7 +1185,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  export async function loadOfferSubscriptions() {
  const list = document.getElementById('offer-subscriptions-list');
  if (!list || !ST.authState.user) return;
- list.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ list.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('provider_offer_subscriptions')
@@ -1194,11 +1194,11 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  .order('created_at', { ascending: false });
 
  if (error) {
- list.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, "cargar tus suscripciones")}</p>`;
+ list.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, "cargar tus suscripciones")}</p>`;
  return;
  }
  if (!data || data.length === 0) {
- list.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Todavía no te suscribiste a las ofertas de ningún proveedor. Desde la ficha de un proveedor en el mapa, usá el botón " Recibir sus ofertas por mail".</p>';
+ list.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Todavía no te suscribiste a las ofertas de ningún proveedor. Desde la ficha de un proveedor en el mapa, usá el botón " Recibir sus ofertas por mail".</p>';
  return;
  }
 
@@ -1282,7 +1282,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  export async function loadAlerts() {
  const list = document.getElementById('alerts-list');
  if (!ST.authState.user) return;
- list.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ list.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('price_alerts')
@@ -1291,15 +1291,15 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  .order('created_at', { ascending: false });
 
  if (error) {
- list.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, "cargar alertas")}</p>`;
+ list.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, "cargar alertas")}</p>`;
  return;
  }
  if (!data || data.length === 0) {
  list.innerHTML = `
  <div class="computo-empty-state">
  <div class="empty-icon"></div>
- <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 6px;">Todavía no armaste ninguna alerta</h4>
- <p style="font-size: 0.85rem; color: var(--text-muted);">En el catálogo, activá "Ofertas de proveedores cercanos" y usá el botón de campana en cualquier material.</p>
+ <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">Todavía no armaste ninguna alerta</h4>
+ <p style="font-size: .875rem; color: var(--text-muted);">En el catálogo, activá "Ofertas de proveedores cercanos" y usá el botón de campana en cualquier material.</p>
  </div>
  `;
  return;
@@ -1324,7 +1324,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <div class="computation-row-info">
  <h4>${ST.escapeHtml(material ? material.denominacion : alert.material_id)}</h4>
  <span>Precio de referencia: ${ST.formatMoney(alert.reference_price)} ${currentPrice !== null ? `· Ahora: ${ST.formatMoney(currentPrice)}` : '· Sin ofertas cercanas actuales'}</span>
- ${alert.last_notified_at ? `<span style="display:block; font-size:0.72rem; color:var(--text-subtle);">Último aviso por mail: ${new Date(alert.last_notified_at).toLocaleDateString('es-AR')}, a ${ST.formatMoney(alert.last_notified_price)}</span>` : '<span style="display:block; font-size:0.72rem; color:var(--text-subtle);">Todavía no bajó lo suficiente como para avisarte por mail.</span>'}
+ ${alert.last_notified_at ? `<span style="display:block; font-size:.75rem; color:var(--text-subtle);">Último aviso por mail: ${new Date(alert.last_notified_at).toLocaleDateString('es-AR')}, a ${ST.formatMoney(alert.last_notified_price)}</span>` : '<span style="display:block; font-size:.75rem; color:var(--text-subtle);">Todavía no bajó lo suficiente como para avisarte por mail.</span>'}
  </div>
  <div class="computation-row-actions" style="align-items:center;">
  ${currentPrice !== null
@@ -1417,7 +1417,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  export async function loadCategoryAlerts() {
  const list = document.getElementById('category-alerts-list');
  if (!list || !ST.authState.user) return;
- list.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ list.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  if (ST.directoryState.categories.length === 0) {
  const { data } = await ST.supabaseClient.from('provider_categories').select('id, name, kind').eq('active', true).order('name');
@@ -1431,15 +1431,15 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  .order('created_at', { ascending: false });
 
  if (error) {
- list.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, "cargar alertas de rubro")}</p>`;
+ list.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, "cargar alertas de rubro")}</p>`;
  return;
  }
  if (!data || data.length === 0) {
  list.innerHTML = `
  <div class="computo-empty-state">
  <div class="empty-icon"></div>
- <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 6px;">Todavía no armaste ninguna alerta de rubro</h4>
- <p style="font-size: 0.85rem; color: var(--text-muted);">En el Directorio de Proveedores, elegí un rubro y tocá "Avisame de proveedores nuevos".</p>
+ <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">Todavía no armaste ninguna alerta de rubro</h4>
+ <p style="font-size: .875rem; color: var(--text-muted);">En el Directorio de Proveedores, elegí un rubro y tocá "Avisame de proveedores nuevos".</p>
  </div>
  `;
  return;
@@ -1452,7 +1452,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <div class="computation-row-info">
  <h4>${ST.escapeHtml(cat ? cat.name : 'Rubro')}</h4>
  <span>Radio: ${alert.radius_km} km</span>
- ${alert.last_checked_at ? `<span style="display:block; font-size:0.72rem; color:var(--text-subtle);">Última revisión: ${new Date(alert.last_checked_at).toLocaleDateString('es-AR')}</span>` : ''}
+ ${alert.last_checked_at ? `<span style="display:block; font-size:.75rem; color:var(--text-subtle);">Última revisión: ${new Date(alert.last_checked_at).toLocaleDateString('es-AR')}</span>` : ''}
  </div>
  <div class="computation-row-actions" style="align-items:center;">
  <button class="danger" onclick="window.nexoBraApp.removeCategoryAlert('${alert.id}', '${alert.category_id}')">Eliminar</button>
@@ -1649,7 +1649,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ${p.category_name ? `<span class="provider-directory-category-badge">${p.category_kind === 'services' ? '' : ''} ${ST.escapeHtml(p.category_name)}</span>` : ''}
  ${renderAnnouncementBanner(p.announcement)}
  <div>${renderStarRating(p.avg_rating, p.review_count)}</div>
- ${p.description ? `<p style="font-size:0.85rem; color:var(--text-muted);">${ST.escapeHtml(p.description)}</p>` : ''}
+ ${p.description ? `<p style="font-size:.875rem; color:var(--text-muted);">${ST.escapeHtml(p.description)}</p>` : ''}
  </div>
  `;
  }).join('');
@@ -1709,9 +1709,9 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
 
  container.style.display = 'flex';
  container.innerHTML = `
- <span style="font-size:0.85rem; font-weight:700;">Proveedores relacionados:</span>
+ <span style="font-size:.875rem; font-weight:700;">Proveedores relacionados:</span>
  ${uniqueProviders.slice(0, 5).map(m => `
- <button type="button" class="btn-action-drawer btn-copy" style="padding:6px 12px; font-size:0.78rem;" onclick="window.nexoBraApp.goToProviderInDirectory(${ST.escAttr(m.providers.business_name)})">${ST.escapeHtml(m.providers.business_name)}</button>
+ <button type="button" class="btn-action-drawer btn-copy" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.goToProviderInDirectory(${ST.escAttr(m.providers.business_name)})">${ST.escapeHtml(m.providers.business_name)}</button>
  `).join('')}
  `;
  }
@@ -1774,7 +1774,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  export async function loadProviderPublicPage(slug) {
  const container = document.getElementById('provider-public-content');
  if (!container) return;
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data: branch, error } = await ST.supabaseClient
  .from('provider_branches')
@@ -1787,7 +1787,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  container.innerHTML = `
  <div style="text-align:center; padding: 40px 16px;">
  <p style="font-size:1rem; font-weight:700; margin-bottom:8px;">No encontramos esta página.</p>
- <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">El link puede estar mal escrito, o el proveedor todavía no está activo.</p>
+ <p style="font-size:.875rem; color:var(--text-muted); margin-bottom:16px;">El link puede estar mal escrito, o el proveedor todavía no está activo.</p>
  <button class="btn-action-drawer btn-copy" onclick="window.nexoBraApp.switchView('providers-directory')">Ver el Directorio de Proveedores</button>
  </div>
  `;
@@ -1887,7 +1887,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <section class="pp-card" id="provider-public-reviews-section">
  <span id="resenas" aria-hidden="true"></span>
  <h3>Reseñas</h3>
- <div id="provider-public-reviews-body"><p style="font-size:0.85rem; color:var(--text-muted);">Cargando reseñas...</p></div>
+ <div id="provider-public-reviews-body"><p style="font-size:.875rem; color:var(--text-muted);">Cargando reseñas...</p></div>
  </section>
  </div>
  <aside class="pp-aside">
@@ -1934,11 +1934,11 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  const q = ST.normalizeText(query || '');
  const offers = providerPublicState.offers.filter(o => !q || ST.normalizeText(`${o.materials?.denomination || ''} ${o.brand || ''}`).includes(q));
  if (providerPublicState.offers.length === 0) {
- list.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Este proveedor todavía no tiene precios cargados. Pedile presupuesto por WhatsApp.</p>';
+ list.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Este proveedor todavía no tiene precios cargados. Pedile presupuesto por WhatsApp.</p>';
  return;
  }
  if (offers.length === 0) {
- list.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Nada coincide con esa búsqueda.</p>';
+ list.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Nada coincide con esa búsqueda.</p>';
  return;
  }
  list.innerHTML = offers.map(o => `

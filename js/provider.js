@@ -313,13 +313,13 @@ import * as ST from './state.js';
  <div class="review-row">
  <div class="review-row-header">
  <span class="star-rating-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
- <span style="font-size:0.72rem; color:var(--text-subtle);">${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
+ <span style="font-size:.75rem; color:var(--text-subtle);">${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
  </div>
  ${r.comment ? `<p class="review-row-comment">${ST.escapeHtml(r.comment)}</p>` : ''}
  ${r.reply ? `
  <div class="review-reply-box">
  <strong style="font-size:0.75rem;">Tu respuesta:</strong>
- <p style="font-size:0.8rem; margin-top:2px;">${ST.escapeHtml(r.reply)}</p>
+ <p style="font-size:.8125rem; margin-top:2px;">${ST.escapeHtml(r.reply)}</p>
  </div>
  ` : `
  <button class="btn-action-drawer btn-copy" style="font-size:0.75rem; margin-top:6px; padding:5px 10px;" onclick="window.nexoBraApp.replyToReview(${ST.escAttr(r.id)})">Responder</button>
@@ -337,7 +337,7 @@ import * as ST from './state.js';
  const brand = prompt(`Marca de "${material?.denominacion || materialId}" (dejá vacío para saltear):`);
  if (brand === null) return; // canceló todo
  const description = prompt('Descripción técnica breve (opcional):');
- const yieldValue = prompt('Rendimiento -- solo el número (ej: 5). Dejá vacío si no aplica:');
+ const yieldValue = prompt('Rendimiento — solo el número (ej: 5). Dejá vacío si no aplica:');
  const yieldUnit = yieldValue ? prompt('Unidad del rendimiento (ej: m²/bolsa):') : null;
 
  if (!brand && !description && !yieldValue) {
@@ -532,7 +532,7 @@ import * as ST from './state.js';
  </button>
  `;
  if (results.length === 0) {
- ST.providerAddResults.innerHTML = `<p style="font-size:0.85rem; color:var(--text-muted);">Sin resultados.</p>${proponerBtn}`;
+ ST.providerAddResults.innerHTML = `<p style="font-size:.875rem; color:var(--text-muted);">Sin resultados.</p>${proponerBtn}`;
  return;
  }
  ST.providerAddResults.innerHTML = results.map(item => `
@@ -554,7 +554,7 @@ import * as ST from './state.js';
  <option value="a_pedido">A pedido</option>
  <option value="agotado">Agotado</option>
  </select>
- <button class="btn-computo" style="padding: 6px 12px; font-size: 0.78rem;" onclick="window.nexoBraApp.addOfferFromSearch('${item.id}')">Agregar</button>
+ <button class="btn-computo" style="padding: 6px 12px; font-size: .8125rem;" onclick="window.nexoBraApp.addOfferFromSearch('${item.id}')">Agregar</button>
  </div>
  </div>
  `).join('') + proponerBtn;
@@ -698,7 +698,7 @@ import * as ST from './state.js';
  // --- Mi catálogo: listado, edición, borrado, ajuste por porcentaje ---
  export async function loadProviderCatalog() {
  if (!ST.providerState.branch) {
- ST.providerCatalogList.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Guardá primero tus datos comerciales para empezar a cargar tu catálogo.</p>';
+ ST.providerCatalogList.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Guardá primero tus datos comerciales para empezar a cargar tu catálogo.</p>';
  return;
  }
  const { data, error } = await ST.supabaseClient
@@ -708,7 +708,7 @@ import * as ST from './state.js';
  .order('reported_at', { ascending: false });
 
  if (error) {
- ST.providerCatalogList.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">Error: ${error.message}</p>`;
+ ST.providerCatalogList.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">Error: ${error.message}</p>`;
  return;
  }
  ST.providerState.offers = data || [];
@@ -717,7 +717,7 @@ import * as ST from './state.js';
 
  export function renderProviderCatalog() {
  if (ST.providerState.offers.length === 0) {
- ST.providerCatalogList.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Todavía no cargaste materiales. Usá la búsqueda o la carga masiva de arriba.</p>';
+ ST.providerCatalogList.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Todavía no cargaste materiales. Usá la búsqueda o la carga masiva de arriba.</p>';
  return;
  }
  ST.providerCatalogList.innerHTML = ST.providerState.offers.map(offer => `
@@ -725,11 +725,11 @@ import * as ST from './state.js';
  <div class="provider-catalog-row-info">
  <h5>${ST.escapeHtml(offer.materials?.denomination) || '(material eliminado)'}</h5>
  <span>${offer.brand ? `<strong>${ST.escapeHtml(offer.brand)}</strong> · ` : ''}${offer.provider_sku ? `SKU propio: ${ST.escapeHtml(offer.provider_sku)} · ` : ''}${offer.unit}</span>
- ${offer.status === 'pending' ? '<br><span style="font-size:0.7rem; font-weight:700; color:#b45309;">Pendiente de aprobación</span>' : ''}
- ${offer.status === 'rejected' ? `<br><span style="font-size:0.7rem; font-weight:700; color:#b91c1c;">✕ Rechazado${offer.rejection_reason ? ': ' + ST.escapeHtml(offer.rejection_reason) : ' — revisá el precio y volvé a intentar'}</span>` : ''}
+ ${offer.status === 'pending' ? '<br><span style="font-size:.6875rem; font-weight:700; color:var(--txt-warn);">Pendiente de aprobación</span>' : ''}
+ ${offer.status === 'rejected' ? `<br><span style="font-size:.6875rem; font-weight:700; color:var(--txt-error);">✕ Rechazado${offer.rejection_reason ? ': ' + ST.escapeHtml(offer.rejection_reason) : ' — revisá el precio y volvé a intentar'}</span>` : ''}
  </div>
  <div class="provider-catalog-row-controls">
- <button class="btn-remove-item" title="Sugerir marca, descripción o rendimiento para este material" onclick="window.nexoBraApp.suggestTechnicalData('${offer.materials?.id}')" style="font-size:0.85rem;"></button>
+ <button class="btn-remove-item" title="Sugerir marca, descripción o rendimiento para este material" onclick="window.nexoBraApp.suggestTechnicalData('${offer.materials?.id}')" style="font-size:.875rem;"></button>
  <span class="stock-badge ${ST.stockClass(offer.stock_status)}">${offer.stock_status === 'en_stock' ? 'En stock' : offer.stock_status === 'a_pedido' ? 'A pedido' : 'Agotado'}</span>
  <select onchange="window.nexoBraApp.updateOfferStock('${offer.id}', this.value)">
  <option value="en_stock" ${offer.stock_status === 'en_stock' ? 'selected' : ''}>En stock</option>
@@ -873,7 +873,7 @@ import * as ST from './state.js';
  ? (row.mode === 'venta' ? row.matchedItem.unidadVenta : row.matchedItem.unidadComputo)
  : '-';
  const warn = row.unitAmbiguous
- ? ` <span title="Escribiste &quot;${ST.escapeHtml(row.requestedUnit)}&quot; pero no coincide con ninguna unidad válida de este material. Se cargó por unidad de compra (venta) por defecto." style="color:#b45309; font-weight:700; cursor:help;"></span>`
+ ? ` <span title="Escribiste &quot;${ST.escapeHtml(row.requestedUnit)}&quot; pero no coincide con ninguna unidad válida de este material. Se cargó por unidad de compra (venta) por defecto." style="color:var(--txt-warn); font-weight:700; cursor:help;"></span>`
  : '';
  return `
  <div class="excel-preview-row status-${ST.escapeHtml(String(row.status || '').replace(/[^a-z_-]/gi, ''))}">
@@ -1014,15 +1014,15 @@ import * as ST from './state.js';
  export async function loadProviderDashboard() {
  const results = document.getElementById('provider-dashboard-results');
  if (!ST.providerState.branch) {
- results.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Guardá primero tus datos comerciales (con latitud/longitud) para ver esta comparación.</p>';
+ results.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Guardá primero tus datos comerciales (con latitud/longitud) para ver esta comparación.</p>';
  return;
  }
  if (!ST.providerState.branch.latitude || !ST.providerState.branch.longitude) {
- results.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargá la latitud y longitud de tu sucursal (arriba, en Datos comerciales) para poder compararte contra la zona.</p>';
+ results.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargá la latitud y longitud de tu sucursal (arriba, en Datos comerciales) para poder compararte contra la zona.</p>';
  return;
  }
 
- results.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Calculando...</p>';
+ results.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Calculando...</p>';
  const radius = parseFloat(document.getElementById('provider-dashboard-radius').value);
 
  const { data, error } = await ST.supabaseClient.rpc('branch_price_variation', {
@@ -1033,11 +1033,11 @@ import * as ST from './state.js';
  });
 
  if (error) {
- results.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${error.message}</p>`;
+ results.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${error.message}</p>`;
  return;
  }
  if (!data || data.length === 0) {
- results.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Todavía no hay otros proveedores cargados en tu zona para comparar, o vos mismo no tenés materiales cargados.</p>';
+ results.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Todavía no hay otros proveedores cargados en tu zona para comparar, o vos mismo no tenés materiales cargados.</p>';
  return;
  }
 
@@ -1048,7 +1048,7 @@ import * as ST from './state.js';
  <div class="variation-row">
  <span class="variation-name">${ST.escapeHtml(row.denomination)}${row.stock_status === 'agotado' ? ' <em>(agotado)</em>' : ''}</span>
  <span style="text-align:right;">
- <strong style="display:block; font-size:0.85rem;">${ST.formatMoney(row.branch_amount)}</strong>
+ <strong style="display:block; font-size:.875rem;">${ST.formatMoney(row.branch_amount)}</strong>
  <span class="variation-badge ${cls}">${texto}</span>
  </span>
  </div>
@@ -1094,14 +1094,14 @@ import * as ST from './state.js';
  }
 
  summaryEl.innerHTML = '';
- bodyEl.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Calculando...</p>';
+ bodyEl.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Calculando...</p>';
 
  const { data, error } = await ST.supabaseClient.rpc('get_provider_dashboard_stats', {
  p_provider_id: ST.providerState.provider.id
  });
 
  if (error) {
- bodyEl.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, 'cargar las estadísticas de consultas')}</p>`;
+ bodyEl.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, 'cargar las estadísticas de consultas')}</p>`;
  return;
  }
 
@@ -1128,7 +1128,7 @@ import * as ST from './state.js';
  `;
 
  if (!stats.total_90d) {
- bodyEl.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted); margin-top:10px;">Todavía no tenés consultas registradas. En cuanto alguien vea tu ficha o te escriba por WhatsApp desde NEXOBRA, va a empezar a aparecer acá.</p>';
+ bodyEl.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted); margin-top:10px;">Todavía no tenés consultas registradas. En cuanto alguien vea tu ficha o te escriba por WhatsApp desde NEXOBRA, va a empezar a aparecer acá.</p>';
  return;
  }
 
@@ -1157,16 +1157,16 @@ import * as ST from './state.js';
 
  bodyEl.innerHTML = `
  <h4 class="provider-subsection-title">Por distancia (últimos 30 días)</h4>
- ${distanciaOrdenada.length ? distanciaOrdenada.map(r => barRow(distanciaLabels[r.rango] || r.rango, r.cantidad, maxDistancia)).join('') : '<p style="font-size:0.8rem; color:var(--text-muted);">Sin datos todavía.</p>'}
+ ${distanciaOrdenada.length ? distanciaOrdenada.map(r => barRow(distanciaLabels[r.rango] || r.rango, r.cantidad, maxDistancia)).join('') : '<p style="font-size:.8125rem; color:var(--text-muted);">Sin datos todavía.</p>'}
 
  <h4 class="provider-subsection-title">Materiales/servicios más consultados (últimos 30 días)</h4>
- ${topMateriales.length ? topMateriales.map(m => barRow(m.material_name || m.material_id, m.cantidad, maxMaterial)).join('') : '<p style="font-size:0.8rem; color:var(--text-muted);">Todavía no hay consultas ligadas a un material puntual (por ejemplo, las del Directorio de Proveedores no tienen material asociado).</p>'}
+ ${topMateriales.length ? topMateriales.map(m => barRow(m.material_name || m.material_id, m.cantidad, maxMaterial)).join('') : '<p style="font-size:.8125rem; color:var(--text-muted);">Todavía no hay consultas ligadas a un material puntual (por ejemplo, las del Directorio de Proveedores no tienen material asociado).</p>'}
 
  <h4 class="provider-subsection-title">¿Qué día te consultan más? (últimas 8 semanas)</h4>
  ${ORDEN_SEMANA_LUN_A_DOM.map(d => barRow(DIAS_SEMANA[d], diaMap[d] || 0, maxDia)).join('')}
 
  <h4 class="provider-subsection-title">Histórico mensual (últimos 12 meses)</h4>
- ${porMes.length ? porMes.map(m => barRow(m.mes, m.cantidad, maxMes)).join('') : '<p style="font-size:0.8rem; color:var(--text-muted);">Sin datos todavía.</p>'}
+ ${porMes.length ? porMes.map(m => barRow(m.mes, m.cantidad, maxMes)).join('') : '<p style="font-size:.8125rem; color:var(--text-muted);">Sin datos todavía.</p>'}
  `;
  }
 
@@ -1362,7 +1362,7 @@ import * as ST from './state.js';
  if (!provider) return;
 
  if (!monthInput || !monthInput.value) {
- if (statusEl) { statusEl.style.color = '#b91c1c'; statusEl.textContent = 'Elegí un mes primero.'; }
+ if (statusEl) { statusEl.style.color = 'var(--txt-error)'; statusEl.textContent = 'Elegí un mes primero.'; }
  return;
  }
 
@@ -1383,12 +1383,12 @@ import * as ST from './state.js';
  ST.ensurePdfLibsLoaded()
  ]);
  } catch (err) {
- if (statusEl) { statusEl.style.color = '#b91c1c'; statusEl.textContent = err.message || 'No se pudo generar el PDF.'; }
+ if (statusEl) { statusEl.style.color = 'var(--txt-error)'; statusEl.textContent = err.message || 'No se pudo generar el PDF.'; }
  return;
  }
 
  if (error) {
- if (statusEl) { statusEl.style.color = '#b91c1c'; statusEl.textContent = ST.friendlyError(error, 'generar el informe mensual'); }
+ if (statusEl) { statusEl.style.color = 'var(--txt-error)'; statusEl.textContent = ST.friendlyError(error, 'generar el informe mensual'); }
  return;
  }
 
@@ -1397,7 +1397,7 @@ import * as ST from './state.js';
  if (statusEl) { statusEl.style.color = 'var(--text-muted)'; statusEl.textContent = 'Listo, se descargó el PDF.'; }
  } catch (err) {
  console.error('[NEXOBRA] Error armando el PDF del informe mensual:', err);
- if (statusEl) { statusEl.style.color = '#b91c1c'; statusEl.textContent = 'No se pudo armar el PDF. Probá de nuevo.'; }
+ if (statusEl) { statusEl.style.color = 'var(--txt-error)'; statusEl.textContent = 'No se pudo armar el PDF. Probá de nuevo.'; }
  }
  }
 
@@ -1409,14 +1409,14 @@ import * as ST from './state.js';
  export async function loadProviderBroadcastStatus() {
  const el = document.getElementById('provider-broadcast-status');
  if (!el || !ST.providerState.branch) return;
- el.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ el.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient.rpc('get_provider_broadcast_status', {
  p_branch_id: ST.providerState.branch.id
  });
 
  if (error) {
- el.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, 'cargar el estado de tus suscriptores')}</p>`;
+ el.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, 'cargar el estado de tus suscriptores')}</p>`;
  return;
  }
 
@@ -1428,14 +1428,14 @@ import * as ST from './state.js';
  const horasRestantes = bloqueado ? Math.ceil(24 - horasDesdeUltimo) : 0;
 
  el.innerHTML = `
- <p style="font-size:0.85rem; margin-bottom:10px;">
+ <p style="font-size:.875rem; margin-bottom:10px;">
  <strong>${count}</strong> persona${count === 1 ? '' : 's'} suscripta${count === 1 ? '' : 's'} a tus ofertas
  ${lastSent ? `· último envío: ${formatFechaHora(status.last_sent_at)}` : '· todavía no mandaste ninguna oferta por mail'}
  </p>
  <button class="btn-computo" id="btn-send-offer-broadcast" ${count === 0 || bloqueado ? 'disabled' : ''} onclick="window.nexoBraApp.sendProviderOfferBroadcast()">
  ${bloqueado ? `Podés volver a mandar en ${horasRestantes}hs` : 'Enviar mis ofertas a mis suscriptores'}
  </button>
- ${count === 0 ? '<p style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">Todavía no tenés suscriptores -- este botón se activa en cuanto alguien se suscriba a tus ofertas desde el mapa.</p>' : ''}
+ ${count === 0 ? '<p style="font-size:.8125rem; color:var(--text-muted); margin-top:8px;">Todavía no tenés suscriptores — este botón se activa en cuanto alguien se suscriba a tus ofertas desde el mapa.</p>' : ''}
  `;
  }
 
@@ -1483,12 +1483,12 @@ import * as ST from './state.js';
  .order('created_at');
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, 'cargar tus palabras clave')}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, 'cargar tus palabras clave')}</p>`;
  return;
  }
 
  if (!data || data.length === 0) {
- container.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Todavía no cargaste ninguna.</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Todavía no cargaste ninguna.</p>';
  return;
  }
 
@@ -1551,7 +1551,7 @@ import * as ST from './state.js';
  const container = document.getElementById('provider-announcements-list');
  if (!container) return;
  if (!ST.providerState.branch) {
- container.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Guardá primero tus datos comerciales para poder publicar un anuncio.</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Guardá primero tus datos comerciales para poder publicar un anuncio.</p>';
  return;
  }
  const dateInput = document.getElementById('provider-announcement-expires');
@@ -1564,7 +1564,7 @@ import * as ST from './state.js';
  .order('created_at', { ascending: false });
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, 'cargar tus anuncios')}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, 'cargar tus anuncios')}</p>`;
  return;
  }
  renderProviderAnnouncements(data || []);
@@ -1574,7 +1574,7 @@ import * as ST from './state.js';
  const container = document.getElementById('provider-announcements-list');
  if (!container) return;
  if (list.length === 0) {
- container.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Todavía no publicaste ningún anuncio.</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Todavía no publicaste ningún anuncio.</p>';
  return;
  }
  const now = Date.now();
@@ -1657,7 +1657,7 @@ import * as ST from './state.js';
  const container = document.getElementById('provider-photos-grid');
  if (!container) return;
  if (!ST.providerState.branch) {
- container.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Guardá primero tus datos comerciales para poder subir fotos.</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Guardá primero tus datos comerciales para poder subir fotos.</p>';
  return;
  }
  const { data, error } = await ST.supabaseClient
@@ -1666,7 +1666,7 @@ import * as ST from './state.js';
  .eq('branch_id', ST.providerState.branch.id)
  .order('sort_order');
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.friendlyError(error, 'cargar tus fotos')}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, 'cargar tus fotos')}</p>`;
  return;
  }
  renderProviderBranchPhotos(data || []);
@@ -1676,7 +1676,7 @@ import * as ST from './state.js';
  const container = document.getElementById('provider-photos-grid');
  if (!container) return;
  container.innerHTML = list.length === 0
- ? '<p style="font-size:0.82rem; color:var(--text-muted);">Todavía no subiste ninguna foto.</p>'
+ ? '<p style="font-size:.8125rem; color:var(--text-muted);">Todavía no subiste ninguna foto.</p>'
  : list.map(p => `
  <div class="provider-photo-card">
  <img src="${ST.escapeHtml(p.photo_url)}" alt="Foto de trabajo realizado" loading="lazy">
@@ -1710,7 +1710,7 @@ import * as ST from './state.js';
  .eq('branch_id', branch.id);
  if (countError) { ST.showToast('No se pudo verificar las fotos actuales: ' + countError.message); return; }
  if ((count || 0) >= MAX_PROVIDER_WORK_PHOTOS) {
- ST.showToast(`Ya hay el máximo de ${MAX_PROVIDER_WORK_PHOTOS} fotos -- eliminá una para subir otra.`);
+ ST.showToast(`Ya hay el máximo de ${MAX_PROVIDER_WORK_PHOTOS} fotos — eliminá una para subir otra.`);
  return;
  }
 

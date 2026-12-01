@@ -906,7 +906,7 @@ export function setApuItemPhase(itemLocalId, phaseLocalId) {
 export function renderApuPhasesPanel() {
  if (!ST.apuPhasesList) return;
  if (ST.state.apuPhases.length === 0) {
- ST.apuPhasesList.innerHTML = '<p style="color:var(--text-muted); font-size:0.82rem;">Todavía no creaste ninguna fase.</p>';
+ ST.apuPhasesList.innerHTML = '<p style="color:var(--text-muted); font-size:.8125rem;">Todavía no creaste ninguna fase.</p>';
  return;
  }
  ST.apuPhasesList.innerHTML = ST.state.apuPhases.map(p => {
@@ -1216,7 +1216,7 @@ export function renderApuDirectMaterialResults(query) {
  }
  const results = searchMaterialsForDirecto(query);
  if (results.length === 0) {
- ST.apuDirectMaterialResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Ningún material coincide con esa búsqueda.</p>';
+ ST.apuDirectMaterialResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Ningún material coincide con esa búsqueda.</p>';
  return;
  }
  ST.apuDirectMaterialResults.innerHTML = results.map(m => `
@@ -1267,12 +1267,12 @@ function searchMaterialsForCustomTask(query) {
 export function renderApuCustomMaterialResults(query) {
  if (!ST.apuCustomMaterialResults) return;
  if (!query || !query.trim()) {
- ST.apuCustomMaterialResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Escribí para buscar un material del catálogo de NEXOBRA.</p>';
+ ST.apuCustomMaterialResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Escribí para buscar un material del catálogo de NEXOBRA.</p>';
  return;
  }
  const results = searchMaterialsForCustomTask(query);
  if (results.length === 0) {
- ST.apuCustomMaterialResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Ningún material coincide con esa búsqueda.</p>';
+ ST.apuCustomMaterialResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Ningún material coincide con esa búsqueda.</p>';
  return;
  }
  ST.apuCustomMaterialResults.innerHTML = results.map(m => `
@@ -1337,7 +1337,7 @@ function renderApuCustomDraftList() {
  if (!ST.apuCustomDraftList) return;
  const components = apuCustomDraft ? apuCustomDraft.components : [];
  if (components.length === 0) {
- ST.apuCustomDraftList.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Todavía no agregaste ningún componente.</p>';
+ ST.apuCustomDraftList.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Todavía no agregaste ningún componente.</p>';
  return;
  }
  ST.apuCustomDraftList.innerHTML = components.map(c => `
@@ -1631,10 +1631,10 @@ function renderApuAddPanelContent(t, modo) {
  return `
  <div class="apu-add-panel-body">
  ${t.imagen_url ? `<img class="apu-task-ref-img" src="${ST.escapeHtml(t.imagen_url)}" alt="Referencia: ${ST.escapeHtml(t.nombre)}" loading="lazy">` : ''}
- ${t.descripcion ? `<p style="margin:0 0 8px; font-size:0.82rem; color:var(--text-muted); white-space:pre-line;">${ST.escapeHtml(t.descripcion)}</p>` : ''}
+ ${t.descripcion ? `<p style="margin:0 0 8px; font-size:.8125rem; color:var(--text-muted); white-space:pre-line;">${ST.escapeHtml(t.descripcion)}</p>` : ''}
  ${renderApuIncluye(t)}
  <div class="apu-task-row-add" style="margin-bottom:8px;">
- <label style="font-size:0.78rem; color:var(--text-muted);">Cantidad (${ST.escapeHtml(t.unidad)})</label>
+ <label style="font-size:.8125rem; color:var(--text-muted);">Cantidad (${ST.escapeHtml(t.unidad)})</label>
  <input type="number" id="apu-task-qty-${t.id}" value="1" min="0.01" step="0.01">
  </div>
  ${modo ? `<button type="button" class="apu-dim-toggle" onclick="window.nexoBraApp.toggleApuDimensionPanel(${t.id}, '${modo}')">Calcular por medidas</button>
@@ -1663,21 +1663,21 @@ export function toggleApuAddPanel(taskId) {
 export function renderTaskResults(query) {
  if (!ST.apuTaskResults) return;
  if (!ST.apuCatalogState.loaded) {
- ST.apuTaskResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Cargando catálogo de tareas...</p>';
+ ST.apuTaskResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Cargando catálogo de tareas...</p>';
  return;
  }
  if (visibleTasks().length === 0) {
- ST.apuTaskResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Estamos revisando las tareas de la Calculadora una por una y en breve van a estar disponibles. Mientras tanto podés armar tu lista con materiales sueltos (acá abajo) o consultar precios en el Catálogo.</p>';
+ ST.apuTaskResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Estamos revisando las tareas de la Calculadora una por una y en breve van a estar disponibles. Mientras tanto podés armar tu lista con materiales sueltos (acá abajo) o consultar precios en el Catálogo.</p>';
  return;
  }
  const rubro = ST.apuTaskRubroFilter ? ST.apuTaskRubroFilter.value : '';
  if ((!query || !query.trim()) && !rubro) {
- ST.apuTaskResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Escribí el nombre de una tarea o elegí un rubro para buscar.</p>';
+ ST.apuTaskResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Escribí el nombre de una tarea o elegí un rubro para buscar.</p>';
  return;
  }
  const tasks = searchTasks(query, rubro);
  if (tasks.length === 0) {
- ST.apuTaskResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Ninguna tarea coincide con esa búsqueda.</p>';
+ ST.apuTaskResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Ninguna tarea coincide con esa búsqueda.</p>';
  return;
  }
  // Tope de 40 resultados -- es un buscador, no un listado completo (mismo
@@ -1919,7 +1919,7 @@ function renderMaterialProviderControls(item, l) {
  `;
  }
  return `
- <br><span style="font-size:0.68rem; color:var(--text-muted);">Precio de referencia NEXOBRA (el más actualizado)</span>
+ <br><span style="font-size:.6875rem; color:var(--text-muted);">Precio de referencia NEXOBRA (el más actualizado)</span>
  <br><button class="apu-badge-reset" onclick="window.nexoBraApp.openApuMaterialProviderPicker('${item.localId}','${l.localId}')">Elegir un proveedor</button>
  `;
 }
@@ -1932,7 +1932,7 @@ function renderApuComponentSection(titulo, lineas, subtotal, item, herramientas 
  <td> ${ST.escapeHtml(herramientas.descripcion_snapshot)}</td>
  <td>-</td>
  <td>${ST.formatQty(herramientas.cantidadNecesaria)} ${ST.escapeHtml(herramientas.unidad_snapshot)}</td>
- <td>${herramientas.disponible ? ST.formatMoney(herramientas.unitPriceConK) : '<span style="color:#b91c1c;">s/d</span>'}</td>
+ <td>${herramientas.disponible ? ST.formatMoney(herramientas.unitPriceConK) : '<span style="color:var(--txt-error);">s/d</span>'}</td>
  <td style="text-align:right;">${ST.formatMoney(herramientas.costo)}</td>
  <td></td>
  </tr>` : '';
@@ -1961,7 +1961,7 @@ function renderComponentRow(item, l) {
  : ''}${renderMercadoRend(l)}` : `<span class="apu-rend-fijo">${ST.formatQty(l.rendimiento)}</span>`}
  </td>
  <td>${ST.formatQty(l.cantidadNecesaria)} ${ST.escapeHtml(l.unidad_snapshot)}</td>
- <td>${l.disponible ? ST.formatMoney(l.unitPriceConK) : '<span style="color:#b91c1c;">s/d</span>'}${esPrecioEstimado(l) ? ' <span class="precio-estimado precio-estimado-chico" title="Precio provisorio, a confirmar con un corralón">provisorio</span>' : ''}</td>
+ <td>${l.disponible ? ST.formatMoney(l.unitPriceConK) : '<span style="color:var(--txt-error);">s/d</span>'}${esPrecioEstimado(l) ? ' <span class="precio-estimado precio-estimado-chico" title="Precio provisorio, a confirmar con un corralón">provisorio</span>' : ''}</td>
  <td style="text-align:right;">${ST.formatMoney(l.costo)}</td>
  <td>${calcCompleta() ? `<button class="apu-item-remove" title="Quitar este componente" onclick="window.nexoBraApp.removeApuItemComponent('${item.localId}', '${l.localId}')">&times;</button>` : ''}</td>
  </tr>
@@ -2022,7 +2022,7 @@ function renderMaterialDirectoCard(item, nro, lineas, total) {
  <div class="apu-item-header-info">
  <span class="apu-item-nro">${nro}</span>
  <strong> ${ST.escapeHtml(item.task_nombre_snapshot)}</strong>
- <span>${etiqueta} · precio unit: ${disponible ? ST.formatMoney(unitPrice) + ' / ' + ST.escapeHtml(item.task_unidad_snapshot) : '<span style="color:#b91c1c;">s/d</span>'} · subtotal: ${ST.formatMoney(total)}${compra ? ` · para comprar: ${ST.formatQty(compra.qty)} ${ST.escapeHtml(compra.unit)}` : ''}</span>
+ <span>${etiqueta} · precio unit: ${disponible ? ST.formatMoney(unitPrice) + ' / ' + ST.escapeHtml(item.task_unidad_snapshot) : '<span style="color:var(--txt-error);">s/d</span>'} · subtotal: ${ST.formatMoney(total)}${compra ? ` · para comprar: ${ST.formatQty(compra.qty)} ${ST.escapeHtml(compra.unit)}` : ''}</span>
  ${!esManoObra ? `<span class="apu-loose-provider">${proveedor
  ? `Precio de <strong>${ST.escapeHtml(comp.provider_business_name)}</strong> · <button type="button" class="link-button" onclick="window.nexoBraApp.clearApuMaterialProviderOffer('${item.localId}', '${comp.localId}')">volver al precio de referencia</button>`
  : `Precio de referencia NEXOBRA · <button type="button" class="link-button" onclick="window.nexoBraApp.openApuMaterialProviderPicker('${item.localId}', '${comp.localId}')">elegir proveedor</button>`}</span>` : ''}
@@ -2031,7 +2031,7 @@ function renderMaterialDirectoCard(item, nro, lineas, total) {
  ${renderApuItemPhaseSelect(item)}
  <input type="number" value="${item.quantity}" min="0.0001" step="0.01" aria-label="Cantidad"
  onchange="window.nexoBraApp.updateApuItemQuantity('${item.localId}', parseFloat(this.value) || 0.0001)">
- <span style="font-size:0.78rem; color:var(--text-muted);">${ST.escapeHtml(item.task_unidad_snapshot)}</span>
+ <span style="font-size:.8125rem; color:var(--text-muted);">${ST.escapeHtml(item.task_unidad_snapshot)}</span>
  <button class="apu-item-remove" title="Quitar" onclick="window.nexoBraApp.removeApuBudgetItem('${item.localId}')">&times;</button>
  </div>
  </div>
@@ -2075,7 +2075,7 @@ function renderApuItemCard({ item, lineas, herramientas, materialesCost, manoObr
  <span class="apu-item-nro">${nro}</span>
  <strong>${ST.escapeHtml(item.task_nombre_snapshot)}</strong>
  <span>${ST.escapeHtml(item.task_rubro_snapshot || 'Sin rubro')} · cant: ${ST.formatQty(item.quantity)} ${ST.escapeHtml(item.task_unidad_snapshot)} · precio unit: ${ST.formatMoney(unitPrice)} · subtotal: ${ST.formatMoney(total)}${item.item_kind === 'custom' ? ' · <span class="apu-badge-modificado">personalizada</span>' : ''}</span>
- <span style="display:block; margin-top:2px; font-size:0.78rem; color:var(--text-muted);">materiales: ${ST.formatMoney(materialesCost)} · mano de obra: ${ST.formatMoney(manoObraCost)} (${ST.formatMoney(manoObraUnit)}/${ST.escapeHtml(item.task_unidad_snapshot)}) · equipos/herramientas: ${ST.formatMoney(equiposCost)}</span>
+ <span style="display:block; margin-top:2px; font-size:.8125rem; color:var(--text-muted);">materiales: ${ST.formatMoney(materialesCost)} · mano de obra: ${ST.formatMoney(manoObraCost)} (${ST.formatMoney(manoObraUnit)}/${ST.escapeHtml(item.task_unidad_snapshot)}) · equipos/herramientas: ${ST.formatMoney(equiposCost)}</span>
  ${catalogTask && catalogTask.descripcion ? `<span style="display:block; margin-top:4px; white-space:pre-line;">${ST.escapeHtml(catalogTask.descripcion)}</span>` : ''}
  ${expanded && catalogTask && catalogTask.imagen_url ? `<img class="apu-task-ref-img apu-task-ref-img-small" src="${ST.escapeHtml(catalogTask.imagen_url)}" alt="Referencia: ${ST.escapeHtml(catalogTask.nombre)}" loading="lazy">` : ''}
  ${expanded ? renderApuIncluye(catalogTask) : ''}
@@ -2085,8 +2085,8 @@ function renderApuItemCard({ item, lineas, herramientas, materialesCost, manoObr
  ${renderApuItemPhaseSelect(item)}
  <input type="number" value="${item.quantity}" min="0.01" step="0.01"
  onchange="window.nexoBraApp.updateApuItemQuantity('${item.localId}', parseFloat(this.value) || 0.01)">
- <span style="font-size:0.78rem; color:var(--text-muted);">${ST.escapeHtml(item.task_unidad_snapshot)}</span>
- <button class="btn-computo" style="padding:6px 10px; font-size:0.76rem;" onclick="window.nexoBraApp.exportApuItem('${item.localId}')">Excel</button>
+ <span style="font-size:.8125rem; color:var(--text-muted);">${ST.escapeHtml(item.task_unidad_snapshot)}</span>
+ <button class="btn-computo" style="padding:6px 10px; font-size:.75rem;" onclick="window.nexoBraApp.exportApuItem('${item.localId}')">Excel</button>
  <button class="apu-item-remove" title="Quitar tarea" onclick="window.nexoBraApp.removeApuBudgetItem('${item.localId}')">&times;</button>
  </div>
  </div>
@@ -2101,7 +2101,7 @@ function renderApuItemCard({ item, lineas, herramientas, materialesCost, manoObr
  </tbody>
  </table>
  <details class="apu-item-extra" style="margin-top:10px;"${calcCompleta() ? '' : ' hidden'}>
- <summary style="cursor:pointer; font-size:0.8rem; font-weight:700; color:var(--text-muted);">+ Agregar material / mano de obra / equipo a esta tarea</summary>
+ <summary style="cursor:pointer; font-size:.8125rem; font-weight:700; color:var(--text-muted);">+ Agregar material / mano de obra / equipo a esta tarea</summary>
  <div style="margin-top:8px;">
  <input type="text" id="apu-item-material-search-${item.localId}" class="form-select" placeholder="Buscar material por nombre..." oninput="window.nexoBraApp.renderApuItemMaterialResults('${item.localId}', this.value)">
  <div id="apu-item-material-results-${item.localId}" class="apu-task-results" style="margin-top:6px;"></div>
@@ -2370,7 +2370,7 @@ function renderApuPurchaseCell(m) {
  `;
  return `
  <details class="apu-purchase-details">
- <summary style="color:${estadoColor}; font-size:0.78rem; cursor:pointer;">${estadoTexto}</summary>
+ <summary style="color:${estadoColor}; font-size:.8125rem; cursor:pointer;">${estadoTexto}</summary>
  ${historial}
  <div style="display:flex; gap:4px; margin-top:6px; flex-wrap:wrap;">
  <input type="number" id="apu-purchase-qty-${safe}" placeholder="Cantidad" min="0.01" step="0.01" style="width:80px;">
@@ -2404,7 +2404,7 @@ export function renderApuMaterialesPorFase(breakdown) {
  if (!ST.apuMaterialesPorFaseBody) return;
  const grupos = breakdown.materialesPorFase.filter(g => g.materiales.length > 0);
  if (grupos.length === 0) {
- ST.apuMaterialesPorFaseBody.innerHTML = '<p style="color:var(--text-muted); font-size:0.82rem;">Todavía no hay materiales para agrupar por fase.</p>';
+ ST.apuMaterialesPorFaseBody.innerHTML = '<p style="color:var(--text-muted); font-size:.8125rem;">Todavía no hay materiales para agrupar por fase.</p>';
  return;
  }
  // Orden: fases en el mismo orden que ST.state.apuPhases, "Sin fase" al final.
@@ -2416,7 +2416,7 @@ export function renderApuMaterialesPorFase(breakdown) {
  const ordenados = grupos.slice().sort((a, b) => orderIndex(a.phaseId) - orderIndex(b.phaseId));
  ST.apuMaterialesPorFaseBody.innerHTML = ordenados.map(g => `
  <div class="apu-fase-materiales-block">
- <h4>${g.phaseId ? ST.escapeHtml(getApuPhaseName(g.phaseId)) : 'Sin fase asignada'} <span style="font-weight:400; color:var(--text-muted); font-size:0.78rem;">· subtotal: ${ST.formatMoney(g.total)}</span></h4>
+ <h4>${g.phaseId ? ST.escapeHtml(getApuPhaseName(g.phaseId)) : 'Sin fase asignada'} <span style="font-weight:400; color:var(--text-muted); font-size:.8125rem;">· subtotal: ${ST.formatMoney(g.total)}</span></h4>
  <div class="table-view-container">
  <table class="materials-table">
  <thead><tr><th>Material</th><th>Cantidad neta</th><th>A pedir</th><th style="text-align:right;">Costo</th></tr></thead>
@@ -2610,7 +2610,7 @@ export function renderApuItemMaterialResults(itemLocalId, query) {
  if (q.length < 2) { resultsEl.innerHTML = ''; return; }
  const results = searchMaterialsForCustomTask(q);
  if (results.length === 0) {
- resultsEl.innerHTML = '<p style="font-size:0.8rem; color:var(--text-muted);">Sin resultados.</p>';
+ resultsEl.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Sin resultados.</p>';
  return;
  }
  resultsEl.innerHTML = results.map(m => `
@@ -2848,7 +2848,7 @@ export async function loadMyApuBudgets() {
  .order('updated_at', { ascending: false });
 
  if (error) {
- ST.myApuBudgetsList.innerHTML = `<p style="color:#b91c1c;">${ST.friendlyError(error, 'cargar Mis Presupuestos de Obra')}</p>`;
+ ST.myApuBudgetsList.innerHTML = `<p style="color:var(--txt-error);">${ST.friendlyError(error, 'cargar Mis Presupuestos de Obra')}</p>`;
  return;
  }
 
@@ -2856,8 +2856,8 @@ export async function loadMyApuBudgets() {
  ST.myApuBudgetsList.innerHTML = `
  <div class="computo-empty-state">
  <div class="empty-icon"></div>
- <h4 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 6px;">Todavía no guardaste ningún presupuesto de obra</h4>
- <p style="font-size: 0.85rem; color: var(--text-muted);">Armalo desde la Calculadora de Obra y tocá "Guardar".</p>
+ <h4 style="font-size: 1.125rem; font-weight: 700; margin-bottom: 6px;">Todavía no guardaste ningún presupuesto de obra</h4>
+ <p style="font-size: .875rem; color: var(--text-muted);">Armalo desde la Calculadora de Obra y tocá "Guardar".</p>
  </div>
  `;
  return;
@@ -3085,12 +3085,12 @@ function showApuShareLinkBox(url) {
  box.id = 'share-link-box-apu';
  box.className = 'share-link-box';
  box.innerHTML = `
- <p style="font-size:0.78rem; font-weight:700; margin-bottom:6px;">Link para compartir (sin login, cualquiera puede verlo):</p>
+ <p style="font-size:.8125rem; font-weight:700; margin-bottom:6px;">Link para compartir (sin login, cualquiera puede verlo):</p>
  <div style="display:flex; gap:6px;">
- <input type="text" value="${ST.escapeHtml(url)}" readonly class="form-select" style="flex:1; min-width:0; font-size:0.78rem;" onclick="this.select()">
+ <input type="text" value="${ST.escapeHtml(url)}" readonly class="form-select" style="flex:1; min-width:0; font-size:.8125rem;" onclick="this.select()">
  <button class="btn-computo" style="flex-shrink:0;" onclick="navigator.clipboard.writeText('${url}'); window.nexoBraApp.showToast('Copiado.')">Copiar</button>
  </div>
- <button style="background:none; border:none; color:var(--text-subtle); font-size:0.72rem; text-decoration:underline; cursor:pointer; margin-top:6px;" onclick="window.nexoBraApp.unshareApuBudget()">Dejar de compartir</button>
+ <button style="background:none; border:none; color:var(--text-subtle); font-size:.75rem; text-decoration:underline; cursor:pointer; margin-top:6px;" onclick="window.nexoBraApp.unshareApuBudget()">Dejar de compartir</button>
  `;
  // Scopeado dentro del footer de ESTA vista (apu-budget-footer) -- a
  // diferencia de computo.js, acá "drawer-actions" no es única en la
@@ -3268,7 +3268,7 @@ export async function renderSharedApuBudget(token) {
  <span>Total Estimado</span>
  <span>${ST.formatMoney(total)}</span>
  </div>
- <p style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">Estimación calculada con precios de referencia de NEXOBRA al momento de compartir este presupuesto. No es un presupuesto profesional ni un proyecto. No incluye impuestos, cargas sociales ni fletes.
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-top:8px;">Estimación calculada con precios de referencia de NEXOBRA al momento de compartir este presupuesto. No es un presupuesto profesional ni un proyecto. No incluye impuestos, cargas sociales ni fletes.
  </p>
  <div style="text-align:center; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--border-light);">
  <p style="margin-bottom:12px;">¿Necesitás armar tu propio presupuesto de obra?</p>
@@ -3548,7 +3548,7 @@ export async function openApuMaterialProviderPicker(itemLocalId, componentLocalI
 
  const material = findMaterial(comp.material_id);
  if (ST.apuMaterialOfferSubtitle) ST.apuMaterialOfferSubtitle.textContent = material ? material.denominacion : comp.denomination_snapshot;
- if (ST.apuMaterialOfferResults) ST.apuMaterialOfferResults.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Buscando ofertas...</p>';
+ if (ST.apuMaterialOfferResults) ST.apuMaterialOfferResults.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Buscando ofertas...</p>';
  ST.apuMaterialOfferModal.classList.add('open');
  ST.apuMaterialOfferBackdrop.classList.add('open');
  document.body.style.overflow = 'hidden';
@@ -3559,7 +3559,7 @@ export async function openApuMaterialProviderPicker(itemLocalId, componentLocalI
 
  if (!ST.apuMaterialOfferResults) return;
  if (offers.length === 0) {
- ST.apuMaterialOfferResults.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Todavía no hay ofertas cargadas de proveedores de NEXOBRA para este material.</p>';
+ ST.apuMaterialOfferResults.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Todavía no hay ofertas cargadas de proveedores de NEXOBRA para este material.</p>';
  return;
  }
  ST.apuMaterialOfferResults.innerHTML = offers.map((offer, idx) => `
@@ -3571,7 +3571,7 @@ export async function openApuMaterialProviderPicker(itemLocalId, componentLocalI
  </div>
  <div class="offer-picker-row-price">
  <strong>${ST.formatMoney(offer.amount)}</strong>
- <span style="font-size:0.72rem; color:var(--text-muted);">/ ${ST.escapeHtml(offer.unit)}</span>
+ <span style="font-size:.75rem; color:var(--text-muted);">/ ${ST.escapeHtml(offer.unit)}</span>
  <button class="btn-computo" style="padding: 6px 12px; font-size: 0.75rem; margin-top: 4px; display:block;" onclick="window.nexoBraApp.chooseApuMaterialOffer(${idx})">Elegir</button>
  </div>
  </div>
@@ -3690,7 +3690,7 @@ export function closeApuProviderPicker() {
 export function renderApuProviderPickerResults(query) {
  if (!ST.apuProviderPickerResults) return;
  if (!apuProviderPickerCache) {
- ST.apuProviderPickerResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Cargando proveedores...</p>';
+ ST.apuProviderPickerResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Cargando proveedores...</p>';
  return;
  }
  const tokens = ST.normalizeText(query || '').split(' ').filter(Boolean);
@@ -3710,7 +3710,7 @@ export function renderApuProviderPickerResults(query) {
  // el criterio que pidió el usuario para elegir a quién conviene pedirle.
  filtered = filtered.slice().sort((a, b) => coverageOf(b) - coverageOf(a));
  if (filtered.length === 0) {
- ST.apuProviderPickerResults.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Ningún proveedor coincide con esa búsqueda.</p>';
+ ST.apuProviderPickerResults.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Ningún proveedor coincide con esa búsqueda.</p>';
  return;
  }
  ST.apuProviderPickerResults.innerHTML = filtered.map(b => {

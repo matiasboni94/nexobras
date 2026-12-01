@@ -83,7 +83,7 @@ function renderMaterialSearchResults() {
  <strong>${ST.escapeHtml(item.denominacion)}</strong><br>
  <span style="color:var(--text-muted); font-size:0.75rem;">${ST.escapeHtml(item.id)} · ${ST.escapeHtml(item.rubro)}</span>
  </div>
- <button class="btn-computo" style="padding: 6px 12px; font-size: 0.78rem;" onclick="window.nexoBraApp.openMaterialEditor(${ST.escAttr(item.id)})">Editar</button>
+ <button class="btn-computo" style="padding: 6px 12px; font-size: .8125rem;" onclick="window.nexoBraApp.openMaterialEditor(${ST.escAttr(item.id)})">Editar</button>
  </div>
  `).join('');
 }
@@ -138,7 +138,7 @@ export async function loadMaterialsBrowse(reset = true) {
  materialBrowseState.loading = false;
 
  if (error) {
- document.getElementById('admin-material-list').innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ document.getElementById('admin-material-list').innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
 
@@ -154,7 +154,7 @@ function renderMaterialBrowseList() {
  if (!container) return;
 
  if (materialBrowseState.items.length === 0) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Sin materiales para ese filtro.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Sin materiales para ese filtro.</p>';
  if (btnLoadMore) btnLoadMore.style.display = 'none';
  return;
  }
@@ -162,10 +162,10 @@ function renderMaterialBrowseList() {
  container.innerHTML = materialBrowseState.items.map(item => `
  <div class="provider-search-row">
  <div class="provider-search-row-info">
- <strong>${ST.escapeHtml(item.denomination)}</strong>${item.active === false ? ' <span style="color:#b91c1c; font-size:0.72rem; font-weight:700;">(inactivo)</span>' : ''}<br>
+ <strong>${ST.escapeHtml(item.denomination)}</strong>${item.active === false ? ' <span style="color:var(--txt-error); font-size:.75rem; font-weight:700;">(inactivo)</span>' : ''}<br>
  <span style="color:var(--text-muted); font-size:0.75rem;">${ST.escapeHtml(item.id)} · ${ST.escapeHtml(item.rubro)} · modificado: ${formatDateTime(item.updated_at)}</span>
  </div>
- <button class="btn-computo" style="padding: 6px 12px; font-size: 0.78rem;" onclick="window.nexoBraApp.openMaterialEditor(${ST.escAttr(item.id)})">Editar</button>
+ <button class="btn-computo" style="padding: 6px 12px; font-size: .8125rem;" onclick="window.nexoBraApp.openMaterialEditor(${ST.escAttr(item.id)})">Editar</button>
  </div>
  `).join('');
 
@@ -315,7 +315,7 @@ export async function saveMaterialEdit() {
 
 export async function loadPendingProviders() {
  const container = document.getElementById('admin-pending-providers');
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('providers')
@@ -324,7 +324,7 @@ export async function loadPendingProviders() {
  .order('created_at');
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  adminState.pendingProviders = data || [];
@@ -334,7 +334,7 @@ export async function loadPendingProviders() {
 function renderPendingProviders() {
  const container = document.getElementById('admin-pending-providers');
  if (adminState.pendingProviders.length === 0) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">No hay proveedores esperando aprobación.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">No hay proveedores esperando aprobación.</p>';
  return;
  }
  container.innerHTML = adminState.pendingProviders.map(p => {
@@ -357,7 +357,7 @@ function renderPendingProviders() {
 export async function openProviderReview(providerId) {
  const panel = document.getElementById('admin-provider-review');
  panel.style.display = 'block';
- panel.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando ficha...</p>';
+ panel.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando ficha...</p>';
  panel.scrollIntoView({ behavior: 'smooth' });
 
  const { data: provider, error } = await ST.supabaseClient
@@ -367,7 +367,7 @@ export async function openProviderReview(providerId) {
  .single();
 
  if (error) {
- panel.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ panel.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  adminState.reviewingProvider = provider;
@@ -395,10 +395,10 @@ export async function openProviderReview(providerId) {
  <div><strong>Coordenadas:</strong> ${branch.latitude && branch.longitude ? `${branch.latitude}, ${branch.longitude}` : 'sin cargar'}</div>
  <div><strong>Radio de entrega:</strong> ${branch.delivery_radius_km ? branch.delivery_radius_km + ' km' : 's/d'}</div>
  </div>
- ` : '<p style="color:#b91c1c; font-size:0.85rem;">Todavía no cargó ninguna sucursal.</p>'}
+ ` : '<p style="color:var(--txt-error); font-size:.875rem;">Todavía no cargó ninguna sucursal.</p>'}
  <div style="display:flex; gap:8px;">
  <button class="btn-computo" onclick="window.nexoBraApp.approveProvider(${ST.escAttr(provider.id)})">✓ Aprobar proveedor</button>
- <button class="btn-action-drawer" style="color:#b91c1c;" onclick="window.nexoBraApp.rejectProvider(${ST.escAttr(provider.id)})">✕ Rechazar</button>
+ <button class="btn-action-drawer" style="color:var(--txt-error);" onclick="window.nexoBraApp.rejectProvider(${ST.escAttr(provider.id)})">✕ Rechazar</button>
  <button class="btn-action-drawer" type="button" onclick="window.nexoBraApp.closeProviderReview()">Cerrar</button>
  </div>
  `;
@@ -435,7 +435,7 @@ export async function rejectProvider(id) {
 
 export async function loadPendingOffers() {
  const container = document.getElementById('admin-pending-offers');
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('provider_offers')
@@ -444,7 +444,7 @@ export async function loadPendingOffers() {
  .order('reported_at');
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  adminState.pendingOffers = data || [];
@@ -454,7 +454,7 @@ export async function loadPendingOffers() {
 function renderPendingOffers() {
  const container = document.getElementById('admin-pending-offers');
  if (adminState.pendingOffers.length === 0) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">No hay precios esperando aprobación.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">No hay precios esperando aprobación.</p>';
  return;
  }
 
@@ -484,7 +484,7 @@ function renderPendingOffers() {
  <span>${offer.brand ? `<strong>${ST.escapeHtml(offer.brand)}</strong> · ` : ''}${offer.provider_sku ? `SKU: ${ST.escapeHtml(offer.provider_sku)} · ` : ''}${ST.formatMoney(offer.amount)} / ${ST.escapeHtml(offer.unit)} · ${ST.escapeHtml(offer.stock_status)} · cargado ${formatDateTime(offer.reported_at)}</span>
  </div>
  <div class="provider-catalog-row-controls">
- <button class="btn-computo" style="padding:6px 12px; font-size:0.78rem;" onclick="window.nexoBraApp.approveOffer(${ST.escAttr(offer.id)})">✓ Aprobar</button>
+ <button class="btn-computo" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.approveOffer(${ST.escAttr(offer.id)})">✓ Aprobar</button>
  <button class="btn-remove-item" title="Rechazar" onclick="window.nexoBraApp.rejectOffer(${ST.escAttr(offer.id)})">&times;</button>
  </div>
  </div>
@@ -570,9 +570,9 @@ function processBulkPriceRows(rawRows) {
  const noMatch = bulkPriceRows.length - matched;
 
  preview.innerHTML = `
- <p style="font-size:0.85rem; margin-bottom:10px;">
- <strong>${bulkPriceRows.length}</strong> filas con precio en el archivo · <strong style="color:#15803d;">${matched}</strong> coinciden con un código de NEXOBRA
- ${noMatch > 0 ? ` · <strong style="color:#b91c1c;">${noMatch}</strong> códigos no encontrados (se van a saltear)` : ''}
+ <p style="font-size:.875rem; margin-bottom:10px;">
+ <strong>${bulkPriceRows.length}</strong> filas con precio en el archivo · <strong style="color:var(--txt-ok);">${matched}</strong> coinciden con un código de NEXOBRA
+ ${noMatch > 0 ? ` · <strong style="color:var(--txt-error);">${noMatch}</strong> códigos no encontrados (se van a saltear)` : ''}
  </p>
  <button class="btn-computo" id="btn-confirm-bulk-price">Aplicar los ${matched} precios</button>
  `;
@@ -615,7 +615,7 @@ async function confirmBulkPriceUpload() {
 export async function loadTechSuggestions() {
  const container = document.getElementById('admin-tech-suggestions-list');
  if (!container) return;
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('material_technical_suggestions')
@@ -624,11 +624,11 @@ export async function loadTechSuggestions() {
  .order('created_at');
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  if (!data || data.length === 0) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">No hay sugerencias pendientes.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">No hay sugerencias pendientes.</p>';
  return;
  }
 
@@ -646,7 +646,7 @@ export async function loadTechSuggestions() {
  </span>
  </div>
  <div class="provider-catalog-row-controls">
- <button class="btn-computo" style="padding:6px 12px; font-size:0.78rem;" onclick="window.nexoBraApp.approveTechSuggestion(${ST.escAttr(s.id)}, ${ST.escAttr(s.material_id)})">✓ Aprobar</button>
+ <button class="btn-computo" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.approveTechSuggestion(${ST.escAttr(s.id)}, ${ST.escAttr(s.material_id)})">✓ Aprobar</button>
  <button class="btn-remove-item" title="Rechazar" onclick="window.nexoBraApp.rejectTechSuggestion(${ST.escAttr(s.id)})">&times;</button>
  </div>
  </div>
@@ -686,7 +686,7 @@ export async function rejectTechSuggestion(id) {
 export async function loadSearchAnalytics(zeroResultsOnly) {
  const container = document.getElementById('admin-analytics-results');
  if (!container) return;
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient.rpc('get_top_searches', {
  p_zero_results_only: zeroResultsOnly,
@@ -694,11 +694,11 @@ export async function loadSearchAnalytics(zeroResultsOnly) {
  });
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  if (!data || data.length === 0) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Todavía no hay suficientes búsquedas registradas.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Todavía no hay suficientes búsquedas registradas.</p>';
  return;
  }
 
@@ -763,7 +763,7 @@ export async function loadRecentIndexValues() {
  const seriesId = document.getElementById('admin-index-series-select').value;
  const container = document.getElementById('admin-index-recent-values');
  if (!seriesId || !container) return;
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('index_values')
@@ -773,18 +773,18 @@ export async function loadRecentIndexValues() {
  .limit(12);
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  if (!data || data.length === 0) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Todavía no hay valores cargados para esta serie.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Todavía no hay valores cargados para esta serie.</p>';
  return;
  }
  container.innerHTML = data.map(row => `
  <div class="provider-search-row">
  <div class="provider-search-row-info">
  <strong>${ST.monthLabel(row.reference_month)}</strong>
- <span style="color:var(--text-muted); font-size:0.85rem; margin-left:10px;">${row.value}</span>
+ <span style="color:var(--text-muted); font-size:.875rem; margin-left:10px;">${row.value}</span>
  </div>
  <button class="btn-remove-item" title="Eliminar" onclick="window.nexoBraApp.deleteIndexValue(${ST.escAttr(row.id)})">&times;</button>
  </div>
@@ -952,6 +952,19 @@ export function setupAdminListeners() {
  if (btnAdminApuAddLabor) btnAdminApuAddLabor.addEventListener('click', addAdminApuLaborDraft);
  if (btnAdminApuAddEquipment) btnAdminApuAddEquipment.addEventListener('click', addAdminApuEquipmentDraft);
  if (btnAdminApuSave) btnAdminApuSave.addEventListener('click', (e) => { e.preventDefault(); saveAdminApuTask(); });
+ // (01/12) Pie fijo del editor: Cancelar, Guardar y "Guardar y habilitar", con el estado a la vista.
+ const btnAdminApuCancel = document.getElementById('btn-admin-apu-cancel');
+ if (btnAdminApuCancel) btnAdminApuCancel.addEventListener('click', (e) => { e.preventDefault(); closeAdminApuTaskModal(); });
+ const btnAdminApuSaveEnable = document.getElementById('btn-admin-apu-save-enable');
+ if (btnAdminApuSaveEnable) btnAdminApuSaveEnable.addEventListener('click', (e) => {
+ e.preventDefault();
+ const chk = document.getElementById('admin-apu-habilitada');
+ if (chk) chk.checked = true;
+ updateAdminApuFooterEstado();
+ saveAdminApuTask({ revertirHabilitadaSiCancela: true });
+ });
+ const chkHabilitada = document.getElementById('admin-apu-habilitada');
+ if (chkHabilitada) chkHabilitada.addEventListener('change', updateAdminApuFooterEstado);
 }
 
 // ============================================================
@@ -1001,11 +1014,13 @@ export function showAdminPage(page) {
  if (key) {
  const def = ADMIN_PAGES[key];
  document.getElementById('admin-page-title').textContent = def.title;
+ const t = document.getElementById('admin-main-title'); if (t) t.textContent = def.title; // (01/12) el título es el de la página
  if (subtitle) subtitle.textContent = def.subtitle;
  document.title = `${def.title} | Administración | NEXOBRA`;
  if (!adminPagesLoaded.has(key)) { adminPagesLoaded.add(key); def.load(); }
  } else {
  if (subtitle) subtitle.textContent = 'Elegí qué querés hacer.';
+ const t = document.getElementById('admin-main-title'); if (t) t.textContent = 'Panel de Administración';
  document.title = 'Administración | NEXOBRA';
  loadAdminMenuBadges();
  }
@@ -1341,7 +1356,7 @@ export async function resolveProviderClaim(claimId, approve) {
 export async function loadReportedReviews() {
  const container = document.getElementById('admin-reported-reviews-list');
  if (!container) return;
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('review_reports')
@@ -1350,11 +1365,11 @@ export async function loadReportedReviews() {
  .order('created_at');
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  if (!data || data.length === 0) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">No hay reportes pendientes.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">No hay reportes pendientes.</p>';
  return;
  }
 
@@ -1373,7 +1388,7 @@ export async function loadReportedReviews() {
  </div>
  <div class="provider-catalog-row-controls">
  <button class="btn-remove-item" title="Eliminar la reseña" onclick="window.nexoBraApp.deleteReportedReview(${ST.escAttr(review.id)}, ${ST.escAttr(r.id)})">Eliminar reseña</button>
- <button class="btn-action-drawer btn-copy" style="padding:6px 12px; font-size:0.78rem;" onclick="window.nexoBraApp.dismissReviewReport(${ST.escAttr(r.id)})">Descartar reporte</button>
+ <button class="btn-action-drawer btn-copy" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.dismissReviewReport(${ST.escAttr(r.id)})">Descartar reporte</button>
  </div>
  </div>
  `;
@@ -1418,7 +1433,7 @@ export async function dismissReviewReport(reportId) {
 export async function loadAdminProviderList() {
  const container = document.getElementById('admin-prov-manage-list');
  if (!container) return;
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Cargando...</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
  const { data, error } = await ST.supabaseClient
  .from('providers')
@@ -1426,7 +1441,7 @@ export async function loadAdminProviderList() {
  .order('business_name');
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  adminState.manageProviders = data || [];
@@ -1444,7 +1459,7 @@ function renderAdminProviderList() {
  : adminState.manageProviders;
 
  if (filtered.length === 0) {
- container.innerHTML = `<p style="font-size:0.85rem; color:var(--text-muted);">${adminState.manageProviders.length === 0 ? 'Todavía no hay proveedores cargados.' : 'Sin resultados para esa búsqueda.'}</p>`;
+ container.innerHTML = `<p style="font-size:.875rem; color:var(--text-muted);">${adminState.manageProviders.length === 0 ? 'Todavía no hay proveedores cargados.' : 'Sin resultados para esa búsqueda.'}</p>`;
  return;
  }
 
@@ -1595,11 +1610,11 @@ export async function openAdminProviderEditor(providerId) {
  updateAdminLogoPreview(null);
  updateAdminProviderPublicLinkBox(null);
  renderAdminProviderPublishBox(null);
- document.getElementById('admin-prov-owner-info').textContent = 'Guardá primero los datos comerciales -- una vez creado el proveedor vas a poder transferirlo, cargarle palabras clave y precios.';
+ document.getElementById('admin-prov-owner-info').textContent = 'Guardá primero los datos comerciales — una vez creado el proveedor vas a poder transferirlo, cargarle palabras clave y precios.';
  document.getElementById('admin-prov-transfer-email').closest('div').style.display = 'none';
- document.getElementById('admin-prov-keywords-list').innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
- document.getElementById('admin-prov-catalog-list').innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
- document.getElementById('admin-prov-announcements-list').innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
+ document.getElementById('admin-prov-keywords-list').innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
+ document.getElementById('admin-prov-catalog-list').innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
+ document.getElementById('admin-prov-announcements-list').innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
  document.getElementById('admin-prov-announcement-message').value = '';
  document.getElementById('admin-prov-announcement-expires').value = '';
  document.getElementById('admin-prov-add-results').innerHTML = '';
@@ -1637,7 +1652,7 @@ export async function openAdminProviderEditor(providerId) {
  document.getElementById('admin-prov-transfer-email').closest('div').style.display = 'flex';
  document.getElementById('admin-prov-owner-info').textContent = provider.owner_id
  ? 'Este proveedor ya tiene un dueño propio con su propia cuenta.'
- : 'Sin dueño propio todavía -- lo estás administrando vos desde acá.';
+ : 'Sin dueño propio todavía — lo estás administrando vos desde acá.';
 
  const { data: branch } = await ST.supabaseClient
  .from('provider_branches')
@@ -1879,7 +1894,7 @@ export async function handleAdminProviderProfileSubmit(e) {
  document.getElementById('admin-prov-transfer-email').closest('div').style.display = 'flex';
  document.getElementById('admin-prov-owner-info').textContent = provider.owner_id
  ? 'Este proveedor ya tiene un dueño propio con su propia cuenta.'
- : 'Sin dueño propio todavía -- lo estás administrando vos desde acá.';
+ : 'Sin dueño propio todavía — lo estás administrando vos desde acá.';
  updateAdminProviderPublicLinkBox(branch);
 
  loadAdminProviderKeywords();
@@ -1935,7 +1950,7 @@ export function renderAdminProviderAddResults() {
  </button>
  `;
  if (results.length === 0) {
- resultsEl.innerHTML = `<p style="font-size:0.85rem; color:var(--text-muted);">Sin resultados.</p>${proponerBtn}`;
+ resultsEl.innerHTML = `<p style="font-size:.875rem; color:var(--text-muted);">Sin resultados.</p>${proponerBtn}`;
  return;
  }
  resultsEl.innerHTML = results.map(item => `
@@ -1957,7 +1972,7 @@ export function renderAdminProviderAddResults() {
  <option value="a_pedido">A pedido</option>
  <option value="agotado">Agotado</option>
  </select>
- <button class="btn-computo" style="padding: 6px 12px; font-size: 0.78rem;" onclick="window.nexoBraApp.addAdminOfferFromSearch('${item.id}')">Agregar</button>
+ <button class="btn-computo" style="padding: 6px 12px; font-size: .8125rem;" onclick="window.nexoBraApp.addAdminOfferFromSearch('${item.id}')">Agregar</button>
  </div>
  </div>
  `).join('') + proponerBtn;
@@ -2205,7 +2220,7 @@ export async function loadAdminProviderCatalog() {
  const container = document.getElementById('admin-prov-catalog-list');
  const branch = adminState.manageSelectedBranch;
  if (!branch) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Guardá primero los datos comerciales para empezar a cargar el catálogo.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Guardá primero los datos comerciales para empezar a cargar el catálogo.</p>';
  return;
  }
  const { data, error } = await ST.supabaseClient
@@ -2215,7 +2230,7 @@ export async function loadAdminProviderCatalog() {
  .order('reported_at', { ascending: false });
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">Error: ${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">Error: ${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  renderAdminProviderCatalog(data || []);
@@ -2224,7 +2239,7 @@ export async function loadAdminProviderCatalog() {
 function renderAdminProviderCatalog(offers) {
  const container = document.getElementById('admin-prov-catalog-list');
  if (offers.length === 0) {
- container.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Todavía no se cargó ningún material.</p>';
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Todavía no se cargó ningún material.</p>';
  return;
  }
  container.innerHTML = offers.map(offer => `
@@ -2232,8 +2247,8 @@ function renderAdminProviderCatalog(offers) {
  <div class="provider-catalog-row-info">
  <h5>${ST.escapeHtml(offer.materials?.denomination) || '(material eliminado)'}</h5>
  <span>${offer.brand ? `<strong>${ST.escapeHtml(offer.brand)}</strong> · ` : ''}${offer.provider_sku ? `SKU: ${ST.escapeHtml(offer.provider_sku)} · ` : ''}${ST.escapeHtml(offer.unit)}</span>
- ${offer.status === 'pending' ? '<br><span style="font-size:0.7rem; font-weight:700; color:#b45309;">Pendiente de aprobación</span>' : ''}
- ${offer.status === 'rejected' ? `<br><span style="font-size:0.7rem; font-weight:700; color:#b91c1c;">✕ Rechazado${offer.rejection_reason ? ': ' + ST.escapeHtml(offer.rejection_reason) : ''}</span>` : ''}
+ ${offer.status === 'pending' ? '<br><span style="font-size:.6875rem; font-weight:700; color:var(--txt-warn);">Pendiente de aprobación</span>' : ''}
+ ${offer.status === 'rejected' ? `<br><span style="font-size:.6875rem; font-weight:700; color:var(--txt-error);">✕ Rechazado${offer.rejection_reason ? ': ' + ST.escapeHtml(offer.rejection_reason) : ''}</span>` : ''}
  </div>
  <div class="provider-catalog-row-controls">
  <span class="stock-badge ${ST.stockClass(offer.stock_status)}">${offer.stock_status === 'en_stock' ? 'En stock' : offer.stock_status === 'a_pedido' ? 'A pedido' : 'Agotado'}</span>
@@ -2287,11 +2302,11 @@ export async function loadAdminProviderKeywords() {
  .order('created_at');
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  if (!data || data.length === 0) {
- container.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Todavía no se cargó ninguna.</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Todavía no se cargó ninguna.</p>';
  return;
  }
  container.innerHTML = data.map(k => `
@@ -2353,7 +2368,7 @@ export async function loadAdminProviderAnnouncements() {
  const branch = adminState.manageSelectedBranch;
  if (!container) return;
  if (!branch) {
- container.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
  return;
  }
  const dateInput = document.getElementById('admin-prov-announcement-expires');
@@ -2366,7 +2381,7 @@ export async function loadAdminProviderAnnouncements() {
  .order('created_at', { ascending: false });
 
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  renderAdminProviderAnnouncements(data || []);
@@ -2375,7 +2390,7 @@ export async function loadAdminProviderAnnouncements() {
 function renderAdminProviderAnnouncements(list) {
  const container = document.getElementById('admin-prov-announcements-list');
  if (list.length === 0) {
- container.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Todavía no se publicó ningún anuncio.</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Todavía no se publicó ningún anuncio.</p>';
  return;
  }
  const now = Date.now();
@@ -2455,7 +2470,7 @@ export async function loadAdminProviderBranchPhotos() {
  const branch = adminState.manageSelectedBranch;
  if (!container) return;
  if (!branch) {
- container.innerHTML = '<p style="font-size:0.82rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
+ container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted);">Guardá primero los datos comerciales.</p>';
  return;
  }
  const { data, error } = await ST.supabaseClient
@@ -2464,7 +2479,7 @@ export async function loadAdminProviderBranchPhotos() {
  .eq('branch_id', branch.id)
  .order('sort_order');
  if (error) {
- container.innerHTML = `<p style="color:#b91c1c; font-size:0.85rem;">${ST.escapeHtml(error.message)}</p>`;
+ container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
  return;
  }
  renderAdminProviderBranchPhotos(data || []);
@@ -2474,7 +2489,7 @@ function renderAdminProviderBranchPhotos(list) {
  const container = document.getElementById('admin-prov-photos-grid');
  if (!container) return;
  container.innerHTML = list.length === 0
- ? '<p style="font-size:0.82rem; color:var(--text-muted);">Todavía no se subió ninguna foto.</p>'
+ ? '<p style="font-size:.8125rem; color:var(--text-muted);">Todavía no se subió ninguna foto.</p>'
  : list.map(p => `
  <div class="provider-photo-card">
  <img src="${ST.escapeHtml(p.photo_url)}" alt="Foto de trabajo realizado" loading="lazy">
@@ -2704,6 +2719,9 @@ function populateAdminApuSelects() {
 // Cambia el título y el texto del botón de guardar según si el modal está
 // agregando un APU nuevo o editando uno ya existente (mismo modal, dos modos).
 function setAdminApuModalMode(mode, nombreTarea) {
+ updateAdminApuFooterEstado();
+ const body = document.querySelector('#admin-apu-task-modal .admin-apu-modal-body');
+ if (body) body.scrollTop = 0;
  const title = document.getElementById('admin-apu-task-title');
  const saveBtn = document.getElementById('btn-admin-apu-save');
  if (mode === 'edit') {
@@ -2713,6 +2731,18 @@ function setAdminApuModalMode(mode, nombreTarea) {
  if (title) title.textContent = 'Agregar un APU al catálogo';
  if (saveBtn) saveBtn.textContent = 'Guardar en el catálogo de NEXOBRA';
  }
+}
+
+// Muestra en el pie del editor cómo va a quedar la tarea al guardar.
+function updateAdminApuFooterEstado() {
+ const on = !!document.getElementById('admin-apu-habilitada')?.checked;
+ const estado = document.getElementById('admin-apu-footer-estado');
+ if (estado) {
+ estado.className = 'admin-apu-footer-estado ' + (on ? 'on' : 'off');
+ estado.textContent = on ? 'Al guardar queda habilitada en la Calculadora' : 'Al guardar queda sin habilitar';
+ }
+ const btnEnable = document.getElementById('btn-admin-apu-save-enable');
+ if (btnEnable) btnEnable.hidden = on;
 }
 
 function resetAdminApuImageState(task) {
@@ -2853,7 +2883,7 @@ export function renderAdminApuMaterialResults() {
  if (query.length < 2) { resultsEl.innerHTML = ''; return; }
  const results = Provider.searchMaterialsSimple(query, 20);
  if (results.length === 0) {
- resultsEl.innerHTML = '<p style="font-size:0.85rem; color:var(--text-muted);">Sin resultados.</p>';
+ resultsEl.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Sin resultados.</p>';
  return;
  }
  resultsEl.innerHTML = results.map(item => `
@@ -2940,7 +2970,7 @@ function renderAdminApuDraftList() {
  if (!container) return;
  const components = adminApuState.draft ? adminApuState.draft.components : [];
  if (components.length === 0) {
- container.innerHTML = '<p style="color:var(--text-muted); font-size:0.85rem;">Todavía no agregaste ningún componente.</p>';
+ container.innerHTML = '<p style="color:var(--text-muted); font-size:.875rem;">Todavía no agregaste ningún componente.</p>';
  return;
  }
  const iconByTipo = { material: '', mano_obra: '', equipo: '' };
@@ -3036,7 +3066,9 @@ async function saveAdminApuImage(taskId, previous) {
  return null;
 }
 
-export async function saveAdminApuTask() {
+export async function saveAdminApuTask(opts = {}) {
+ const chkHab = document.getElementById('admin-apu-habilitada');
+ const revertir = () => { if (opts.revertirHabilitadaSiCancela && chkHab) { chkHab.checked = false; updateAdminApuFooterEstado(); } };
  const nombre = document.getElementById('admin-apu-nombre').value.trim();
  const unidad = document.getElementById('admin-apu-unidad').value.trim();
  const rubro = document.getElementById('admin-apu-rubro').value.trim() || null;
@@ -3047,18 +3079,19 @@ export async function saveAdminApuTask() {
  const desperdicio_pct = ST.parseLocaleNumber(document.getElementById('admin-apu-desperdicio').value) || 0;
  const herramientas_pct_mo = ST.parseLocaleNumber(document.getElementById('admin-apu-herramientas').value) || 0;
 
- if (!nombre || !unidad) { ST.showToast('Completá al menos el nombre y la unidad de la tarea.'); return; }
+ if (!nombre || !unidad) { revertir(); ST.showToast('Completá al menos el nombre y la unidad de la tarea.'); return; }
  if (!adminApuState.draft || adminApuState.draft.components.length === 0) {
+ revertir();
  ST.showToast('Agregá al menos un material, mano de obra o equipo.');
  return;
  }
 
  if (habilitada) {
  const faltan = document.querySelectorAll('#admin-apu-preview .admin-apu-preview-row.missing').length;
- if (faltan && !confirm(`Vas a dejar habilitada esta tarea con ${faltan} componente${faltan === 1 ? '' : 's'} sin precio (suman $0 en la Calculadora). ¿Seguir?`)) return;
+ if (faltan && !confirm(`Vas a dejar habilitada esta tarea con ${faltan} componente${faltan === 1 ? '' : 's'} sin precio (suman $0 en la Calculadora). ¿Seguir?`)) { revertir(); return; }
  }
- const btn = document.getElementById('btn-admin-apu-save');
- if (btn) btn.disabled = true;
+ const btns = ['btn-admin-apu-save', 'btn-admin-apu-save-enable'].map(id => document.getElementById(id)).filter(Boolean);
+ btns.forEach(b => { b.disabled = true; });
  const editingId = adminApuState.editingTaskId;
  const previous = editingId ? Apu.getTask(editingId) : null;
  const now = new Date().toISOString();
@@ -3116,9 +3149,10 @@ export async function saveAdminApuTask() {
  closeAdminApuTaskModal();
  await loadAdminApuTasks();
  } catch (err) {
+ revertir();
  ST.showToast('No se pudo guardar el APU: ' + err.message);
  } finally {
- if (btn) btn.disabled = false;
+ btns.forEach(b => { b.disabled = false; });
  }
 }
 

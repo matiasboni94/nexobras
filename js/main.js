@@ -937,12 +937,12 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  if (error) throw error;
 
  status.textContent = 'Mensaje enviado con éxito ✓';
- status.style.color = '#15803d';
+ status.style.color = 'var(--txt-ok)';
  status.style.display = 'block';
  contactForm.reset();
  } catch (err) {
  status.textContent = 'No se pudo enviar el mensaje. Probá de nuevo o escribinos directo a nexobra.info@gmail.com.';
- status.style.color = '#dc2626';
+ status.style.color = 'var(--txt-error)';
  status.style.display = 'block';
  } finally {
  submitBtn.disabled = false;

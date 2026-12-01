@@ -103,7 +103,7 @@ import * as ST from './state.js';
  <article class="product-card">
  <h3 class="product-title">${ST.escapeHtml(role.name)}</h3>
  <div class="product-category-tree">UOCRA Zona A · sin cargas sociales</div>
- <p style="font-weight:600; font-size:22px; margin:12px 0 0;">${texto}</p>
+ <p style="font-weight:600; font-size:24px; margin:12px 0 0;">${texto}</p>
  <p style="font-size:12px; color:var(--text-muted); margin:2px 0 12px;">${unidadLabel}</p>
  ${projectedFromEarlierMonth ? `<p class="price-source-tag ipc" style="margin:0 0 10px;" title="UOCRA todavía no publicó este mes">Valor de ${ST.monthLabel(projectedFromEarlierMonth)}</p>` : ''}
  ${disponible ? `
@@ -358,8 +358,8 @@ import * as ST from './state.js';
  ST.productsGrid.innerHTML = `
  <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 1rem; background: var(--bg-card); border-radius: var(--radius-lg); border: 1px dashed var(--border-light);">
  <div style="font-size: 2.5rem; margin-bottom: 1rem;"></div>
- <h3 style="font-size: 1.2rem; font-weight: 700; margin-bottom: 0.5rem;">No se encontraron materiales</h3>
- <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 480px; margin: 0 auto 1.5rem;">Probá buscando por términos coloquiales como "durlock", "cemento", "hierro", "vigueta" o "sika".
+ <h3 style="font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">No se encontraron materiales</h3>
+ <p style="color: var(--text-muted); font-size: .875rem; max-width: 480px; margin: 0 auto 1.5rem;">Probá buscando por términos coloquiales como "durlock", "cemento", "hierro", "vigueta" o "sika".
  </p>
  <button class="btn-computo" onclick="window.nexoBraApp.clearCatalogSearch();" style="margin: 0 auto;">Mostrar todos los materiales
  </button>
@@ -441,18 +441,18 @@ import * as ST from './state.js';
  <td><span class="card-code">${item.id}</span></td>
  <td>
  <a class="product-title-link" href="${ST.materialPath(item.id, item.denominacion)}" onclick="return window.nexoBraApp.openMaterialPage('${ST.escapeHtml(item.id)}', event)"><strong>${ST.escapeHtml(item.denominacion)}</strong></a>
- <div style="font-size: 0.76rem; color: var(--text-subtle);">${ST.escapeHtml(item.subcategoria)}</div>
+ <div style="font-size: .75rem; color: var(--text-subtle);">${ST.escapeHtml(item.subcategoria)}</div>
  </td>
  <td>
  <span class="card-rubro-badge">${ST.escapeHtml(item.rubro)}</span>
  </td>
  <td>
  <strong>${ST.formatMoney(ventaTrace.currentPrice)}</strong>
- <span style="font-size: 0.8rem; color: var(--text-muted);">/ ${ST.escapeHtml(ventaTrace.unit || '')}</span>
+ <span style="font-size: .8125rem; color: var(--text-muted);">/ ${ST.escapeHtml(ventaTrace.unit || '')}</span>
  </td>
  <td class="table-equiv">${equiv ? ST.escapeHtml(equiv) : '<span class="text-subtle">—</span>'}</td>
  <td style="text-align: right;">
- <button class="btn-add-computo" style="padding: 6px 12px; font-size: 0.78rem; display: inline-flex;" onclick="window.nexoBraApp.addToComputo('${item.id}')">
+ <button class="btn-add-computo" style="padding: 6px 12px; font-size: .8125rem; display: inline-flex;" onclick="window.nexoBraApp.addToComputo('${item.id}')">
  + Agregar
  </button>
  </td>

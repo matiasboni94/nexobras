@@ -275,7 +275,7 @@ export function escapeHtml(value) {
  else reject(new Error('No se pudo procesar la imagen.'));
  }, 'image/jpeg', quality);
  };
- img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('No se pudo leer la imagen -- ¿es un archivo de imagen válido?')); };
+ img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('No se pudo leer la imagen — ¿es un archivo de imagen válido?')); };
  img.src = url;
  });
  }
