@@ -974,6 +974,10 @@ const ADMIN_PAGES = {
  profesionales: { title: 'Profesionales y oficios', subtitle: 'Matrículas y acceso a la versión profesional.', load: () => { PanelDatos.cargarProfesionales(); } },
  rendimientos: { title: 'Rendimientos de mercado', subtitle: 'Lo que usan los usuarios frente a tu base.', load: () => { PanelDatos.cargarRendimientos(); } },
  interesados: { title: 'Interesados en el lanzamiento', subtitle: 'Personas y comercios que pidieron que les avisemos.', load: () => { PanelDatos.cargarInteresados(); } },
+ // (01/12) js/qr.js
+ qr: { title: 'QR y carteles', subtitle: 'Carteles con QR para los locales: generar, asignar y ver escaneos.', load: () => { import('./qr.js').then(m => m.cargarAdminQr()); } },
+ // (01/12) js/ayuda.js
+ ayuda: { title: 'Ayuda del sitio', subtitle: 'Búsquedas en Ayuda que no encontraron respuesta.', load: () => { import('./ayuda.js').then(m => m.cargarAdminAyuda()); } },
  historial: { title: 'Historial de cambios', subtitle: 'Cambios en los datos de referencia, con restaurar.', load: () => { PanelDatos.cargarHistorial(); } },
 };
 const adminPagesLoaded = new Set();

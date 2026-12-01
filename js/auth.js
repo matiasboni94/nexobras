@@ -4,6 +4,7 @@ import * as Computo from './computo.js';
 import * as MapModule from './map.js';
 import * as Provider from './provider.js';
 import * as ST from './state.js';
+import * as Perfil from './perfil.js'; // (01/12) foto o avatar en el encabezado
 
   export function openAuthModal() {
     hideAuthMessages();
@@ -85,16 +86,24 @@ import * as ST from './state.js';
     ST.authState.profile = null;
 
     if (ST.authState.user) {
-      const { data: profile } = await ST.supabaseClient
+      // (01/12) avatar y Factor K propio (migración 052); sin la 052, las columnas de antes
+      const COLS = 'full_name, public_nickname, role, phone, locality, matricula, rubro_habitual, role_confirmed, referral_source';
+      let { data: profile, error: profErr } = await ST.supabaseClient
         .from('profiles')
-        .select('full_name, public_nickname, role, phone, locality, matricula, rubro_habitual, role_confirmed, referral_source')
+        .select(COLS + ', avatar_tipo, avatar_valor, k_gastos_generales, k_beneficio, k_iibb, k_iva')
         .eq('id', ST.authState.user.id)
         .single();
+      if (profErr && profErr.code !== 'PGRST116') {
+        ({ data: profile } = await ST.supabaseClient.from('profiles').select(COLS).eq('id', ST.authState.user.id).single());
+      }
       ST.authState.profile = profile || null;
       window.nexoBraApp?.actualizarSaludo?.(); // (26/11) "Hola, {nombre}" apenas llega el perfil
 
       const nombre = (profile?.full_name || '').trim() || ST.authState.user.email;
       ST.authHeaderLabel.textContent = nombre.length > 18 ? nombre.slice(0, 16) + '…' : nombre;
+      Perfil.pintarAvatarHeader();
+      // (01/12) Si la Calculadora ya estaba abierta, toma el Factor K propio en cuanto llega el perfil
+      window.nexoBraApp?.aplicarMiKPorDefecto?.();
 
       Provider.updateProviderNavVisibility();
       window.nexoBraApp?.actualizarNavAdmin?.(); // (26/11) carga admin.js solo si es admin
@@ -135,6 +144,7 @@ import * as ST from './state.js';
       }
     } else {
       ST.authHeaderLabel.textContent = 'Ingresar';
+      Perfil.pintarAvatarHeader();
     }
     // (24/11-f) Color, menú e inicio según el perfil (sin sesión: vista común)
     await window.nexoBraApp?.aplicarModo?.();
@@ -285,6 +295,9 @@ import * as ST from './state.js';
   // --- PERFIL (Fase B) ---
   export function openProfileModal() {
     if (!ST.authState.user) return;
+    // (01/12) "Mi perfil" pasó a ser una página (/mi-cuenta, js/cuenta.js). La ventana vieja queda sin usar.
+    ST.authDropdown.style.display = 'none';
+    if (window.nexoBraApp?.switchView) { window.nexoBraApp.switchView('cuenta'); return; }
     ST.profileErrorMsg.style.display = 'none';
     ST.profileInfoMsg.style.display = 'none';
     document.getElementById('profile-full-name').value = ST.authState.profile?.full_name || '';

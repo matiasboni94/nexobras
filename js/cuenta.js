@@ -13,6 +13,7 @@
 import * as Auth from './auth.js';
 import * as ST from './state.js';
 import { esRubroOficio } from './modo.js';
+import * as Perfil from './perfil.js'; // (01/12) foto o avatar y Factor K propio
 
 const esc = (t) => ST.escapeHtml(String(t ?? ''));
 // (26/11, paquete 2) Perfiles: usuario, oficio, profesional y comercio. Tener una ficha
@@ -61,6 +62,14 @@ export async function loadCuentaView() {
  root.dataset.listo = '1';
  root.addEventListener('click', onClick);
  root.addEventListener('change', onChange);
+ // (01/12) el Factor K se recalcula mientras se escribe
+ root.addEventListener('input', (e) => {
+ if (!/^cta-k-/.test(e.target.id || '')) return;
+ const k = leerK(); const out = document.getElementById('cta-k-valor');
+ if (!out) return;
+ const kf = k && typeof k === 'object' ? Perfil.calcularK(k) : null;
+ out.textContent = kf != null ? ST.formatPct(kf, 3) : (k === 'fuera' ? 'cada coeficiente va de 0 a 100 %' : '— (completá los 4)');
+ });
  }
  if (!ST.authState.user) {
  root.innerHTML = '<div class="trb-vacio"><p>Para ver tu cuenta tenés que iniciar sesión.</p><button type="button" class="btn-computo" data-cta="login">Ingresar</button></div>';
@@ -91,11 +100,13 @@ function render() {
  const ofreceServicios = trabaja && S.ficha;
  const nv = ST.authState.nivel || {};
  const rubros = S.perfil === 'oficio' ? RUBROS_OFICIO : RUBROS_PROF;
+ const verK = !S.pendiente && (nv.nivel === 'completo' || p.role === 'admin');
  root.innerHTML = `
  <div class="cta-head">
- <h2 class="catalog-title">${S.pendiente ? '¡Bienvenido! Completá tu cuenta' : 'Mi cuenta y avisos'}</h2>
- <p class="catalog-subtitle">${S.pendiente ? 'Son tres pasos y te lleva un minuto. Así te mostramos lo que te sirve. Lo podés cambiar cuando quieras desde el menú de tu cuenta.' : 'Cambiá cómo usás NEXOBRA, tus datos y qué avisos te mandamos por mail.'}</p>
+ <h2 class="catalog-title">${S.pendiente ? '¡Bienvenido! Completá tu cuenta' : 'Mi perfil'}</h2>
+ <p class="catalog-subtitle">${S.pendiente ? 'Son tres pasos y te lleva un minuto. Así te mostramos lo que te sirve. Lo podés cambiar cuando quieras desde el menú de tu cuenta.' : 'Tu foto, cómo usás NEXOBRA, tus datos y qué avisos te mandamos por mail.'}</p>
  </div>
+ ${S.pendiente ? '' : renderAvatar(p, mail)}
  <form class="cta-form" id="cuenta-form" novalidate>
  <section class="cta-card">
  <h3><span>1</span> ¿Cómo vas a usar NEXOBRA?</h3>
@@ -107,6 +118,7 @@ function render() {
  <h3><span>2</span> Tus datos</h3>
  <div class="cta-campos">
  <label class="trb-campo" for="cta-nombre"><span>Nombre y apellido</span><input id="cta-nombre" type="text" maxlength="120" autocomplete="name" value="${esc(p.full_name || '')}" required></label>
+ <label class="trb-campo" for="cta-apodo"><span>Apodo público</span><input id="cta-apodo" type="text" maxlength="40" placeholder="Ej: Mati de Oberá" value="${esc(p.public_nickname || '')}"><small>Es lo que se ve en tus reseñas y en el saludo. Si lo dejás vacío, se usa tu nombre.</small></label>
  <label class="trb-campo" for="cta-localidad"><span>Localidad</span><input id="cta-localidad" type="text" maxlength="120" value="${esc(p.locality || 'Oberá')}"></label>
  <label class="trb-campo" for="cta-telefono"><span>WhatsApp</span><input id="cta-telefono" type="tel" maxlength="40" autocomplete="tel" placeholder="Ej: 3755 412345" value="${esc(p.phone || '')}"><small>Solo se lo pasamos a quien elijas (o a quien te elija) en Pedí presupuesto.</small></label>
  ${!p.referral_source ? `<label class="trb-campo" for="cta-origen"><span>¿Cómo nos conociste?</span><select id="cta-origen"><option value="">Elegí una opción</option>${ORIGENES.map(([v, n]) => `<option value="${v}">${esc(n)}</option>`).join('')}</select></label>` : ''}
@@ -122,6 +134,7 @@ function render() {
  ${trabaja && !S.pendiente && !nv.sinMigracion ? renderNivel(nv) : ''}
  ${proveedor ? `<p class="cta-nota">Después de guardar te llevamos a <b>Mi proveedor</b> para que cargues la ficha de tu ${S.perfil === 'materiales' ? 'comercio' : 'servicio'}: rubro, CUIT, dirección y horarios. Aparece en el mapa cuando la revisamos.</p>` : ''}
  </section>
+ ${verK ? renderK(p) : ''}
  <section class="cta-card">
  <h3><span>3</span> Avisos por mail</h3>
  <p class="trb-muted">Te escribimos a <b>${esc(mail)}</b> solo por lo que tildes. Vienen apagados.</p>
@@ -139,6 +152,64 @@ function render() {
  </form>`;
  const form = document.getElementById('cuenta-form');
  if (form) form.addEventListener('submit', (e) => { e.preventDefault(); guardar(); });
+}
+
+/** (01/12) Foto o avatar: subir una foto (se recorta y achica en el navegador) o elegir un ícono / las iniciales. */
+function renderAvatar(p, mail) {
+ const tipo = p.avatar_tipo || 'iniciales';
+ const nombreVisible = (p.public_nickname || p.full_name || mail || '').trim();
+ return `
+ <section class="cta-card perfil-cabecera" aria-label="Tu foto o avatar">
+ <div class="perfil-avatar-grande">${Perfil.avatarHtml(p, 88)}</div>
+ <div class="perfil-cabecera-info">
+ <strong>${esc(nombreVisible)}</strong>
+ <span class="trb-muted">${esc(mail)}</span>
+ <div class="perfil-avatar-acciones">
+ <label class="btn-action-drawer perfil-subir" for="perfil-foto-input">${tipo === 'foto' ? 'Cambiar foto' : 'Subir una foto'}</label>
+ <input type="file" id="perfil-foto-input" accept="image/jpeg,image/png,image/webp" hidden>
+ ${tipo === 'foto' ? '<button type="button" class="casa-link" data-cta="quitar-foto">Quitar foto</button>' : ''}
+ </div>
+ <details class="perfil-iconos"${tipo === 'icono' ? ' open' : ''}>
+ <summary>O elegí un avatar</summary>
+ <div class="perfil-iconos-grid" role="radiogroup" aria-label="Avatar">
+ <button type="button" class="perfil-icono${tipo === 'iniciales' ? ' on' : ''}" data-avatar="iniciales" aria-pressed="${tipo === 'iniciales'}" title="Tus iniciales">${Perfil.avatarHtml({ ...p, avatar_tipo: 'iniciales' }, 40)}</button>
+ ${Object.entries(Perfil.ICONOS).map(([k, ic]) => `<button type="button" class="perfil-icono${tipo === 'icono' && p.avatar_valor === k ? ' on' : ''}" data-avatar="${k}" aria-pressed="${tipo === 'icono' && p.avatar_valor === k}" title="${esc(ic.nombre)}">${Perfil.avatarHtml({ avatar_tipo: 'icono', avatar_valor: k }, 40)}</button>`).join('')}
+ </div>
+ </details>
+ <p class="trb-chico trb-muted">La foto o el avatar se ven en tus reseñas, junto a tu apodo. Podés quitarla cuando quieras.</p>
+ </div>
+ </section>`;
+}
+
+/** (01/12) Factor K propio: se carga una vez y la Calculadora lo usa en cada presupuesto nuevo. */
+function renderK(p) {
+ const v = (k) => (p[k] === null || p[k] === undefined ? '' : esc(p[k]));
+ const k = Perfil.calcularK({ gastosGenerales: p.k_gastos_generales, beneficio: p.k_beneficio, iibb: p.k_iibb, iva: p.k_iva });
+ return `
+ <section class="cta-card" id="cta-k">
+ <h3><span>K</span> Mi Factor K</h3>
+ <p class="trb-muted">Cargá tus coeficientes una vez y la Calculadora los usa en cada presupuesto nuevo. En cada presupuesto los podés cambiar sin tocar los tuyos.</p>
+ <div class="cta-campos cta-k-campos">
+ <label class="trb-campo" for="cta-k-gg"><span>Gastos generales (%)</span><input id="cta-k-gg" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="ej. 10" value="${v('k_gastos_generales')}"></label>
+ <label class="trb-campo" for="cta-k-ben"><span>Beneficio (%)</span><input id="cta-k-ben" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="ej. 15" value="${v('k_beneficio')}"></label>
+ <label class="trb-campo" for="cta-k-iibb"><span>Ingresos brutos (%)</span><input id="cta-k-iibb" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="ej. 5" value="${v('k_iibb')}"></label>
+ <label class="trb-campo" for="cta-k-iva"><span>IVA (%)</span><input id="cta-k-iva" type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="ej. 21" value="${v('k_iva')}"></label>
+ </div>
+ <p class="cta-k-resultado">Factor K: <strong id="cta-k-valor">${k != null ? ST.formatPct(k, 3) : '— (completá los 4)'}</strong></p>
+ <p class="trb-chico trb-muted">Se calcula igual que en la Calculadora: (1 + GG) × (1 + Beneficio) × (1 + IVA) + IIBB. Dejá los 4 vacíos para trabajar a costo directo.</p>
+ </section>`;
+}
+
+/** Lee los 4 campos del Factor K. undefined = la sección no está; null = vacíos; { … } = los 4 cargados. */
+function leerK() {
+ const ids = ['cta-k-gg', 'cta-k-ben', 'cta-k-iibb', 'cta-k-iva'];
+ if (!document.getElementById(ids[0])) return undefined;
+ const vals = ids.map(id => val(id));
+ if (vals.every(x => x === '')) return null;
+ if (vals.some(x => x === '')) return 'incompleto';
+ const n = vals.map(Number);
+ if (n.some(x => !Number.isFinite(x) || x < 0 || x > 100)) return 'fuera';
+ return { gastosGenerales: n[0], beneficio: n[1], iibb: n[2], iva: n[3] };
 }
 
 /** Estado de la matrícula y de la versión profesional de la Calculadora. */
@@ -174,6 +245,9 @@ async function guardar() {
  const nombre = val('cta-nombre');
  if (!S.perfil) { S.error = 'Elegí cómo vas a usar NEXOBRA.'; render(); return; }
  if (!nombre) { S.error = 'Escribí tu nombre.'; render(); return; }
+ const kNuevo = leerK();
+ if (kNuevo === 'incompleto') { S.error = 'Completá los 4 coeficientes del Factor K, o dejalos los 4 vacíos.'; keepAndRender(); return; }
+ if (kNuevo === 'fuera') { S.error = 'Cada coeficiente del Factor K va de 0 a 100 %.'; keepAndRender(); return; }
  const prefs = { email_mis_trabajos: !!chk('cta-av-mis'), email_pedidos: chk('cta-av-pedidos') === null ? S.prefs.email_pedidos : !!chk('cta-av-pedidos') };
  const datos = { full_name: nombre, locality: val('cta-localidad') || null, phone: val('cta-telefono') || null, perfil: S.perfil, onboarding_at: new Date().toISOString() };
  if (val('cta-rubro') !== null) datos.rubro_habitual = val('cta-rubro') || null;
@@ -181,6 +255,12 @@ async function guardar() {
  if (val('cta-colegio') !== null) datos.colegio = val('cta-colegio') || null;
  if (val('cta-categoria') !== null) datos.categoria_uocra = val('cta-categoria') || null;
  if (val('cta-origen')) datos.referral_source = val('cta-origen');
+ if (val('cta-apodo') !== null) datos.public_nickname = val('cta-apodo') || null;
+ const NUEVAS = ['k_gastos_generales', 'k_beneficio', 'k_iibb', 'k_iva'];
+ if (kNuevo !== undefined) {
+ datos.k_gastos_generales = kNuevo ? kNuevo.gastosGenerales : null; datos.k_beneficio = kNuevo ? kNuevo.beneficio : null;
+ datos.k_iibb = kNuevo ? kNuevo.iibb : null; datos.k_iva = kNuevo ? kNuevo.iva : null;
+ }
  if (chk('cta-ficha') !== null) S.ficha = chk('cta-ficha');
  const trabaja = S.perfil === 'oficio' || S.perfil === 'profesional';
  const proveedor = S.perfil === 'materiales' || (trabaja && S.ficha);
@@ -193,6 +273,12 @@ async function guardar() {
  if (error) throw error;
  }
  let { error: e1 } = await ST.supabaseClient.from('profiles').update(datos).eq('id', ST.authState.user.id);
+ if (e1 && ['PGRST204', '42703'].includes(e1.code) && NUEVAS.some(k => k in datos)) {
+ // sin la migración 052: se guarda todo menos el Factor K
+ NUEVAS.forEach(k => delete datos[k]);
+ ({ error: e1 } = await ST.supabaseClient.from('profiles').update(datos).eq('id', ST.authState.user.id));
+ if (!e1) ST.showToast('Tu Factor K todavía no se puede guardar: falta una actualización del sitio.');
+ }
  if (e1 && ['PGRST204', '42703', '23514'].includes(e1.code)) {
  // sin la migración 048: perfiles y columnas de antes
  const viejo = { ...datos, perfil: S.perfil === 'oficio' ? (S.ficha ? 'servicios' : 'tecnico') : S.perfil === 'profesional' ? (S.ficha ? 'servicios' : 'tecnico') : S.perfil };
@@ -227,17 +313,40 @@ async function completarDespues() {
 }
 
 function onClick(e) {
+ const av = e.target.closest('[data-avatar]');
+ if (av) { const k = av.dataset.avatar; cambiarAvatar(k === 'iniciales' ? 'iniciales' : 'icono', k === 'iniciales' ? null : k); return; }
  const b = e.target.closest('[data-cta]');
  if (!b) return;
  if (b.dataset.cta === 'despues') completarDespues();
  if (b.dataset.cta === 'acceso') pedirAcceso();
  if (b.dataset.cta === 'login') { Auth.showAuthTab('login'); Auth.openAuthModal(); }
+ if (b.dataset.cta === 'quitar-foto') cambiarAvatar('iniciales', null);
+}
+/** (01/12) Elegir ícono o iniciales, o quitar la foto. */
+async function cambiarAvatar(tipo, valor) {
+ try {
+ await Perfil.guardarAvatar(tipo, valor);
+ ST.showToast(tipo === 'iniciales' ? 'Listo: usás tus iniciales.' : 'Avatar actualizado.');
+ keepAndRender();
+ } catch (err) { ST.showToast(err.message); }
+}
+async function subirFotoPerfil(input) {
+ const file = input.files && input.files[0];
+ if (!file) return;
+ const lbl = document.querySelector('.perfil-subir');
+ if (lbl) lbl.textContent = 'Subiendo…';
+ try {
+ await Perfil.subirFoto(file);
+ ST.showToast('Foto actualizada.');
+ } catch (err) { ST.showToast(err.message); }
+ keepAndRender();
 }
 function onChange(e) {
+ if (e.target.id === 'perfil-foto-input') { subirFotoPerfil(e.target); return; }
  if (e.target.name === 'cta-perfil') {
  // se conserva lo que ya escribió antes de redibujar
  const p = ST.authState.profile || (ST.authState.profile = {});
- ['full_name:cta-nombre', 'locality:cta-localidad', 'phone:cta-telefono', 'rubro_habitual:cta-rubro', 'matricula:cta-matricula', 'colegio:cta-colegio', 'categoria_uocra:cta-categoria'].forEach(par => { const [k, id] = par.split(':'); const v = val(id); if (v !== null) p[k] = v; });
+ ['full_name:cta-nombre', 'locality:cta-localidad', 'phone:cta-telefono', 'rubro_habitual:cta-rubro', 'matricula:cta-matricula', 'colegio:cta-colegio', 'categoria_uocra:cta-categoria', 'public_nickname:cta-apodo', 'k_gastos_generales:cta-k-gg', 'k_beneficio:cta-k-ben', 'k_iibb:cta-k-iibb', 'k_iva:cta-k-iva'].forEach(par => { const [k, id] = par.split(':'); const v = val(id); if (v !== null) p[k] = v; });
  const f = chk('cta-ficha'); if (f !== null) S.ficha = f;
  // el rubro de un perfil no vale para el otro
  if ((e.target.value === 'oficio') !== esRubroOficio(p.rubro_habitual)) p.rubro_habitual = '';
@@ -251,7 +360,7 @@ function onChange(e) {
 }
 function keepAndRender() {
  const p = ST.authState.profile || (ST.authState.profile = {});
- ['full_name:cta-nombre', 'locality:cta-localidad', 'phone:cta-telefono', 'rubro_habitual:cta-rubro', 'matricula:cta-matricula', 'colegio:cta-colegio', 'categoria_uocra:cta-categoria'].forEach(par => { const [k, id] = par.split(':'); const v = val(id); if (v !== null) p[k] = v; });
+ ['full_name:cta-nombre', 'locality:cta-localidad', 'phone:cta-telefono', 'rubro_habitual:cta-rubro', 'matricula:cta-matricula', 'colegio:cta-colegio', 'categoria_uocra:cta-categoria', 'public_nickname:cta-apodo', 'k_gastos_generales:cta-k-gg', 'k_beneficio:cta-k-ben', 'k_iibb:cta-k-iibb', 'k_iva:cta-k-iva'].forEach(par => { const [k, id] = par.split(':'); const v = val(id); if (v !== null) p[k] = v; });
  const m = chk('cta-av-mis'); if (m !== null) S.prefs.email_mis_trabajos = m;
  const q = chk('cta-av-pedidos'); if (q !== null) S.prefs.email_pedidos = q;
  render();

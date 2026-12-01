@@ -19,6 +19,7 @@ import * as Auth from './auth.js';
 import * as Main from './main.js';
 import * as Pricing from './pricing.js';
 import * as ST from './state.js';
+import * as Perfil from './perfil.js'; // (01/12) Factor K propio
 
 // =========================================================
 // Carga del catálogo de referencia (una vez por sesión)
@@ -1110,6 +1111,13 @@ export function addCatalogMaterialToBudget(materialId, qty, mode = 'computo', of
  return item;
 }
 
+/** (01/12) true si el material de la línea tiene precio estimado (de internet) y no viene de un corralón elegido. */
+function esPrecioEstimado(l) {
+ if (!l || !l.material_id || l.source_kind === 'provider_offer') return false;
+ const material = findMaterial(l.material_id);
+ return Boolean(material && material.precioEstimado);
+}
+
 /** Cantidad en unidad de compra (redondeada para arriba) de un material suelto, para mostrar "≈ 3 bolsas". null si compra y cómputo son la misma unidad. */
 function purchaseQtyHint(material, cantidadComputo) {
  if (!material || material.unidadVenta === material.unidadComputo) return null;
@@ -1439,6 +1447,7 @@ export function updateApuBudgetNameUI() {
 /** Igual que Apu.startNewBudget() pero además sincroniza los inputs de la vista y vuelve a pintar todo -- lo que llaman los botones "+ Nuevo presupuesto". */
 export function newApuBudget() {
  startNewBudget();
+ aplicarMiKPorDefecto({ nuevo: true }); // (01/12) arranca con el Factor K propio
  if (ST.apuBudgetName) ST.apuBudgetName.value = ST.apuBudgetMeta.name;
  if (ST.apuObraNombre) ST.apuObraNombre.value = '';
  if (ST.apuObraUbicacion) ST.apuObraUbicacion.value = '';
@@ -1605,12 +1614,23 @@ export function applyApuDimensions(taskId, mode) {
  toggleApuDimensionPanel(taskId, mode);
 }
 
+/** (01/12) "Qué incluye / qué no incluye" de la APU (columnas de la migración 050), plegado para no ocupar lugar. */
+function renderApuIncluye(t) {
+ if (!t || (!t.incluye && !t.no_incluye)) return '';
+ return `<details class="apu-incluye">
+ <summary>Qué incluye y qué no</summary>
+ ${t.incluye ? `<p><strong>Incluye:</strong> ${ST.escapeHtml(t.incluye)}</p>` : ''}
+ ${t.no_incluye ? `<p><strong>No incluye</strong> (se suma aparte): ${ST.escapeHtml(t.no_incluye)}</p>` : ''}
+ </details>`;
+}
+
 /** Contenido del panel de "agregar esta tarea puntual" -- descripción + cantidad + (si aplica) el toggle de medidas con su diagrama, todo junto, para que solo se vea cuando el usuario elige agregar ESA tarea, no para las 40 tareas de la lista a la vez (pedido del usuario: "son demasiadas cosas en una pantalla"). */
 function renderApuAddPanelContent(t, modo) {
  return `
  <div class="apu-add-panel-body">
  ${t.imagen_url ? `<img class="apu-task-ref-img" src="${ST.escapeHtml(t.imagen_url)}" alt="Referencia: ${ST.escapeHtml(t.nombre)}" loading="lazy">` : ''}
  ${t.descripcion ? `<p style="margin:0 0 8px; font-size:0.82rem; color:var(--text-muted); white-space:pre-line;">${ST.escapeHtml(t.descripcion)}</p>` : ''}
+ ${renderApuIncluye(t)}
  <div class="apu-task-row-add" style="margin-bottom:8px;">
  <label style="font-size:0.78rem; color:var(--text-muted);">Cantidad (${ST.escapeHtml(t.unidad)})</label>
  <input type="number" id="apu-task-qty-${t.id}" value="1" min="0.01" step="0.01">
@@ -1939,7 +1959,7 @@ function renderComponentRow(item, l) {
  : ''}${renderMercadoRend(l)}` : `<span class="apu-rend-fijo">${ST.formatQty(l.rendimiento)}</span>`}
  </td>
  <td>${ST.formatQty(l.cantidadNecesaria)} ${ST.escapeHtml(l.unidad_snapshot)}</td>
- <td>${l.disponible ? ST.formatMoney(l.unitPriceConK) : '<span style="color:#b91c1c;">s/d</span>'}</td>
+ <td>${l.disponible ? ST.formatMoney(l.unitPriceConK) : '<span style="color:#b91c1c;">s/d</span>'}${esPrecioEstimado(l) ? ' <span class="precio-estimado precio-estimado-chico" title="Precio sacado de internet, a confirmar">estimado</span>' : ''}</td>
  <td style="text-align:right;">${ST.formatMoney(l.costo)}</td>
  <td>${calcCompleta() ? `<button class="apu-item-remove" title="Quitar este componente" onclick="window.nexoBraApp.removeApuItemComponent('${item.localId}', '${l.localId}')">&times;</button>` : ''}</td>
  </tr>
@@ -2056,6 +2076,7 @@ function renderApuItemCard({ item, lineas, herramientas, materialesCost, manoObr
  <span style="display:block; margin-top:2px; font-size:0.78rem; color:var(--text-muted);">materiales: ${ST.formatMoney(materialesCost)} · mano de obra: ${ST.formatMoney(manoObraCost)} (${ST.formatMoney(manoObraUnit)}/${ST.escapeHtml(item.task_unidad_snapshot)}) · equipos/herramientas: ${ST.formatMoney(equiposCost)}</span>
  ${catalogTask && catalogTask.descripcion ? `<span style="display:block; margin-top:4px; white-space:pre-line;">${ST.escapeHtml(catalogTask.descripcion)}</span>` : ''}
  ${expanded && catalogTask && catalogTask.imagen_url ? `<img class="apu-task-ref-img apu-task-ref-img-small" src="${ST.escapeHtml(catalogTask.imagen_url)}" alt="Referencia: ${ST.escapeHtml(catalogTask.nombre)}" loading="lazy">` : ''}
+ ${expanded ? renderApuIncluye(catalogTask) : ''}
  </div>
  <div class="apu-item-header-actions">
  <button class="apu-dim-toggle" onclick="window.nexoBraApp.toggleApuItemExpanded('${item.localId}')">${expanded ? '▾ Ocultar detalle' : '▸ Ver detalle'}</button>
@@ -2367,7 +2388,7 @@ export function renderConsolidated(breakdown) {
  }
  ST.apuConsolidatedBody.innerHTML = breakdown.materialesConsolidados.map(m => `
  <tr>
- <td>${ST.escapeHtml(m.denominacion)}</td>
+ <td>${ST.escapeHtml(m.denominacion)}${esPrecioEstimado(m) ? ' <span class="precio-estimado precio-estimado-chico" title="Precio sacado de internet, a confirmar">estimado</span>' : ''}</td>
  <td>${ST.formatQty(m.cantidad)} ${ST.escapeHtml(m.unidad)}</td>
  <td><strong>${ST.formatQty(m.cantidadAPedir)}</strong> × ${ST.escapeHtml(m.unidadCompra)}</td>
  <td>${renderApuPurchaseCell(m)}</td>
@@ -2513,6 +2534,52 @@ export function updateApuKCoefficients() {
  ST.apuBudgetMeta.kFactor = k;
  if (ST.apuKFactorDisplay) ST.apuKFactorDisplay.value = k != null ? ST.formatPct(k, 3) : '';
  updateApuBudgetUI();
+}
+
+/**
+ * (01/12) Factor K propio (Mi perfil, migración 052): lo pone en el
+ * presupuesto en curso. Devuelve false si la persona no tiene uno guardado.
+ */
+export function aplicarMiK() {
+ const k = Perfil.miK();
+ if (!k) return false;
+ ST.apuBudgetMeta.kGastosGenerales = k.gastosGenerales;
+ ST.apuBudgetMeta.kBeneficio = k.beneficio;
+ ST.apuBudgetMeta.kIibb = k.iibb;
+ ST.apuBudgetMeta.kIva = k.iva;
+ ST.apuBudgetMeta.kFactor = computeKFactor(k);
+ renderApuKCoefficientsUI();
+ return true;
+}
+
+/** Un presupuesto nuevo (sin guardar y sin K cargado) arranca con el Factor K propio, si hay uno y se usa la versión completa. */
+let kAutoHecho = false; // una vez por presupuesto: si después borra los coeficientes, no se le vuelven a poner
+export function aplicarMiKPorDefecto({ nuevo = false } = {}) {
+ const m = ST.apuBudgetMeta;
+ if (nuevo) kAutoHecho = false;
+ if (kAutoHecho || !calcCompleta() || m.currentId) return;
+ if (ST.authState.profile) kAutoHecho = true;
+ if (m.kFactor != null || [m.kGastosGenerales, m.kBeneficio, m.kIibb, m.kIva].some(v => v !== null && v !== undefined)) return;
+ if (aplicarMiK() && ST.apuView && ST.apuView.style.display !== 'none') updateApuBudgetUI();
+}
+
+/** Botón "Usar mi Factor K" del panel del presupuesto. */
+export function usarMiK() {
+ if (!Perfil.miK()) { ST.showToast('Todavía no guardaste tu Factor K. Cargá los 4 coeficientes y tocá "Guardar como mi Factor K", o hacelo desde Mi perfil.'); return; }
+ aplicarMiK();
+ updateApuBudgetUI();
+ ST.showToast('Usás tu Factor K en este presupuesto.');
+}
+
+/** Botón "Guardar como mi Factor K": los 4 coeficientes de este presupuesto pasan a ser los propios. */
+export async function guardarComoMiK() {
+ const m = ST.apuBudgetMeta;
+ const k = { gastosGenerales: m.kGastosGenerales, beneficio: m.kBeneficio, iibb: m.kIibb, iva: m.kIva };
+ if (Object.values(k).some(v => v === null || v === undefined)) { ST.showToast('Completá los 4 coeficientes primero.'); return; }
+ try {
+ await Perfil.guardarMiK(k);
+ ST.showToast(`Guardado: tu Factor K es ${ST.formatPct(computeKFactor(k), 3)}. Se usa en cada presupuesto nuevo.`);
+ } catch (err) { ST.showToast(err.message); }
 }
 
 /** Vuelca los 4 coeficientes guardados (o legacy: solo el kFactor final, sin coeficientes) en los inputs, al abrir un presupuesto. */

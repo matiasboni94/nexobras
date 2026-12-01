@@ -415,6 +415,7 @@ import * as ST from './state.js';
  </div>
  ${equiv ? `<div class="card-equiv">${ST.escapeHtml(equiv)}</div>` : ''}
  <div class="card-source">${ST.escapeHtml(fuente)}</div>
+ ${item.precioEstimado ? '<div class="precio-estimado" title="Precio sacado de internet para poder calcular. Todavía no lo confirmó ningún corralón de la zona.">Precio estimado, a confirmar</div>' : ''}
  `}
  ${ofertasHtml}
  <div class="card-actions">

@@ -127,7 +127,7 @@ import * as ST from './state.js';
  'providers-directory': 'Proveedores de materiales de construcción | NEXOBRA',
  'costo-m2': 'Costo por m² de construcción (próximamente) | NEXOBRA',
  trabajos: 'Pedí presupuesto (prueba cerrada) | NEXOBRA',
- cuenta: 'Mi cuenta y avisos | NEXOBRA',
+ cuenta: 'Mi perfil | NEXOBRA',
  };
 
  // (17/11) Menú de 4 entradas: qué botón del menú queda marcado en cada vista
@@ -144,6 +144,7 @@ import * as ST from './state.js';
  };
  const MATERIAL_PATH_RE = /^\/material\/([A-Za-z]+-\d+)(?:-[a-z0-9-]*)?\/?$/;
  const PROVIDER_PATH_RE = /^\/proveedor\/([a-z0-9-]+)\/?$/i;
+ const QR_PATH_RE = /^\/q\/([A-Za-z0-9]{5})\/?$/; // (01/12) cartel con QR sin asignar (js/qr.js)
  let openingMaterialPage = false; // true solo mientras openMaterialPage() llama a switchView()
 
  // (24/11, 25/11) La guía cambia según quién la lee: visitante (sin cuenta), usuario, técnico u oficio, o
@@ -221,6 +222,8 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  if (Modo.vistaBloqueada(viewName)) return;
  const vistaAnterior = ST.state.currentView;
  ST.state.currentView = viewName;
+ // (01/12) Ayuda: ofrece el recorrido guiado de la vista la primera vez (js/ayuda.js)
+ setTimeout(() => document.dispatchEvent(new CustomEvent('nexobra:vista', { detail: viewName })), 0);
 
  // Si esta vista tiene una URL linda y todavía no estamos ahí, la
  // agregamos al historial -- así el botón "atrás" del navegador funciona,
@@ -273,6 +276,8 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // (24/11) Mi cuenta: configuración inicial y avisos por mail
  const cuentaViewEl = document.getElementById('cuenta-view');
  if (cuentaViewEl) cuentaViewEl.style.display = viewName === 'cuenta' ? 'block' : 'none';
+ const qrViewEl = document.getElementById('qr-view');
+ if (qrViewEl) qrViewEl.style.display = viewName === 'qr' ? 'block' : 'none';
  if (viewName === 'cuenta') Cuenta.loadCuentaView();
  if (viewName === 'providers-directory') {
  MapModule.loadDirectoryCategories();
@@ -331,6 +336,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // armar un presupuesto con varias tareas, fases, guardar y compartir por
  // link/a un proveedor quedan ocultos hasta registrarse (Apu.updateApuGatingUI,
  // que corre dentro de updateApuBudgetUI más abajo).
+ Apu.aplicarMiKPorDefecto(); // (01/12) Factor K propio en un presupuesto nuevo
  Apu.loadApuCatalog().then(() => {
  Apu.cargarRendimientosMercado(); // (26/11) rango de mercado, solo versión completa
  Apu.renderTaskResults(ST.apuTaskSearch ? ST.apuTaskSearch.value : '');
@@ -468,6 +474,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
 
  export function init() {
  Lanzamiento.initLanzamiento(); // (30/11) franja "versión de prueba" y "Avisame cuando lance"
+ import('./ayuda.js').then(m => m.initAyuda()).catch(() => {}); // (01/12) botón de Ayuda y recorridos guiados
  // Presupuesto compartido por link público (?share=TOKEN): se muestra una
  // vista mínima de solo lectura, sin inicializar el resto de la app
  // (nav, mapa, auth, etc. no hacen falta acá).
@@ -965,6 +972,8 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  if (mat) { openMaterialPage(mat[1].toUpperCase(), null, { push: false }); return; }
  const prov = path.match(PROVIDER_PATH_RE);
  if (prov) { switchView('provider-public'); MapModule.loadProviderPublicPage(prov[1]); return; }
+ const qrm = path.match(QR_PATH_RE);
+ if (qrm) { abrirQr(qrm[1]); return; }
  const view = PATH_TO_VIEW[path] || 'home';
  switchView(view);
  });
@@ -978,6 +987,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  const pathDesconocido = !PATH_TO_VIEW[window.location.pathname]
  && !materialMatch
  && !PROVIDER_PATH_RE.test(window.location.pathname)
+ && !QR_PATH_RE.test(window.location.pathname)
  && !/\.[a-z0-9]{1,8}$/i.test(window.location.pathname);
  if (pathDesconocido && !deepLinkView) {
  history.replaceState({ view: 'home' }, '', '/' + window.location.search);
@@ -991,11 +1001,20 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // el link de un proveedor pueda seguir navegando el resto del sitio
  // normalmente -- el objetivo es que también descubra NEXOBRA, no solo
  // esa ficha puntual.
+ const qrMatch = window.location.pathname.match(QR_PATH_RE);
+ if (qrMatch) abrirQr(qrMatch[1]);
+
  const providerSlugMatch = window.location.pathname.match(PROVIDER_PATH_RE);
  if (providerSlugMatch) {
  switchView('provider-public');
  MapModule.loadProviderPublicPage(providerSlugMatch[1]);
  }
+ }
+
+ // (01/12) Cartel con QR que todavía no se asignó (el Worker ya redirigió los asignados)
+ function abrirQr(codigo) {
+ switchView('qr');
+ import('./qr.js').then(m => m.abrirPaginaQr(codigo)).catch(() => ST.showToast('No se pudo abrir el código.'));
  }
 
  // --- RENDER SUBAREAS EN EL HOME ---
@@ -1014,6 +1033,12 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  aplicarModo: Modo.aplicarModo,
  actualizarSaludo: Modo.actualizarSaludo,
  abrirAvisame: Lanzamiento.abrirAvisame,
+ abrirAyuda: (texto) => import('./ayuda.js').then(m => m.abrirPanel(texto || '')),
+ iniciarRecorrido: (id) => import('./ayuda.js').then(m => m.iniciarRecorrido(id)),
+ aplicarMiKPorDefecto: Apu.aplicarMiKPorDefecto,
+ usarMiK: Apu.usarMiK,
+ guardarComoMiK: Modo.conCuenta(Apu.guardarComoMiK, 'guardar tu Factor K'),
+ prepararCartelQr: () => import('./qr.js').then(m => m.prepararCartelProveedor()).catch(e => ST.showToast(e.message)),
  actualizarNavAdmin,
  cargarAdmin,
  setGuidePerfil,

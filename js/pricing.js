@@ -573,7 +573,11 @@ import * as ST from './state.js';
  // grupos son variantes dimensionales/estructurales no intercambiables.
  // Ver comentario largo en 027_apu_material_variant_mode.sql.
  variantGroupMode: row.variant_group_mode || 'none',
- packageNetQty: row.package_net_qty != null ? Number(row.package_net_qty) : null
+ packageNetQty: row.package_net_qty != null ? Number(row.package_net_qty) : null,
+ // (01/12) Precio sacado de internet solo para poder calcular: se muestra
+ // como "precio estimado, a confirmar" (migración 050).
+ precioEstimado: Boolean(row.precio_estimado),
+ precioFuente: row.precio_fuente || null
  };
  }
 
@@ -590,17 +594,23 @@ import * as ST from './state.js';
  export async function loadCatalogFromSupabase() {
  if (!ST.supabaseClient) return;
 
- const { data, error } = await ST.supabaseClient
- .from('materials')
- .select(`
+ // (01/12) precio_estimado / precio_fuente vienen de la migración 050. Si
+ // todavía no se corrió, se pide de nuevo sin esas columnas para no
+ // quedarse sin catálogo.
+ const columnas = `
  id, rubro, category, subcategory, denomination, sale_unit, measurement_unit, package_quantity,
  brand, technical_description, yield_value, yield_unit, generic_name,
  variant_group_mode, package_net_qty,
  material_aliases(alias),
- material_price_bases(amount, price_kind, base_month, is_active)
- `)
+ material_price_bases(amount, price_kind, base_month, is_active)`;
+ let { data, error } = await ST.supabaseClient
+ .from('materials')
+ .select(columnas + ', precio_estimado, precio_fuente')
  .eq('active', true)
  .order('id');
+ if (error) {
+ ({ data, error } = await ST.supabaseClient.from('materials').select(columnas).eq('active', true).order('id'));
+ }
 
  if (error) {
  console.warn('No se pudo sincronizar el catálogo con la base. Se conserva la copia local.', error.message);

@@ -8,6 +8,7 @@ import * as Pricing from './pricing.js';
 import * as Provider from './provider.js';
 import * as Apu from './apu.js';
 import * as ST from './state.js';
+import * as Perfil from './perfil.js'; // (01/12) avatar en las reseñas
 
  export function initProviderMap() {
  if (ST.mapState.initialized || typeof L === 'undefined') return;
@@ -693,6 +694,15 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  .in('id', userIds);
  (names || []).forEach(n => { displayNames[n.id] = n.display_name; });
  }
+ // (01/12) foto o ícono de quien escribió la reseña (migración 052; sin ella, iniciales)
+ const avatares = {};
+ if (userIds.length > 0) {
+ try {
+ const { data: av } = await ST.supabaseClient.rpc('avatares_publicos', { p_ids: userIds });
+ (av || []).forEach(a => { avatares[a.id] = a; });
+ } catch (e) { /* sin la 052 */ }
+ }
+ const avatarDe = (uid) => Perfil.avatarHtml({ ...(avatares[uid] || {}), public_nickname: displayNames[uid] || 'U' }, 22, 'review-avatar');
 
  const reviewsHtml = (reviews || []).length === 0
  ? '<p style="font-size:0.8rem; color:var(--text-muted); margin-top:10px;">Todavía nadie dejó una reseña. ¡Sé el primero!</p>'
@@ -700,7 +710,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <div class="review-row">
  <div class="review-row-header">
  <span class="star-rating-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
- <span style="font-size:0.72rem; color:var(--text-subtle);">${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
+ <span class="review-autor" style="font-size:0.72rem; color:var(--text-subtle);">${avatarDe(r.user_id)}${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
  </div>
  ${r.comment ? `<p class="review-row-comment">${ST.escapeHtml(r.comment)}</p>` : ''}
  ${r.reply ? `
@@ -1809,7 +1819,8 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ? `<a class="pp-btn pp-btn-wa" target="_blank" rel="noopener" onclick="window.nexoBraApp.logProviderInteraction(${ST.escAttr(branch.id)}, ${ST.escAttr(branch.provider_id)}, 'whatsapp_click', null, null, null)" href="https://wa.me/${digits}?text=${encodeURIComponent('Hola, te escribo desde tu página de NEXOBRA para pedirte un presupuesto.')}">Pedir presupuesto por WhatsApp</a>`
  : '';
  const telLink = contactPhone ? `<a class="pp-btn" href="tel:${ST.escapeHtml(contactPhone.replace(/[^\d+]/g, ''))}">Llamar</a>` : '';
- const webLink = provider.website_url ? `<a class="pp-btn" target="_blank" rel="noopener" href="${ST.escapeHtml(provider.website_url)}">Sitio web</a>` : '';
+ // (01/12) nofollow ugc: el link es del comercio, NEXOBRA no le pasa posicionamiento (SEO). Se cuenta como website_click.
+ const webLink = provider.website_url ? `<a class="pp-btn" target="_blank" rel="nofollow ugc noopener" href="${ST.escapeHtml(provider.website_url)}" onclick="window.nexoBraApp.logProviderInteraction(${ST.escAttr(branch.id)}, ${ST.escAttr(branch.provider_id)}, 'website_click', null, null, null)">Sitio web</a>` : '';
  const mapsLink = (branch.latitude && branch.longitude)
  ? `<a class="pp-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branch.latitude + ',' + branch.longitude)}">Cómo llegar</a>`
  : (branch.address ? `<a class="pp-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branch.address + ', ' + branch.locality)}">Cómo llegar</a>` : '');
@@ -1870,6 +1881,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  </section>
  ${photosHtml}
  <section class="pp-card" id="provider-public-reviews-section">
+ <span id="resenas" aria-hidden="true"></span>
  <h3>Reseñas</h3>
  <div id="provider-public-reviews-body"><p style="font-size:0.85rem; color:var(--text-muted);">Cargando reseñas...</p></div>
  </section>
@@ -1896,6 +1908,8 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  `;
 
  renderProviderPublicOffers('');
+ // (01/12) Cartel QR con destino "reseñas": /proveedor/<slug>#resenas
+ if (window.location.hash === '#resenas') setTimeout(() => document.getElementById('provider-public-reviews-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
  const filterInput = document.getElementById('pp-offer-filter');
  if (filterInput) filterInput.addEventListener('input', () => renderProviderPublicOffers(filterInput.value));
 

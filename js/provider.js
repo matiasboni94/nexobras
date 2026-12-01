@@ -1178,7 +1178,7 @@ import * as ST from './state.js';
  // cada visita al panel.
  const MESES_REPORTE = ['', 'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
  const DISTANCIA_LABELS_REPORTE = { '0-5km': '0 a 5 km', '5-15km': '5 a 15 km', '15-30km': '15 a 30 km', '30km+': 'Más de 30 km', 'sin_datos': 'Sin datos de distancia' };
- const EVENT_TYPE_LABELS_REPORTE = { offer_view: 'Vistas de una oferta puntual', directory_view: 'Vistas en el Directorio', whatsapp_click: 'Clicks a WhatsApp', website_click: 'Clicks al sitio web' };
+ const EVENT_TYPE_LABELS_REPORTE = { offer_view: 'Vistas de una oferta puntual', directory_view: 'Vistas en el Directorio', whatsapp_click: 'Clicks a WhatsApp', website_click: 'Clicks al sitio web', qr_scan: 'Escaneos del cartel con QR' };
 
  /** Dibuja una fila "barra horizontal" simple en el PDF, mismo criterio visual que barRow() en la pantalla. */
  function pdfBarRow(doc, x, y, width, label, cantidad, maxCantidad) {
