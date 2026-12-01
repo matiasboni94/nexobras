@@ -485,6 +485,8 @@
  </span>
  <input type="text" id="catalog-search-input" class="search-input" placeholder="Buscá un material (aunque sea coloquial, como &quot;durlock&quot; o &quot;sika&quot;)...">
  </div>
+ <!-- (01/12) Aportes de precios de la comunidad (js/aportes.js, migración 055) -->
+ <p class="catalog-aportar"><button type="button" class="casa-link" onclick="window.nexoBraApp.abrirAportar()">¿Viste un precio en un corralón? Contalo y ayudá a la comunidad</button></p>
  </div>
 
  <!-- Si lo que se busca matchea una palabra clave de algún proveedor, se sugiere acá -->
@@ -765,6 +767,7 @@
  <label for="login-password">Contraseña</label>
  <input type="password" id="login-password" class="form-select" required autocomplete="current-password">
  </div>
+ <div class="auth-captcha" id="login-captcha" hidden></div>
  <button type="submit" class="btn-computo" style="width: 100%; justify-content: center;" id="btn-submit-login">Ingresar
  </button>
  <button type="button" id="btn-forgot-password" style="background: none; border: none; color: var(--text-subtle); font-size: 0.78rem; text-decoration: underline; cursor: pointer; margin-top: 8px;">Olvidé mi contraseña
@@ -819,6 +822,7 @@
  <option value="otro">Otro</option>
  </select>
  </div>
+ <div class="auth-captcha" id="register-captcha" hidden></div>
  <button type="submit" class="btn-computo" style="width: 100%; justify-content: center;" id="btn-submit-register">Crear cuenta
  </button>
  </form>
@@ -2468,6 +2472,12 @@
  </div>
  </details>
 
+ <!-- (01/12) Precios que informó la comunidad sobre este local (js/aportes.js, migración 055) -->
+ <details class="provider-section">
+ <summary>Precios que informó la comunidad</summary>
+ <div class="provider-section-body" id="prov-aportes-root"></div>
+ </details>
+
  <!-- 5. DASHBOARD DE COMPETITIVIDAD -->
  <details class="provider-section">
  <summary>Cómo te comparás en tu zona</summary>
@@ -2590,6 +2600,9 @@
  <!-- (26/11, paquete 2) js/panel-datos.js, migración 048 -->
  <button type="button" class="admin-menu-card" data-admin-go="profesionales"><strong>Profesionales y oficios</strong><span>Verificar matrículas y aprobar el acceso a la versión profesional de la Calculadora.</span><em class="admin-menu-badge" id="admin-menu-badge-profesionales" hidden></em></button>
  <button type="button" class="admin-menu-card" data-admin-go="rendimientos"><strong>Rendimientos de mercado</strong><span>Lo que usan los usuarios frente a tu base: alertas, cortes por ciudad y rol, y decisiones.</span><em class="admin-menu-badge" id="admin-menu-badge-rendimientos" hidden></em></button>
+ <button type="button" class="admin-menu-card" data-admin-go="verificaciones"><strong>Verificaciones</strong><span>Perfiles que pidieron verificarse: código por WhatsApp o "que me llamen".</span><em class="admin-menu-badge" id="admin-menu-badge-verificaciones" hidden></em></button>
+ <button type="button" class="admin-menu-card" data-admin-go="planes"><strong>Cuentas y planes</strong><span>Exigir verificación, límites y cupos por plan, pruebas de 30 días, planes y fundadores.</span></button>
+ <button type="button" class="admin-menu-card" data-admin-go="aportes"><strong>Aportes de precios</strong><span>Precios que informó la comunidad, con foto del ticket: revisar, publicar o rechazar.</span><em class="admin-menu-badge" id="admin-menu-badge-aportes" hidden></em></button>
  <button type="button" class="admin-menu-card" data-admin-go="qr"><strong>QR y carteles</strong><span>Carteles con QR para los locales: generar una tanda, asignarlos y ver cuántas veces los escanean.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="ayuda"><strong>Ayuda del sitio</strong><span>Lo que la gente busca en Ayuda y no encuentra respuesta.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="interesados"><strong>Interesados en el lanzamiento</strong><span>Quiénes pidieron que les avisemos (personas y comercios, por zona). Descargar la lista.</span></button>
@@ -3117,6 +3130,19 @@
  <details class="provider-section" open data-admin-page="rendimientos">
  <summary>Rendimientos de mercado</summary>
  <div class="provider-section-body" id="pd-rend-root"></div>
+ </details>
+ <!-- (01/12) Verificación de perfiles y planes (js/admin-cuentas.js, migración 054) -->
+ <details class="provider-section" open data-admin-page="verificaciones">
+ <summary>Pedidos de verificación</summary>
+ <div class="provider-section-body" id="admin-verif-root"></div>
+ </details>
+ <details class="provider-section" open data-admin-page="planes">
+ <summary>Cuentas y planes</summary>
+ <div class="provider-section-body" id="admin-planes-root"></div>
+ </details>
+ <details class="provider-section" open data-admin-page="aportes">
+ <summary>Aportes de precios de la comunidad</summary>
+ <div class="provider-section-body" id="admin-aportes-root"></div>
  </details>
  <details class="provider-section" open data-admin-page="qr">
  <summary>QR y carteles</summary>

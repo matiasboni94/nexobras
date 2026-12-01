@@ -25,6 +25,10 @@
     "enabled": true
   },
   "main": "worker.js",
+  // (01/12) Workers AI: lectura de tickets en "Aportá un precio" (/api/leer-ticket)
+  "ai": {
+    "binding": "AI"
+  },
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

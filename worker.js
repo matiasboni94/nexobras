@@ -287,7 +287,8 @@ async function sitemapXml(origin) {
 // los onclick lo necesitan; lo demás queda cerrado a los orígenes de la lista.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdn.sheetjs.com https://static.cloudflareinsights.com",
+  "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://cdn.sheetjs.com https://static.cloudflareinsights.com https://challenges.cloudflare.com",
+  "frame-src https://challenges.cloudflare.com", // (01/12) Turnstile
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
@@ -319,6 +320,109 @@ function withSecurityHeaders(res) {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// (01/12) Lectura de tickets con IA para "Aportá un precio" (migración 055).
+// La web manda la foto achicada (JPEG en base64) con el token de Supabase de la
+// persona. Primero se registra el uso en Supabase (aportes_lectura_registrar:
+// pide perfil verificado y tiene un tope por día) y después se la pasa a un
+// modelo de visión de Workers AI (binding "AI" en wrangler.jsonc). La foto no
+// se guarda acá. Lo que lee la IA vuelve como sugerencia: la persona confirma
+// cada renglón antes de publicar.
+// ---------------------------------------------------------------------------
+const MODELO_TICKET = '@cf/meta/llama-3.2-11b-vision-instruct';
+const PROMPT_TICKET = `Leé esta foto. Es un ticket, factura, presupuesto, captura de WhatsApp o cartel de precios de un corralón o comercio de materiales de construcción en Argentina.
+Devolvé SOLO un JSON, sin texto antes ni después, con este formato:
+{"comercio": "nombre del comercio o null", "fecha": "AAAA-MM-DD o null", "items": [{"texto": "descripción tal como figura", "cantidad": 1, "precio_unitario": 1234.5, "total": 1234.5}]}
+Reglas: números sin separador de miles y con punto decimal. Si un dato no se ve, poné null. No inventes renglones. No incluyas subtotales, IVA, descuentos ni el total general como renglones.`;
+
+function jsonResp(obj, status = 200) {
+  return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
+/** "12.345,67" / "12345.67" / 12345.67 → número (o null). */
+function numeroTicket(v) {
+  if (typeof v === 'number') return Number.isFinite(v) && v > 0 ? v : null;
+  if (typeof v !== 'string') return null;
+  let t = v.replace(/[^0-9.,]/g, '');
+  if (!t) return null;
+  if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (t.includes(',')) t = /,\d{1,2}$/.test(t) ? t.replace(',', '.') : t.replace(/,/g, '');
+  else if (/\.\d{3}$/.test(t) && t.split('.').length >= 2) t = t.replace(/\./g, '');
+  const n = parseFloat(t);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function parsearTicket(salida) {
+  const texto = typeof salida === 'string' ? salida : (salida && typeof salida.response === 'string' ? salida.response : JSON.stringify(salida && salida.response || salida || ''));
+  let datos = null;
+  const i = texto.indexOf('{'), j = texto.lastIndexOf('}');
+  if (i >= 0 && j > i) { try { datos = JSON.parse(texto.slice(i, j + 1)); } catch (e) { datos = null; } }
+  if (!datos && salida && typeof salida.response === 'object') datos = salida.response;
+  if (!datos || typeof datos !== 'object') return { comercio: null, fecha: null, items: [], crudo: texto.slice(0, 600) };
+  const fecha = typeof datos.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(datos.fecha) ? datos.fecha : null;
+  const items = (Array.isArray(datos.items) ? datos.items : []).slice(0, 40).map((it) => {
+    const cantidad = numeroTicket(it && it.cantidad) || 1;
+    let unit = numeroTicket(it && it.precio_unitario);
+    const total = numeroTicket(it && it.total);
+    if (!unit && total) unit = total / cantidad;
+    return { texto: String((it && it.texto) || '').slice(0, 160), cantidad, precio_unitario: unit ? Math.round(unit * 100) / 100 : null, total };
+  }).filter((it) => it.texto && it.precio_unitario);
+  return { comercio: typeof datos.comercio === 'string' ? datos.comercio.slice(0, 120) : null, fecha, items };
+}
+
+async function correrModeloTicket(env, bytes) {
+  const pedido = { messages: [{ role: 'user', content: PROMPT_TICKET }], image: Array.from(bytes), max_tokens: 1200, temperature: 0.1 };
+  try {
+    return await env.AI.run(MODELO_TICKET, pedido);
+  } catch (e) {
+    // Llama 3.2 Vision pide aceptar la licencia de Meta una sola vez por cuenta
+    if (/agree/i.test(String((e && e.message) || e))) {
+      await env.AI.run(MODELO_TICKET, { prompt: 'agree' });
+      return await env.AI.run(MODELO_TICKET, pedido);
+    }
+    throw e;
+  }
+}
+
+async function leerTicket(request, env) {
+  const url = new URL(request.url);
+  const origin = request.headers.get('Origin');
+  if (origin) { try { if (new URL(origin).host !== url.host) return jsonResp({ error: 'Origen no permitido.' }, 403); } catch (e) { return jsonResp({ error: 'Origen no permitido.' }, 403); } }
+  const auth = request.headers.get('Authorization') || '';
+  if (!/^Bearer\s+[\w.-]+$/.test(auth)) return jsonResp({ error: 'Iniciá sesión para leer fotos.' }, 401);
+  if (!env.AI) return jsonResp({ error: 'La lectura de fotos todavía no está activada. Cargá los precios a mano.' }, 503);
+  if (Number(request.headers.get('Content-Length') || 0) > 3000000) return jsonResp({ error: 'La foto es muy pesada.' }, 413);
+  let body;
+  try { body = await request.json(); } catch (e) { return jsonResp({ error: 'Pedido inválido.' }, 400); }
+  const b64 = String((body && body.imagen) || '').replace(/^data:image\/(jpeg|webp);base64,/, '');
+  if (!b64 || b64.length > 2800000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return jsonResp({ error: 'Foto inválida o muy pesada.' }, 400);
+
+  const cupo = await fetch(`${SUPABASE_URL}/rest/v1/rpc/aportes_lectura_registrar`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  if (!cupo.ok) {
+    let e = {};
+    try { e = await cupo.json(); } catch (x) { /* nada */ }
+    if (e.hint === 'nexobra_verificar') return jsonResp({ error: e.message || 'Verificá tu perfil.', verificar: true }, 403);
+    if (cupo.status === 401 || /JWT/i.test(e.message || '')) return jsonResp({ error: 'Tu sesión venció. Volvé a ingresar.' }, 401);
+    return jsonResp({ error: e.message || 'No se pudo leer la foto.' }, 429);
+  }
+  const quedan = (await cupo.json().catch(() => ({}))).quedan;
+
+  let bytes;
+  try { bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); } catch (e) { return jsonResp({ error: 'Foto inválida.' }, 400); }
+  let salida;
+  try { salida = await correrModeloTicket(env, bytes); } catch (e) {
+    console.error('leer-ticket', e && e.message);
+    return jsonResp({ error: 'La IA no pudo leer la foto. Probá con otra más nítida o cargá los precios a mano.' }, 502);
+  }
+  const datos = parsearTicket(salida);
+  delete datos.crudo;
+  return jsonResp({ ...datos, quedan });
+}
+
 export default {
   async fetch(request, env) {
     return withSecurityHeaders(await handleRequest(request, env));
@@ -329,6 +433,12 @@ async function handleRequest(request, env) {
   {
     const url = new URL(request.url);
     const path = url.pathname;
+
+    // (01/12) Aportes de precios: leer la foto de un ticket con IA (migración 055)
+    if (path === '/api/leer-ticket') {
+      if (request.method !== 'POST') return new Response('Método no permitido', { status: 405, headers: { Allow: 'POST' } });
+      return leerTicket(request, env);
+    }
 
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
 
