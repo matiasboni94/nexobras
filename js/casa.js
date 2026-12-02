@@ -1291,19 +1291,25 @@ function calcularTipo(t) {
  } finally { S = guard; }
 }
 // Geometría de una vivienda tipo (locales, puertas, ventanas, techo) para las láminas de presentación
+// Geometría de la casa del estado S (locales, aberturas, techo, cochera, lote) para las láminas y el 3D
+function geometriaDe() {
+ const o = orientacion(), T = tipologia(o), P = plano(o, T, 20), fach = fachada(o, T, 400);
+ const cp = (x) => JSON.parse(JSON.stringify(x));
+ const RET = (S.cochera && S.tipo !== 'lineal') ? 5.5 : 4;
+ let coch = null;
+ if (S.cochera) coch = S.tipo === 'lineal' ? { u0: -RET + 0.3, u1: -RET + 5.3, v0: T.Wf + 0.9, v1: T.Wf + 3.8 } : { u0: -RET + 0.2, u1: -0.3, v0: T.Wf - 3.1, v1: T.Wf - 0.2 };
+ return { rooms: cp(T.rooms), doors: cp(T.doors), wins: cp(T.wins), L: T.L, Wf: T.Wf, med: cp(P.med),
+ techo: S.techo, techoMat: S.techoMat, pend: fach.pend, sube: fach.sube, AL: fach.AL, HM: S.altura, muroBase: S.muroBase, fachada: S.fachada, abert: S.abert,
+ piso: S.piso, galeria: S.galeria, cochera: S.cochera, coch, loteAncho: S.loteAncho, loteFondo: S.loteFondo, ret: RET, mueblesCocina: S.mueblesCocina, placard: S.placard };
+}
 export function geometriaTipo(id) {
  const t = TIPOS.find(x => x.id === id);
  if (!t) return null;
  const guard = S;
  S = estadoTipo(t);
- try {
- const o = orientacion(), T = tipologia(o), P = plano(o, T, 20), fach = fachada(o, T, 400);
- const cp = (x) => JSON.parse(JSON.stringify(x));
- return { id: t.id, nombre: t.nombre, rooms: cp(T.rooms), doors: cp(T.doors), wins: cp(T.wins), L: T.L, Wf: T.Wf, med: cp(P.med),
- techo: S.techo, pend: fach.pend, sube: fach.sube, AL: fach.AL, HM: S.altura, muroBase: S.muroBase, fachada: S.fachada, piso: S.piso, galeria: S.galeria, cochera: S.cochera,
- loteAncho: S.loteAncho, loteFondo: S.loteFondo, ret: (S.cochera && S.tipo !== 'lineal') ? 5.5 : 4, mueblesCocina: S.mueblesCocina, placard: S.placard };
- } finally { S = guard; }
+ try { return { id: t.id, nombre: t.nombre, ...geometriaDe() }; } finally { S = guard; }
 }
+export function geometriaActual() { return { id: 'actual', nombre: 'Tu casa', ...geometriaDe() }; }
 export const TIPOS_IDS = TIPOS.map(t => t.id);
 function tiposCalculados() {
  const clave = `${(ST.apuCatalogState.tasks || []).length}|${ST.state.priceMonth || ''}|${ST.state.pricingMode || ''}`;
@@ -1364,7 +1370,7 @@ function pintar() {
  const t = tipoDeRuta();
  if (!t && RUTA_TIPO.test(window.location.pathname)) { history.replaceState({ view: 'costo-m2' }, '', '/costo-m2'); document.title = 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA'; } // vivienda que no existe
  view?.classList.toggle('en-vivienda', !!t);
- if (t) renderPaginaTipo(t); else render();
+ if (t) { if (visorConfig) { visorConfig.destruir(); visorConfig = null; } renderPaginaTipo(t); } else { cerrar3DTipo(false); render(); }
 }
 function abrirPaginaTipo(id) {
  const t = TIPOS.find(x => x.id === id);
@@ -1410,6 +1416,7 @@ function fichaTecnica(t, r) {
 function renderPaginaTipo(t) {
  const root = document.getElementById('casa-root');
  if (!root) return;
+ cerrar3DTipo(false);
  const r = tiposCalculados().find(x => x.t.id === t.id);
  document.title = `${t.nombre}: cuánto cuesta construirla | NEXOBRA`;
  if (!r) { root.innerHTML = '<p class="casa-muted">No se pudo calcular esta vivienda. Probá recargar la página.</p>'; return; }
@@ -1427,7 +1434,7 @@ function renderPaginaTipo(t) {
  <p>${esc(t.desc)}</p>
  </header>
  <div class="vt-hero">
- <figure class="vt-foto"><img src="/assets/casas/${t.id}-3d.webp" alt="Vista en perspectiva: ${esc(t.nombre)}" width="1200" height="750"></figure>
+ <figure class="vt-foto"><img src="/assets/casas/${t.id}-3d.webp" alt="Vista en perspectiva: ${esc(t.nombre)}" width="1200" height="750"><button type="button" class="vt-3d-btn" data-vt="3d" data-id="${t.id}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Ver en 3D</button><span class="c3d-cargando-msj" aria-live="polite">Cargando el 3D…</span></figure>
  <aside class="vt-precio" aria-label="Precio estimado">
  <span class="vt-precio-et">Precio por m² estimado</span>
  <strong class="vt-precio-m2">${money(r.porM2)}</strong>
@@ -1592,6 +1599,8 @@ function tiradorTecla(e) {
 }
 
 function onClick(e) {
+ const b3d = e.target.closest('[data-vt="3d"]');
+ if (b3d) { abrir3DTipo(b3d.dataset.id); return; }
  const link = e.target.closest('a[data-tipo-link], a[data-vt="volver"]');
  if (link) {
  if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; // otra pestaña, como cualquier link
@@ -1607,6 +1616,7 @@ function onClick(e) {
  if (accion === 'apu') { if (esAdmin()) window.nexoBraApp?.editAdminApuTask?.(Number(valor)); return; }
  if (accion === 'recalcular') { recargarApus(); return; }
  if (accion === 'verTipo') { verTipo(valor); return; }
+ if (accion === 'ver3d') { S.ver3d = valor === '1'; guardarEstado(); render(); if (S.ver3d) setTimeout(() => document.querySelector('#casa-root .casa-3d-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); return; }
  if (accion === 'calculadora') { abrirEnCalculadora(); return; }
  // (22/11-b) Mis casas
  if (accion === 'modelos') { S.verModelos = !S.verModelos; guardarEstado(); if (S.verModelos && modelos === null) cargarModelos(); else render(); return; }
@@ -2795,6 +2805,7 @@ ${verifHtml}
  </div>
  <div class="casa-head-acciones">
  <button type="button" class="btn-action-drawer btn-copy${S.verModelos ? ' on' : ''}" data-casa="modelos:1" aria-expanded="${S.verModelos ? 'true' : 'false'}">Mis casas${S.modelo ? ` · ${esc(S.modelo.nombre)}` : ''}</button>
+ <button type="button" class="btn-action-drawer btn-copy casa-btn-3d${S.ver3d ? ' on' : ''}" data-casa="ver3d:${S.ver3d ? 0 : 1}" aria-pressed="${S.ver3d ? 'true' : 'false'}">${S.ver3d ? 'Ocultar el 3D' : 'Ver en 3D'}</button>
  ${admin ? '<button type="button" class="btn-action-drawer btn-copy" data-casa="recalcular:1">Recalcular con las APU actuales</button>' : ''}
  <button type="button" class="btn-action-drawer btn-copy" data-casa="reset:1">Volver a la casa base</button>
  </div>
@@ -2805,4 +2816,56 @@ ${verifHtml}
  ${navPie}`;
  // (02/12) si la perspectiva de una vivienda tipo no carga, se muestra la planta esquemática
  root.querySelectorAll('.casa-tipo-foto img').forEach(img => img.addEventListener('error', () => { img.hidden = true; const alt = img.nextElementSibling; if (alt) alt.hidden = false; }, { once: true }));
+ sincronizar3D();
+}
+
+// ---------------------------------------------------------------------------
+// (02/12) 3D que se puede orbitar (js/casa-3d.js, se carga recién al abrirlo).
+// En el configurador: tarjeta "Tu casa en 3D" arriba de los dibujos, que se
+// actualiza con cada cambio (el visor se mueve de un render al otro, no se rehace).
+// En la página de cada vivienda tipo: "Ver en 3D" sobre la foto.
+// ---------------------------------------------------------------------------
+let visorConfig = null, cargandoVisor = false, visorTipo = null;
+function sincronizar3D() {
+ const root = document.getElementById('casa-root');
+ if (!root || !S.ver3d || tipoDeRuta()) { if (visorConfig) { visorConfig.destruir(); visorConfig = null; } return; }
+ const card = document.createElement('section');
+ card.className = 'casa-card casa-3d-card';
+ card.innerHTML = '<div class="casa-card-head"><h3>Tu casa en 3D</h3><span class="casa-muted">Cambia con lo que elegís · orientativo</span><button type="button" class="casa-link" data-casa="ver3d:0">Cerrar el 3D</button></div><div class="casa-3d-slot"></div>';
+ const col = root.querySelector('.casa-visual');
+ if (col) col.prepend(card); else (root.querySelector('.casa-pasos, .casa-head') || root.firstElementChild)?.after(card);
+ const slot = card.querySelector('.casa-3d-slot');
+ if (visorConfig) { slot.appendChild(visorConfig.el); visorConfig.actualizar(geometriaActual()); visorConfig.medir(); return; }
+ if (cargandoVisor) { slot.innerHTML = '<p class="casa-muted c3d-cargando">Cargando el 3D…</p>'; return; }
+ cargandoVisor = true;
+ slot.innerHTML = '<p class="casa-muted c3d-cargando">Cargando el 3D…</p>';
+ import('./casa-3d.js').then(async M => {
+ if (!M.hayWebGL()) throw new Error('Este navegador no puede mostrar el 3D.');
+ const s2 = document.querySelector('#casa-root .casa-3d-slot');
+ if (!s2 || !S.ver3d) return;
+ s2.innerHTML = '';
+ visorConfig = await M.crearVisor(s2, geometriaActual());
+ }).catch(err => { S.ver3d = false; guardarEstado(); ST.showToast(err.message || 'No se pudo abrir el 3D.'); render(); })
+ .finally(() => { cargandoVisor = false; if (S.ver3d && !visorConfig && document.querySelector('#casa-root .casa-3d-slot')) render(); });
+}
+async function abrir3DTipo(id) {
+ const fig = document.querySelector('#casa-root .vt-foto');
+ if (!fig || fig.classList.contains('con-3d')) return;
+ fig.classList.add('con-3d', 'cargando');
+ try {
+ const M = await import('./casa-3d.js');
+ if (!M.hayWebGL()) throw new Error('Este navegador no puede mostrar el 3D. Te dejamos la foto.');
+ cerrar3DTipo(false);
+ visorTipo = await M.crearVisor(fig, geometriaTipo(id), { planta: `/assets/casas/${id}-planta.svg`, alCerrar: () => cerrar3DTipo() });
+ fig.classList.remove('cargando');
+ visorTipo.lienzo.focus({ preventScroll: true });
+ ST.logEvent?.('vivienda_3d', id);
+ } catch (err) {
+ fig.classList.remove('con-3d', 'cargando');
+ ST.showToast(err.message || 'No se pudo abrir el 3D.');
+ }
+}
+function cerrar3DTipo(quitarClase = true) {
+ if (visorTipo) { visorTipo.destruir(); visorTipo = null; }
+ if (quitarClase) document.querySelector('#casa-root .vt-foto')?.classList.remove('con-3d', 'cargando');
 }
