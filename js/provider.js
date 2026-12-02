@@ -14,6 +14,45 @@ import * as ST from './state.js';
  if (ST.btnOpenMyProvider) ST.btnOpenMyProvider.style.display = isProvider() ? 'block' : 'none';
  }
 
+ // (02/12) S01 · El CUIT vive en providers_fiscal (migración 061): solo lo ven el
+ // dueño y el admin. Sin la 061, se usa providers.tax_id como antes.
+ export async function leerCuit(providerId, respaldo = null) {
+ if (!providerId || !ST.supabaseClient) return respaldo || '';
+ try {
+ const { data, error } = await ST.supabaseClient.from('providers_fiscal').select('tax_id').eq('provider_id', providerId).maybeSingle();
+ if (error) return respaldo || '';
+ return (data && data.tax_id) || respaldo || '';
+ } catch (e) { return respaldo || ''; }
+ }
+
+ /** (02/12) CUIT/CUIL: 11 dígitos y dígito verificador (módulo 11). Acepta con o sin guiones. */
+ export function cuitValido(txt) {
+ const d = String(txt || '').replace(/\D/g, '');
+ if (d.length !== 11) return false;
+ const pesos = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+ const suma = pesos.reduce((acc, p, i) => acc + p * Number(d[i]), 0);
+ let dv = 11 - (suma % 11);
+ if (dv === 11) dv = 0;
+ if (dv === 10) return false;
+ return dv === Number(d[10]);
+ }
+
+ /** Devuelve el CUIT con guiones (30-12345678-9) o lanza un error claro si no es válido. Vacío = null. */
+ export function normalizarCuit(txt) {
+ const t = String(txt || '').trim();
+ if (!t) return null;
+ if (!cuitValido(t)) throw new Error('el CUIT no es válido. Revisá los 11 números (el último es el dígito verificador).');
+ const d = t.replace(/\D/g, '');
+ return `${d.slice(0, 2)}-${d.slice(2, 10)}-${d.slice(10)}`;
+ }
+
+ export async function guardarCuit(providerId, valor) {
+ if (!providerId || !ST.supabaseClient) return;
+ try {
+ await ST.supabaseClient.from('providers_fiscal').upsert({ provider_id: providerId, tax_id: (valor || '').trim() || null }, { onConflict: 'provider_id' });
+ } catch (e) { /* sin la 061: el CUIT quedó en providers */ }
+ }
+
  export async function loadProviderData() {
  if (!ST.supabaseClient || !ST.authState.user) return;
 
@@ -53,7 +92,7 @@ import * as ST from './state.js';
  if (provider) {
  document.getElementById('prov-business-name').value = provider.business_name || '';
  document.getElementById('prov-category').value = provider.category_id || '';
- document.getElementById('prov-tax-id').value = provider.tax_id || '';
+ document.getElementById('prov-tax-id').value = await leerCuit(provider.id, provider.tax_id);
  document.getElementById('prov-matricula').value = provider.matricula || '';
  document.getElementById('prov-website').value = provider.website_url || '';
  document.getElementById('prov-contact-phone').value = provider.contact_phone || '';
@@ -423,7 +462,7 @@ import * as ST from './state.js';
  owner_id: ST.authState.user.id,
  business_name: document.getElementById('prov-business-name').value.trim(),
  category_id: document.getElementById('prov-category').value || null,
- tax_id: document.getElementById('prov-tax-id').value.trim() || null,
+ tax_id: normalizarCuit(document.getElementById('prov-tax-id').value),
  matricula: document.getElementById('prov-matricula').value.trim() || null,
  website_url: document.getElementById('prov-website').value.trim() || null,
  contact_phone: document.getElementById('prov-contact-phone').value.trim() || null,
@@ -450,6 +489,7 @@ import * as ST from './state.js';
  ST.providerState.provider = provider;
  ST.showToast('Tu perfil quedó pendiente de aprobación. Te vas a poder ver en el mapa una vez que lo revisemos.');
  }
+ await guardarCuit(provider.id, providerPayload.tax_id); // (02/12) migración 061
 
  const branchPayload = {
  provider_id: provider.id,

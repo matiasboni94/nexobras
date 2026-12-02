@@ -14,8 +14,19 @@
 // ============================================================================
 // (02/12) Sin importar admin.js (es pesado y los visitantes no lo necesitan)
 const esAdmin = () => ST.authState.profile?.role === 'admin';
+// (02/12) Armá tu casa va en su propia página (/costo-m2/arma-tu-casa) y es para técnicos y oficios (y el admin).
+// El resto ve las viviendas tipo y la puerta a Armá tu casa con lo que necesita para entrar.
+const MODOS_ARMA = ['oficio', 'profesional'];
+const puedeArmar = () => esAdmin() || MODOS_ARMA.includes(document.documentElement.dataset.modo);
+const RUTA_ARMA = /^\/costo-m2\/arma-tu-casa\/?$/;
+const enArma = () => RUTA_ARMA.test(window.location.pathname);
+const TIT_M2 = 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA';
+const TIT_ARMA = 'Armá tu casa: configurador y presupuesto por m² | NEXOBRA';
 import * as Apu from './apu.js';
 import * as ST from './state.js';
+import * as Modo from './modo.js';
+import * as Auth from './auth.js';
+import { lineasTecho } from './casa-3d.js'; // (02/12) M04: limatesas y limahoyas (solo geometría; three.js se baja aparte)
 
 const STORE_KEY = 'nexobra_casa';
 const MIN_ALTURA = 2.6; // altura mínima de locales de primera (referencia Pro.Cre.Ar, a validar)
@@ -26,7 +37,7 @@ const limLote = (k, v) => Math.round(Math.min(LOTE_LIM[k][1], Math.max(LOTE_LIM[
 const DEFAULTS = {
  ciudad: 'Oberá', lote: 'a1', norte: 0, loteAncho: 10, loteFondo: 25, medLado: 'auto',
  tipo: 'lineal', dorm: 2, galeria: true, cochera: false, bano2: 'no',
- techo: '1', techoMat: 'chapa', fachada: 'revoque',
+ techo: '1', techoMat: 'chapa', fachada: 'revoque', techoSentido: 'lateral',
  nivel: 'B', muro: 'eps2', aisTecho: 'lana5', piso: 'ceramico', abert: 'aluminio', dvh: false, solar: false,
  // (21/11-d) cómo se construye y medidas
  fundacion: 'platea', muroBase: 'lch18', tabique: 'ladrillo', estructTecho: 'metalica', cielo: 'pendiente', cieloMat: 'machimbre',
@@ -44,6 +55,9 @@ const DEFAULTS = {
  k: { gg: 10, ben: 15, iibb: 5, iva: 21 }, cuadrilla: 2, verModelos: false, modelo: null
 };
 let S = { ...DEFAULTS };
+// (02/12) M04: techo a 1 o 2 aguas con las aguas hacia el frente y el fondo (cumbrera paralela a la
+// fachada) en lugar de hacia los costados. Solo en plantas rectangulares (compacta y lineal).
+const aguasAlFrente = () => S.techoSentido === 'frente' && S.tipo !== 'L' && (S.techo === '1' || S.techo === '2');
 let ultimo = null; // último cálculo (para "Abrir en la Calculadora")
 let catalogoListo = false;
 
@@ -79,6 +93,8 @@ const CIUDADES = {
  'Apóstoles': { est: 'Posadas (Aero)', tdmn: 0.9, tdmx: 38.6, gd: 298, zona: 'Ib', zonaTxt: 'muy cálida (estación a validar)' },
  'B. de Irigoyen': { est: 'Bernardo de Irigoyen', tdmn: -0.4, tdmx: 32.8, gd: 443, zona: '?', zonaTxt: 'zona a validar (815 m)' }
 };
+// (02/12) Latitud de cada ciudad, para la posición del sol en el 3D (grados; negativo = sur)
+const LATITUD = { 'Oberá': -27.49, 'Posadas': -27.37, 'Puerto Iguazú': -25.60, 'Eldorado': -26.41, 'Apóstoles': -27.91, 'B. de Irigoyen': -26.26 };
 const KINV = {
  muro: { A: [0.23,0.23,0.24,0.25,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32,0.33,0.35,0.36,0.38], B: [0.60,0.61,0.63,0.65,0.67,0.69,0.72,0.74,0.77,0.80,0.83,0.87,0.91,0.95,0.99,1.00], C: [1.01,1.04,1.08,1.11,1.15,1.19,1.23,1.28,1.33,1.39,1.45,1.52,1.59,1.67,1.75,1.85] },
  techo: { A: [0.20,0.20,0.21,0.21,0.22,0.23,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.30,0.31,0.32], B: [0.52,0.53,0.55,0.56,0.58,0.60,0.61,0.63,0.65,0.67,0.69,0.72,0.74,0.77,0.80,0.83], C: [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1] }
@@ -634,7 +650,11 @@ function pluviales(T, M, fach) {
  const m2PorBajada = 60; // ≈ 1 cm² de bajada por m² de techo con Ø 100 (criterio práctico, a validar con OSN)
  const bajadas = Math.max(2, Math.ceil(area / m2PorBajada));
  let canaleta = 0, txtCanaleta = '';
- if (S.techo === '1') { canaleta = M.L + 1; txtCanaleta = 'Borde bajo, del lado libre (no sobre la medianera)'; }
+ if (aguasAlFrente()) {
+ if (S.techo === '1') { canaleta = M.Wmax + 1; txtCanaleta = 'Borde bajo, sobre el frente'; }
+ else { canaleta = 2 * (M.Wmax + 1); txtCanaleta = 'Frente y fondo (ninguna sobre la medianera)'; }
+ }
+ else if (S.techo === '1') { canaleta = M.L + 1; txtCanaleta = 'Borde bajo, del lado libre (no sobre la medianera)'; }
  else if (S.techo === '2') { canaleta = 2 * (M.L + 1); txtCanaleta = 'Los dos bordes largos'; }
  else if (S.techo === '4') { canaleta = 2 * (M.L + M.Wmax) + 2; txtCanaleta = 'Todo el perímetro'; }
  return { area, bajadas, m2PorBajada, canaleta, txtCanaleta, desague: Math.round(M.L + 6) };
@@ -907,7 +927,8 @@ function fachada(o, T, anchoDisp) {
  const front = T.rooms.filter(r => !r.semi && r.u0 === 0);
  const Wf = T.Wf, AL = S.techo === 'plana' ? 0 : (o.oeste ? 0.8 : 0.5), HM = S.altura;
  const pend = pendienteTecho();
- const sube = S.techo === '1' ? Wf * pend : S.techo === 'plana' ? 0.5 : (Wf / 2) * pend;
+ const alFrente = aguasAlFrente(), Lf = T.L;
+ const sube = alFrente ? (S.techo === '1' ? Lf * pend : (Lf / 2) * pend) : S.techo === '1' ? Wf * pend : S.techo === 'plana' ? 0.5 : (Wf / 2) * pend;
  const k = Math.max(18, Math.min(56, (anchoDisp - 20) / (Wf + 2 * AL)));
  const W = (Wf + 2 * AL) * k + 20, H = (HM + sube + 0.9) * k + 16;
  const x = (v) => 10 + (AL + (o.medArriba ? v : Wf - v)) * k;
@@ -923,7 +944,8 @@ function fachada(o, T, anchoDisp) {
  const poly = (pts, bg) => el.push(`<div class="casa-elev-pieza" style="width:${W.toFixed(0)}px;height:${H.toFixed(0)}px;background:${bg};clip-path:polygon(${pts.map(([a, b]) => `${a.toFixed(1)}px ${b.toFixed(1)}px`).join(',')})"></div>`);
  const box = (l, t, w, h, css) => el.push(`<div class="casa-elev-caja" style="left:${l.toFixed(1)}px;top:${t.toFixed(1)}px;width:${Math.max(0, w).toFixed(1)}px;height:${Math.max(0, h).toFixed(1)}px;${css}"></div>`);
  const xl = Math.min(x(0), x(Wf)), xr = Math.max(x(0), x(Wf));
- if (S.techo === '1') poly([[x(0), y(HM)], [x(0), y(HM + sube)], [x(Wf), y(HM)]], est.muro);
+ if (alFrente) { /* sin hastial en la fachada: los hastiales quedan en los costados */ }
+ else if (S.techo === '1') poly([[x(0), y(HM)], [x(0), y(HM + sube)], [x(Wf), y(HM)]], est.muro);
  else if (S.techo === '2') poly([[xl, y(HM)], [(xl + xr) / 2, y(HM + sube)], [xr, y(HM)]], est.muro);
  else if (S.techo === 'plana') { box(xl, y(HM + 0.5), xr - xl, 0.5 * k, `background:${est.muro}`); box(xl - 2, y(HM + 0.5) - 3, xr - xl + 4, 4, 'background:#8A939E'); }
  box(xl, y(HM), xr - xl, HM * k, `background:${est.muro}`);
@@ -933,7 +955,16 @@ function fachada(o, T, anchoDisp) {
  if (p) { const a = x(p.p - 0.4), b = x(p.p + p.w + 0.4); box(Math.min(a, b), y(HM), Math.abs(b - a), (HM - 0.35) * k, 'background:repeating-linear-gradient(90deg,#9A6B3F 0 5px,#7A5230 5px 7px)'); }
  }
  const th = 0.18;
- if (S.techo === '1') {
+ if (alFrente) {
+ // (02/12) aguas hacia el frente: de frente se ve el faldón subiendo hasta la cumbrera (2 aguas) o hasta el fondo (1 agua).
+ // Sin alero sobre la medianera; del lado libre, el alero lateral.
+ const medIzq = x(0) < x(Wf);
+ const l = medIzq ? xl : xl - AL * k, r = medIzq ? xr + AL * k : xr;
+ const yEave = y(HM - AL * pend), yTop = y(HM + sube);
+ const veta = S.techoMat === 'teja' ? 'repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1.5px,transparent 1.5px 9px)' : 'repeating-linear-gradient(90deg,rgba(0,0,0,.13) 0 1.5px,transparent 1.5px 8px)';
+ poly([[l, yEave], [r, yEave], [r, yTop - th * k * 0.6], [l, yTop - th * k * 0.6]], `${veta},${techoColor}`);
+ box(l, yEave - 2, r - l, 3, 'background:rgba(0,0,0,.28)');
+ } else if (S.techo === '1') {
  // lado alto sobre la medianera (v = 0, sin alero para no volcar agua al vecino); cae hacia el lado libre
  const xa = x(0), xb = x(Wf + AL);
  const ya = y(HM + sube), yb = y(HM - AL * pend);
@@ -1012,11 +1043,17 @@ function computo(o, T, M, fach) {
  const B = BASES_MURO[S.muroBase] || BASES_MURO.lch18;
  const tabLadrillo = S.tabique === 'ladrillo';
  const plano = S.techo === 'plana';
- const aguas = { '1': 'a 1 agua', '2': 'a 2 aguas', '4': 'a 4 aguas' }[S.techo];
+ const aguas = { '1': 'a 1 agua', '2': 'a 2 aguas', '4': 'a 4 aguas' }[S.techo] + (aguasAlFrente() ? (S.techo === '1' ? ' (cae hacia el frente)' : ' (aguas al frente y fondo)') : '');
  // Hastiales y parapetos (aprox. sobre el ancho del frente)
  let hastial = 0, medExtra = 0;
- if (S.techo === '2') hastial = 2 * (W * (W / 2 * pend) / 2);
- if (S.techo === '1') { hastial = 2 * (W * (W * pend) / 2); medExtra = L * W * pend; }
+ const alFrente = aguasAlFrente();
+ if (alFrente) {
+ // aguas al frente: los hastiales van en los costados (uno es la medianera); a 1 agua además sube el muro del fondo
+ const tri = S.techo === '2' ? L * (L / 2 * pend) / 2 : L * (L * pend) / 2;
+ hastial = tri + (S.techo === '1' ? W * L * pend : 0); medExtra = tri;
+ }
+ else if (S.techo === '2') hastial = 2 * (W * (W / 2 * pend) / 2);
+ else if (S.techo === '1') { hastial = 2 * (W * (W * pend) / 2); medExtra = L * W * pend; }
  const parapeto = plano ? 0.5 * (M.ext + M.medianera) : 0;
  const aberturasExt = M.ventanasArea + M.puertasExt * 0.9 * 2.05;
  const murExt = M.ext * HM + hastial + parapeto - aberturasExt;
@@ -1100,12 +1137,16 @@ function computo(o, T, M, fach) {
  const estr = S.estructTecho === 'madera' ? (cerchas ? 'cerchas de madera y clavaderas' : 'estructura de madera (tirantes y clavaderas)') : (cerchas ? 'cerchas metálicas y correas' : 'correas metálicas');
  if (S.techoMat === 'teja') add('Cubierta', 'BR-38', `Cubierta de teja cerámica ${aguas} sobre ${estr}`, techoM2, 'm²', medTecho);
  else if (S.estructTecho === 'madera') add('Cubierta', 'BR-02', `Cubierta de chapa ${aguas} sobre ${estr}`, techoM2, 'm²', medTecho);
- else add('Cubierta', 24, `Cubierta de chapa ${aguas} sobre correas metálicas`, techoM2, 'm²', medTecho, [S.techo === '4' ? 'Faltan limatesas en el APU.' : '', S.aisTecho === 'ais10' ? 'Se asume que incluye el aislante con aluminio del prototipo.' : ''].filter(Boolean).join(' '));
+ else add('Cubierta', 24, `Cubierta de chapa ${aguas} sobre correas metálicas`, techoM2, 'm²', medTecho, [S.aisTecho === 'ais10' ? 'Se asume que incluye el aislante con aluminio del prototipo.' : ''].filter(Boolean).join(' '));
  if (cerchas) {
- const sep = SEP_CERCHA(), nC = Math.ceil(L / sep) + 1;
- add('Cubierta', S.estructTecho === 'madera' ? 'BR-03' : 'BR-04', S.estructTecho === 'madera' ? 'Cerchas de madera (cabriadas)' : 'Cerchas metálicas reticuladas', nC, 'un', `${nC} cerchas c/ ${f(sep, 2)} m sobre ${f(L)} m de casa`, 'Cantidad y sección a validar con cálculo estructural.');
+ const sep = SEP_CERCHA(), largo = alFrente ? W : L, nC = Math.ceil(largo / sep) + 1;
+ add('Cubierta', S.estructTecho === 'madera' ? 'BR-03' : 'BR-04', S.estructTecho === 'madera' ? 'Cerchas de madera (cabriadas)' : 'Cerchas metálicas reticuladas', nC, 'un', `${nC} cerchas c/ ${f(sep, 2)} m sobre ${f(largo)} m de ${alFrente ? 'frente' : 'casa'}${alFrente ? ` (salvan ${f(L)} m de fondo)` : ''}`, 'Cantidad y sección a validar con cálculo estructural.');
  }
- add('Cubierta', 37, 'Cenefas', 2 * (L + W) - (S.techo === '1' ? L : 0), 'ml', 'Bordes del techo');
+ add('Cubierta', 37, 'Cenefas', 2 * (L + W) - (S.techo === '1' || alFrente ? L : 0), 'ml', alFrente ? 'Bordes del techo (sin el de la medianera)' : 'Bordes del techo');
+ // (02/12) M04: limatesas y limahoyas medidas sobre el mismo techo del 3D (casa en L, 4 aguas)
+ const LT = lineasTecho({ techo: S.techo, sentido: alFrente ? 'frente' : 'lateral', pend, AL: fach.AL, HM, sube: fach.sube, L, rooms: T.rooms });
+ if (LT.limatesa > 0) add('Cubierta', null, `Limatesas de ${S.techoMat === 'teja' ? 'teja (caballete)' : 'chapa (cumbrera de arista)'}`, LT.limatesa, 'ml', 'Aristas que bajan desde la cumbrera, con la pendiente', 'Falta la APU de limatesa (a validar).');
+ if (LT.limahoya > 0) add('Cubierta', null, 'Limahoyas de chapa galvanizada N° 25 (desarrollo 50 cm)', LT.limahoya, 'ml', 'Canales donde se juntan dos faldones, con la pendiente', 'Falta la APU de limahoya (a validar).');
  // Cielorraso: siguiendo la pendiente (bajo la estructura) o suspendido (horizontal)
  const susp = S.cielo === 'suspendido';
  const cieloM2 = susp ? pisoNeto : pisoNeto * fPend;
@@ -1299,8 +1340,10 @@ function geometriaDe() {
  let coch = null;
  if (S.cochera) coch = S.tipo === 'lineal' ? { u0: -RET + 0.3, u1: -RET + 5.3, v0: T.Wf + 0.9, v1: T.Wf + 3.8 } : { u0: -RET + 0.2, u1: -0.3, v0: T.Wf - 3.1, v1: T.Wf - 0.2 };
  return { rooms: cp(T.rooms), doors: cp(T.doors), wins: cp(T.wins), L: T.L, Wf: T.Wf, med: cp(P.med),
- techo: S.techo, techoMat: S.techoMat, pend: fach.pend, sube: fach.sube, AL: fach.AL, HM: S.altura, muroBase: S.muroBase, fachada: S.fachada, abert: S.abert,
- piso: S.piso, galeria: S.galeria, cochera: S.cochera, coch, loteAncho: S.loteAncho, loteFondo: S.loteFondo, ret: RET, mueblesCocina: S.mueblesCocina, placard: S.placard };
+ techo: S.techo, techoMat: S.techoMat, pend: fach.pend, sube: fach.sube, AL: fach.AL, HM: S.altura, sentido: aguasAlFrente() ? 'frente' : 'lateral', muroBase: S.muroBase, fachada: S.fachada, abert: S.abert,
+ piso: S.piso, galeria: S.galeria, cochera: S.cochera, coch, loteAncho: S.loteAncho, loteFondo: S.loteFondo, ret: RET, mueblesCocina: S.mueblesCocina, placard: S.placard,
+ // (02/12) para el sol del 3D: hacia dónde mira el frente, de qué lado está la medianera, si la casa va dada vuelta y la latitud
+ orient: { fb: o.fb, medBien: o.medBien, invertir: !!o.invertir, lat: LATITUD[S.ciudad] ?? -27.49, ciudad: S.ciudad } };
 }
 export function geometriaTipo(id) {
  const t = TIPOS.find(x => x.id === id);
@@ -1310,6 +1353,15 @@ export function geometriaTipo(id) {
  try { return { id: t.id, nombre: t.nombre, ...geometriaDe() }; } finally { S = guard; }
 }
 export function geometriaActual() { return { id: 'actual', nombre: 'Tu casa', ...geometriaDe() }; }
+/** (02/12) Para el PDF del presupuesto: planta y fachada (SVG) y la geometría del 3D de una configuración de Armá tu casa. */
+export function dibujosDe(conf, anchoFachada = 640) {
+ const guard = S;
+ S = { ...DEFAULTS, dims: {}, vent: {}, artef: {}, aa: {}, ...conf, k: { ...DEFAULTS.k, ...(conf && conf.k) } };
+ try {
+ const o = orientacion(), T = tipologia(o);
+ return { planta: plano(o, T, 22).html, fachada: fachada(o, T, anchoFachada).html, geo: { id: 'pdf', nombre: 'Casa', ...geometriaDe() } };
+ } finally { S = guard; }
+}
 export const TIPOS_IDS = TIPOS.map(t => t.id);
 function tiposCalculados() {
  const clave = `${(ST.apuCatalogState.tasks || []).length}|${ST.state.priceMonth || ''}|${ST.state.pricingMode || ''}`;
@@ -1367,10 +1419,58 @@ function tipoDeRuta() {
 }
 function pintar() {
  const view = document.getElementById('costo-m2-view');
- const t = tipoDeRuta();
- if (!t && RUTA_TIPO.test(window.location.pathname)) { history.replaceState({ view: 'costo-m2' }, '', '/costo-m2'); document.title = 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA'; } // vivienda que no existe
- view?.classList.toggle('en-vivienda', !!t);
- if (t) { if (visorConfig) { visorConfig.destruir(); visorConfig = null; } renderPaginaTipo(t); } else { cerrar3DTipo(false); render(); }
+ const t = tipoDeRuta(), arma = enArma();
+ if (!t && !arma && RUTA_TIPO.test(window.location.pathname)) { history.replaceState({ view: 'costo-m2' }, '', '/costo-m2'); document.title = TIT_M2; } // vivienda que no existe
+ view?.classList.toggle('en-vivienda', !!t || arma);
+ const root = document.getElementById('casa-root');
+ if (root) root.dataset.pagina = t ? 'vivienda' : arma ? 'arma' : 'inicio';
+ if (!(arma && puedeArmar()) && visorConfig) { visorConfig.destruir(); visorConfig = null; }
+ if (t) { renderPaginaTipo(t); return; }
+ cerrar3DTipo(false);
+ if (arma) { document.title = TIT_ARMA; if (puedeArmar()) render(); else renderArmaCerrada(); }
+ else renderInicioM2();
+}
+// /costo-m2: las viviendas tipo y la puerta a Armá tu casa
+function renderInicioM2() {
+ const root = document.getElementById('casa-root');
+ if (!root) return;
+ root.innerHTML = `${tiposHtml()}${puertaArmaHtml()}`;
+ root.querySelectorAll('.casa-tipo-foto img').forEach(img => img.addEventListener('error', () => { img.hidden = true; const alt = img.nextElementSibling; if (alt) alt.hidden = false; }, { once: true }));
+}
+function puertaArmaHtml(cerrada = false) {
+ const modo = document.documentElement.dataset.modo || 'visitante';
+ const ok = puedeArmar();
+ const acciones = ok
+ ? '<a class="btn-computo casa-arma-ir" href="/costo-m2/arma-tu-casa" data-arma-link>Armar una casa</a>'
+ : modo === 'visitante'
+ ? '<button type="button" class="btn-computo" data-casa="armaCuenta:1">Crear mi cuenta técnica</button><button type="button" class="btn-action-drawer btn-copy" data-casa="armaIngresar:1">Ya tengo cuenta</button>'
+ : '<button type="button" class="btn-computo" data-casa="armaPerfil:1">Cambiar mi perfil</button>';
+ const quien = ok ? '' : `<p class="casa-arma-quien"><svg class="casa-arma-candado" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Es para <b>técnicos y oficios</b>: arquitectos, ingenieros, MMO, técnicos, albañiles y demás oficios. ${modo === 'visitante' ? 'Creá tu cuenta gratis y elegí el perfil técnico u oficio.' : 'Si sos uno, cambiá el perfil de tu cuenta.'}</span></p>`;
+ return `
+ <section class="casa-arma-puerta${cerrada ? ' cerrada' : ''}" aria-labelledby="casa-arma-tit">
+ <div class="casa-arma-texto">
+ <span class="soon-badge">Para técnicos y oficios · en prueba</span>
+ <h3 id="casa-arma-tit">Armá tu casa</h3>
+ <p>Configurá una vivienda a medida en 5 pasos: el terreno y la forma, cómo se construye, las instalaciones y las terminaciones. Ves la planta, las fachadas y el 3D mientras la armás, y el presupuesto sale de las APU con los precios del mes.</p>
+ ${quien}
+ <div class="casa-arma-acciones">${acciones}${ok ? '' : '<a class="btn-action-drawer btn-copy" href="/proveedores" data-casa-dir>Buscar un profesional</a>'}</div>
+ </div>
+ <ol class="casa-arma-pasos" aria-label="Los pasos">
+ <li><b>1</b>Terreno y casa</li><li><b>2</b>Cómo se construye</li><li><b>3</b>Instalaciones</li><li><b>4</b>Terminaciones</li><li><b>5</b>Presupuesto</li>
+ </ol>
+ </section>`;
+}
+// /costo-m2/arma-tu-casa sin permiso: la misma puerta, con el camino de vuelta
+function renderArmaCerrada() {
+ const root = document.getElementById('casa-root');
+ if (!root) return;
+ root.innerHTML = `<nav class="vt-migas" aria-label="Estás en"><a href="/costo-m2" data-vt="volver">Costo por m²</a><span aria-hidden="true">›</span><span aria-current="page">Armá tu casa</span></nav>${puertaArmaHtml(true)}`;
+}
+function abrirArma() {
+ if (window.location.pathname !== '/costo-m2/arma-tu-casa') history.pushState({ view: 'costo-m2', vivienda: 'arma-tu-casa' }, '', '/costo-m2/arma-tu-casa');
+ pintar();
+ window.scrollTo({ top: 0 });
+ ST.logEvent?.('arma_tu_casa', puedeArmar() ? 'abrir' : 'sin_permiso');
 }
 function abrirPaginaTipo(id) {
  const t = TIPOS.find(x => x.id === id);
@@ -1383,7 +1483,7 @@ function abrirPaginaTipo(id) {
 }
 function volverACostoM2(scrollTipos = true) {
  if (window.location.pathname !== '/costo-m2') history.pushState({ view: 'costo-m2' }, '', '/costo-m2');
- document.title = 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA';
+ document.title = TIT_M2;
  pintar();
  if (scrollTipos) document.querySelector('#casa-root .casa-tipos')?.scrollIntoView({ block: 'start' });
 }
@@ -1442,7 +1542,7 @@ function renderPaginaTipo(t) {
  <div class="vt-precio-fila"><span>Superficie</span><b>${f(r.m2Cub)} m²${r.semi ? ` + ${f(r.semi)} m² semicub.` : ''}</b></div>
  <p class="casa-muted">Con los precios de ${esc(mes)} en Oberá. Semicubiertos al 50 %. Incluye materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (K ${f(r.K, 3)}).</p>
  ${r.sinPrecio ? `<p class="casa-tipo-nota">${r.sinPrecio} ítem${r.sinPrecio === 1 ? '' : 's'} todavía sin precio: no ${r.sinPrecio === 1 ? 'suma' : 'suman'} al total.</p>` : ''}
- <button type="button" class="btn-computo" data-casa="verTipo:${t.id}">Cambiarle cosas en Armá tu casa</button>
+ ${puedeArmar() ? `<button type="button" class="btn-computo" data-casa="verTipo:${t.id}">Cambiarle cosas en Armá tu casa</button>` : ''}
  <a class="btn-action-drawer btn-copy vt-btn" href="/proveedores">Buscar quién la construya</a>
  </aside>
  </div>
@@ -1514,7 +1614,9 @@ export async function loadCasaView() {
  root.addEventListener('change', onChange);
  root.addEventListener('pointerdown', tiradorDown);
  root.addEventListener('keydown', tiradorTecla);
- window.addEventListener('resize', () => { if (!root.hidden && ST.state.currentView === 'costo-m2' && !tipoDeRuta()) render(); });
+ window.addEventListener('resize', () => { if (!root.hidden && ST.state.currentView === 'costo-m2' && enArma() && puedeArmar()) render(); });
+ // (02/12) Si cambia el perfil (ingresó, salió, "ver como usuario"), se repinta la página que corresponde
+ new MutationObserver(() => { if (ST.state.currentView === 'costo-m2' && !root.hidden) pintar(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-modo'] });
  }
  pintar();
 }
@@ -1601,11 +1703,14 @@ function tiradorTecla(e) {
 function onClick(e) {
  const b3d = e.target.closest('[data-vt="3d"]');
  if (b3d) { abrir3DTipo(b3d.dataset.id); return; }
- const link = e.target.closest('a[data-tipo-link], a[data-vt="volver"]');
+ const link = e.target.closest('a[data-tipo-link], a[data-vt="volver"], a[data-arma-link], a[data-casa-dir]');
  if (link) {
  if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; // otra pestaña, como cualquier link
  e.preventDefault();
- if (link.dataset.tipoLink) abrirPaginaTipo(link.dataset.tipoLink); else volverACostoM2();
+ if (link.dataset.tipoLink) abrirPaginaTipo(link.dataset.tipoLink);
+ else if (link.hasAttribute('data-arma-link')) abrirArma();
+ else if (link.hasAttribute('data-casa-dir')) { window.nexoBraApp?.switchView?.('providers-directory'); window.scrollTo({ top: 0 }); }
+ else volverACostoM2(!enArma());
  return;
  }
  const b = e.target.closest('[data-casa]');
@@ -1616,6 +1721,9 @@ function onClick(e) {
  if (accion === 'apu') { if (esAdmin()) window.nexoBraApp?.editAdminApuTask?.(Number(valor)); return; }
  if (accion === 'recalcular') { recargarApus(); return; }
  if (accion === 'verTipo') { verTipo(valor); return; }
+ if (accion === 'armaCuenta') { Modo.pedirCuenta('armar tu casa a medida (elegí el perfil técnico u oficio)', 'costo-m2'); return; }
+ if (accion === 'armaIngresar') { Auth.showAuthTab('login'); Auth.openAuthModal(); return; }
+ if (accion === 'armaPerfil') { window.nexoBraApp?.switchView?.('cuenta'); window.scrollTo({ top: 0 }); return; }
  if (accion === 'ver3d') { S.ver3d = valor === '1'; guardarEstado(); render(); if (S.ver3d) setTimeout(() => document.querySelector('#casa-root .casa-3d-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60); return; }
  if (accion === 'calculadora') { abrirEnCalculadora(); return; }
  // (22/11-b) Mis casas
@@ -1697,12 +1805,11 @@ async function recargarApus() {
 // (02/12) Carga una vivienda tipo en el configurador (conserva el Factor K del usuario)
 function verTipo(id) {
  const t = TIPOS.find(x => x.id === id);
- if (!t) return;
- const k = S.k;
- S = { ...estadoTipo(t), k, paso: 5 };
+ if (!t || !puedeArmar()) return;
+ const k = S.k, ver3d = S.ver3d;
+ S = { ...estadoTipo(t), k, ver3d, paso: 5 };
  guardarEstado();
- if (tipoDeRuta()) volverACostoM2(false); else render();
- document.querySelector('#casa-root .casa-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+ abrirArma();
  ST.showToast(`Cargamos "${t.nombre}". Cambiá lo que quieras en los pasos.`);
 }
 
@@ -1713,6 +1820,7 @@ function abrirEnCalculadora() {
  const conApu = ultimo.lineas.filter(l => l.item);
  if (ST.state.apuBudgetItems.length && !confirm('Esto reemplaza el presupuesto que tenés abierto en la Calculadora. ¿Seguimos?')) return;
  Apu.newApuBudget();
+ Apu.setCasaOrigen?.(configActual()); // (02/12) para poder sumar planta, fachada y 3D al PDF del presupuesto
  // (22/11-b) se lleva también el Factor K de la casa
  Object.assign(ST.apuBudgetMeta, { kGastosGenerales: S.k.gg, kBeneficio: S.k.ben, kIibb: S.k.iibb, kIva: S.k.iva, kFactor: kFactor() });
  ST.state.apuBudgetItems = conApu.map(l => Apu.buildBudgetItem(l.taskId, l.cantidad));
@@ -1810,7 +1918,9 @@ const ficha = (svg, items, pie = '') => `<figure class="casa-corte">${svg}<figca
 function corteMedianera(o, T) {
  const A = S.loteAncho, Wf = T.Wf, HM = S.altura, pend = pendienteTecho(), plana = S.techo === 'plana';
  const AL = plana ? 0 : (o.oeste ? 0.8 : 0.5);
- const sube = S.techo === '1' ? Wf * pend : plana ? 0.5 : (Wf / 2) * pend;
+ const alFrente = aguasAlFrente();
+ // con aguas al frente, el corte va a mitad de la casa: a 2 aguas pasa por la cumbrera
+ const sube = alFrente ? T.L / 2 * pend : S.techo === '1' ? Wf * pend : plana ? 0.5 : (Wf / 2) * pend;
  const W = 340, VEC = 34, k = Math.min(40, (W - 20 - 2 * VEC) / A);
  const yG = 22 + (HM + sube + 0.5) * k, H = yG + 54;
  const izq = o.medArriba; // como en la fachada: con la medianera de la casa a la izquierda
@@ -1835,15 +1945,17 @@ function corteMedianera(o, T) {
  // piso de la casa
  b += rct(xa(0, Wf), yG - Math.max(3, 0.12 * k), wa(0, Wf), Math.max(3, 0.12 * k), `url(#${p}-horm)`, `stroke="${COL.borde}" stroke-width="0.6"`);
  // muros: el de la medianera (sube hasta el techo a 1 agua o hasta el parapeto) y el del costado libre
- const hMed = S.techo === '1' ? HM + sube : plana ? HM + 0.5 : HM;
+ const hMed = alFrente ? HM + sube : S.techo === '1' ? HM + sube : plana ? HM + 0.5 : HM;
  const xMed = izq ? X(0) : X(0) - tm, xLib = izq ? X(Wf) - te : X(Wf);
  b += rct(xMed, Y(hMed), tm, hMed * k, COL.lch, `stroke="${COL.borde}" stroke-width="0.8"`);
- b += rct(xLib, Y(plana ? HM + 0.5 : HM), te, (plana ? HM + 0.5 : HM) * k, COL.lch, `stroke="${COL.borde}" stroke-width="0.8"`);
+ const hLib = alFrente ? HM + sube : plana ? HM + 0.5 : HM;
+ b += rct(xLib, Y(hLib), te, hLib * k, COL.lch, `stroke="${COL.borde}" stroke-width="0.8"`);
  // techo y canaletas
  const canaleta = (v, h, mal) => { const cx = X(v), cy = Y(h); return `<path d="M${fx(cx - 4)} ${fx(cy - 1)} V${fx(cy + 5)} H${fx(cx + 4)} V${fx(cy - 1)}" fill="none" stroke="${mal ? '#C2410C' : '#5E6670'}" stroke-width="1.6"/>`; };
  const linea = (pts) => `<polyline points="${pts.map(([v, h]) => `${fx(X(v))},${fx(Y(h))}`).join(' ')}" fill="none" stroke="${techoCol}" stroke-width="4" stroke-linejoin="round"/>`;
  let distLibre = A - (Wf + AL), canMed = false;
- if (S.techo === '1') { b += linea([[0.07, HM + sube], [Wf + AL, HM - AL * pend]]) + canaleta(Wf + AL, HM - AL * pend - 0.05); }
+ if (alFrente) { b += linea([[0.07, HM + sube], [Wf + AL, HM + sube]]); distLibre = null; }
+ else if (S.techo === '1') { b += linea([[0.07, HM + sube], [Wf + AL, HM - AL * pend]]) + canaleta(Wf + AL, HM - AL * pend - 0.05); }
  else if (plana) {
  b += rct(xa(0, Wf), Y(HM + 0.15), wa(0, Wf), 0.15 * k, `url(#${p}-horm)`, `stroke="${COL.borde}" stroke-width="0.8"`);
  distLibre = null;
@@ -1873,7 +1985,8 @@ function corteMedianera(o, T) {
  const items = [
  { c: COL.lch, n: 'Muro propio sobre la medianera', e: 'hueco 12, pegado al eje: cada casa tiene el suyo' },
  { c: EJE, n: o.calle2 ? 'Eje medianero y, del otro lado, la línea municipal' : 'Eje medianero: el límite con el vecino', e: '' },
- S.techo === '1' ? { c: techoCol, n: 'Techo a 1 agua: lo alto va sobre la medianera', e: 'sin alero hacia el vecino; el muro sube hasta el techo' }
+ alFrente ? { c: techoCol, n: `Techo a ${S.techo === '1' ? '1 agua' : '2 aguas'} con las aguas hacia el frente${S.techo === '2' ? ' y el fondo' : ''}`, e: 'corte a mitad de la casa: los costados son hastiales y ninguna canaleta queda sobre la medianera' }
+ : S.techo === '1' ? { c: techoCol, n: 'Techo a 1 agua: lo alto va sobre la medianera', e: 'sin alero hacia el vecino; el muro sube hasta el techo' }
  : plana ? { c: techoCol, n: 'Losa con parapeto de 0,50 m', e: 'desagua a embudos propios, sin volcar al vecino' }
  : { c: techoCol, n: `Techo a ${S.techo} aguas: sin alero del lado de la medianera`, e: 'ese faldón desagua en una canaleta pegada al muro' }
  ];
@@ -2010,7 +2123,7 @@ function corteTecho() {
 // (22/11) Estructura del techo: tirantes/correas apoyados en muros o cerchas.
 // Luz a cubrir y recomendación orientativa (a validar con cálculo estructural).
 function luzTecho(T) {
- const ancho = S.tipo === 'L' ? Math.max(D('fr', 4.0), D('ala', 4.3)) : T.Wf;
+ const ancho = S.tipo === 'L' ? Math.max(D('fr', 4.0), D('ala', 4.3)) : aguasAlFrente() ? T.L : T.Wf;
  const madera = S.estructTecho === 'madera';
  const portantes = S.tabique === 'ladrillo';
  // madera: los tirantes cruzan el ancho (a 2 aguas con cumbrera apoyada en un muro interior)
@@ -2376,6 +2489,7 @@ function modelosHtml(c, K, m2Eq, resumen) {
 function render() {
  const root = document.getElementById('casa-root');
  if (!root) return;
+ if (!enArma() || !puedeArmar()) { pintar(); return; } // (02/12) el configurador solo se dibuja en su página
  const ancho = root.clientWidth || 1100;
  const o = orientacion();
  const T = tipologia(o);
@@ -2389,6 +2503,8 @@ function render() {
  const E = instalElec(T, P.med);
  const K = kFactor();
  const admin = esAdmin(); // (02/12) lo de revisar APU es solo del admin
+ // (02/12) "Ver en 3D" sobre el dibujo, para que se encuentre (además del botón de arriba)
+ const pill3d = S.ver3d ? '' : '<button type="button" class="casa-3d-pill" data-casa="ver3d:1" title="Ver la casa en 3D y girarla"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Ver en 3D</button>';
  const fach = fachada(o, T, ancho >= 900 ? Math.max(260, Math.min(colDer - 260, 460)) : Math.min(colDer - 10, 420));
  const lineas = computo(o, T, P.med, fach);
  const c = costear(lineas);
@@ -2527,7 +2643,7 @@ function render() {
  <div class="casa-layout v2${ancho >= 1500 ? ' ancha' : ''}">
  <div class="casa-visual">
  <section class="casa-card">
- <div class="casa-card-head"><h3>Planta en el lote</h3><span class="casa-muted casa-solo-esc">${esc(resumen)}</span>${totalMovil}</div>
+ <div class="casa-card-head"><h3>Planta en el lote</h3><span class="casa-muted casa-solo-esc">${esc(resumen)}</span>${pill3d}${totalMovil}</div>
  <div class="casa-scroll">${P.html}</div>
  ${editorLocal(T, o)}
  <div class="casa-solo-esc">${consejo}</div>
@@ -2562,6 +2678,12 @@ function render() {
  <div class="casa-grid3">${[['ladrillo', 'Ladrillo', 'Hueco 12'], ['durlock', 'Placa de yeso', 'Tipo Durlock'], ['madera', 'Madera', 'Machimbre']].map(([k, n, d]) => btn('tabique', k, S.tabique === k, `<b>${n}</b><small>${d}</small>`)).join('')}</div>`, corteTabique],
  techo: ['Techo', `
  <div class="casa-grid4">${[['1', '1 agua'], ['2', '2 aguas'], ['4', '4 aguas'], ['plana', 'Plano']].map(([k, n]) => btn('techo', k, S.techo === k, n)).join('')}</div>
+ ${(S.techo === '1' || S.techo === '2') && S.tipo !== 'L' ? `<label class="casa-label">Hacia dónde caen las aguas</label>
+ <div class="casa-grid2">${(S.techo === '1'
+ ? [['lateral', 'Hacia el costado libre', 'Lo alto sobre la medianera'], ['frente', 'Hacia el frente', 'Lo alto en el fondo · canaleta en la fachada']]
+ : [['lateral', 'Hacia los costados', 'Cumbrera de frente a fondo · hastial en la fachada'], ['frente', 'Hacia el frente y el fondo', 'Cumbrera paralela a la fachada · sin canaleta sobre la medianera']]
+ ).map(([k, n, d]) => btn('techoSentido', k, (S.techoSentido || 'lateral') === k, `<b>${n}</b><small>${d}</small>`)).join('')}</div>` : ''}
+ ${S.tipo === 'L' && S.techo !== 'plana' && S.techo !== '1' ? '<p class="casa-muted">En la casa en L cada ala lleva su faldón y donde se juntan se forma una limahoya: va en el cómputo.</p>' : ''}
  <label class="casa-label">Cubierta</label>
  <div class="casa-grid2">
  ${btn('techoMat', 'chapa', S.techoMat === 'chapa' && S.techo !== 'plana', '<b>Chapa</b><small>Desde 15 %</small>', sinLosa())}
@@ -2590,11 +2712,11 @@ function render() {
  <div class="casa-layout v2${ancho >= 1500 ? ' ancha' : ''}">
  <div class="casa-visual">
  ${corteFn ? `<section class="casa-card casa-corte-card">
- <div class="casa-card-head"><h3>${esc(titulo)} · esquema</h3><span class="casa-muted casa-solo-esc">Cambia con lo que elegís a la derecha · orientativo, no es un detalle de obra</span>${totalMovil}</div>
+ <div class="casa-card-head"><h3>${esc(titulo)} · esquema</h3><span class="casa-muted casa-solo-esc">Cambia con lo que elegís a la derecha · orientativo, no es un detalle de obra</span>${pill3d}${totalMovil}</div>
  ${corteFn()}
  </section>` : ''}
  <section class="casa-card${corteFn ? ' casa-solo-esc casa-vista-chica' : ''}">
- <div class="casa-card-head"><h3>Fachada principal</h3><span class="casa-muted casa-solo-esc">Techo ${nombreAguas} · pendiente ${Math.round(fach.pend * 100)} % · alero ${f(fach.AL, 2)} m</span>${totalMovil}</div>
+ <div class="casa-card-head"><h3>Fachada principal</h3><span class="casa-muted casa-solo-esc">Techo ${nombreAguas} · pendiente ${Math.round(fach.pend * 100)} % · alero ${f(fach.AL, 2)} m</span>${corteFn ? '' : pill3d}${totalMovil}</div>
  <div class="casa-fachada-fila">
  <div class="casa-scroll">${fach.html}</div>
 ${verifHtml}
@@ -2657,7 +2779,7 @@ ${verifHtml}
  <div class="casa-layout v2${ancho >= 1500 ? ' ancha' : ''}">
  <div class="casa-visual">
  <section class="casa-card">
- <div class="casa-card-head"><h3>Instalaciones en planta</h3><span class="casa-muted casa-solo-esc">Grado ${esc(E.grado.toLowerCase())} · ${E.iug} luces · ${E.tug} tomas · ${E.cIug + E.cTug + E.tue} circuitos</span>${totalMovil}</div>
+ <div class="casa-card-head"><h3>Instalaciones en planta</h3><span class="casa-muted casa-solo-esc">Grado ${esc(E.grado.toLowerCase())} · ${E.iug} luces · ${E.tug} tomas · ${E.cIug + E.cTug + E.tue} circuitos</span>${pill3d}${totalMovil}</div>
  <div class="casa-scroll">${Pi.html}</div>
  <p class="casa-muted casa-leyenda">${ley3}<span>Esquema orientativo, no es un plano de instalación.</span></p>
  </section>
@@ -2715,9 +2837,9 @@ ${verifHtml}
  cuerpo = `
  <div class="casa-layout v2${ancho >= 1500 ? ' ancha' : ''}">
  <div class="casa-visual">
- ${fig4 ? `<section class="casa-card casa-corte-card"><div class="casa-card-head"><h3>${esc(tit4)} · esquema</h3><span class="casa-muted casa-solo-esc">Cambia con lo que elegís a la derecha · orientativo</span>${totalMovil}</div>${fig4()}</section>` : ''}
+ ${fig4 ? `<section class="casa-card casa-corte-card"><div class="casa-card-head"><h3>${esc(tit4)} · esquema</h3><span class="casa-muted casa-solo-esc">Cambia con lo que elegís a la derecha · orientativo</span>${pill3d}${totalMovil}</div>${fig4()}</section>` : ''}
  <section class="casa-card${fig4 ? ' casa-solo-esc casa-vista-chica' : ''}">
- <div class="casa-card-head"><h3>Planta en el lote</h3><span class="casa-muted casa-solo-esc">${esc(resumen)}</span>${totalMovil}</div>
+ <div class="casa-card-head"><h3>Planta en el lote</h3><span class="casa-muted casa-solo-esc">${esc(resumen)}</span>${fig4 ? '' : pill3d}${totalMovil}</div>
  <div class="casa-scroll">${Pt.html}</div>
  </section>
  </div>
@@ -2796,7 +2918,7 @@ ${verifHtml}
  </section>
  </div>`;
  root.innerHTML = `
- ${tiposHtml()}
+ <nav class="vt-migas" aria-label="Estás en"><a href="/costo-m2" data-vt="volver">Costo por m²</a><span aria-hidden="true">›</span><span aria-current="page">Armá tu casa</span></nav>
  <div class="casa-head">
  <div>
  <span class="soon-badge">Precio estimativo · en prueba</span>
@@ -2828,7 +2950,7 @@ ${verifHtml}
 let visorConfig = null, cargandoVisor = false, visorTipo = null;
 function sincronizar3D() {
  const root = document.getElementById('casa-root');
- if (!root || !S.ver3d || tipoDeRuta()) { if (visorConfig) { visorConfig.destruir(); visorConfig = null; } return; }
+ if (!root || !S.ver3d || !enArma() || !puedeArmar()) { if (visorConfig) { visorConfig.destruir(); visorConfig = null; } return; }
  const card = document.createElement('section');
  card.className = 'casa-card casa-3d-card';
  card.innerHTML = '<div class="casa-card-head"><h3>Tu casa en 3D</h3><span class="casa-muted">Cambia con lo que elegís · orientativo</span><button type="button" class="casa-link" data-casa="ver3d:0">Cerrar el 3D</button></div><div class="casa-3d-slot"></div>';

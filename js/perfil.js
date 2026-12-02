@@ -109,6 +109,44 @@ export async function guardarAvatar(tipo, valor) {
 }
 
 // ---------------------------------------------------------
+// (02/12) Avisos de cuenta (migración 060): se muestran una vez al entrar
+// ---------------------------------------------------------
+let avisosVistos = false;
+export async function mostrarAvisosCuenta() {
+  if (avisosVistos || !ST.authState.user || !ST.supabaseClient) return;
+  avisosVistos = true;
+  let avisos = [];
+  try {
+    const { data, error } = await ST.supabaseClient.rpc('mis_avisos_cuenta');
+    if (error) return; // sin la 060
+    avisos = data || [];
+  } catch (e) { return; }
+  if (!avisos.length) return;
+  // Si bajaron la foto, el perfil en memoria todavía la tiene: se limpia
+  if (avisos.some(a => a.tipo === 'foto_bajada') && ST.authState.profile?.avatar_tipo === 'foto') {
+    ST.authState.profile.avatar_tipo = null; ST.authState.profile.avatar_valor = null; pintarAvatarHeader();
+  }
+  const dlg = document.createElement('dialog');
+  dlg.className = 'nx-aviso-dlg';
+  dlg.setAttribute('aria-labelledby', 'nx-aviso-tit');
+  dlg.innerHTML = `
+    <h2 id="nx-aviso-tit">${avisos.length === 1 ? 'Tenés un aviso de NEXOBRA' : `Tenés ${avisos.length} avisos de NEXOBRA`}</h2>
+    ${avisos.map(a => `<p>${esc(a.texto)}<small>${esc(new Date(a.created_at).toLocaleDateString('es-AR'))}</small></p>`).join('')}
+    <div class="nx-aviso-acc">
+      <a class="casa-link" href="/terminos#foto-perfil" target="_blank" rel="noopener">Ver términos</a>
+      <button type="button" class="btn-computo" data-ok autofocus>Entendido</button>
+    </div>`;
+  document.body.appendChild(dlg);
+  const cerrar = () => {
+    ST.supabaseClient.rpc('marcar_avisos_leidos', { p_ids: avisos.map(a => a.id) }).then(() => {}, () => {});
+    dlg.close(); dlg.remove();
+  };
+  dlg.querySelector('[data-ok]').addEventListener('click', cerrar);
+  dlg.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
+  dlg.showModal();
+}
+
+// ---------------------------------------------------------
 // Factor K propio
 // ---------------------------------------------------------
 /** Mismo cálculo que computeKFactor de apu.js (copiado para no importar la Calculadora entera): K = (1+GG)(1+B)(1+IVA) + IIBB, 3 decimales. */
@@ -136,4 +174,58 @@ export async function guardarMiK(k) {
   const { error } = await ST.supabaseClient.from('profiles').update(datos).eq('id', uid);
   if (error) throw new Error(['PGRST204', '42703'].includes(error.code) ? 'Guardar tu Factor K todavía no está habilitado.' : error.code === '23514' ? 'Cada coeficiente va de 0 a 100 %.' : 'No se pudo guardar.');
   if (ST.authState.profile) Object.assign(ST.authState.profile, datos);
+}
+
+// ---------------------------------------------------------
+// (02/12) Varios Factor K guardados (perfiles_k, migración 059). El predeterminado
+// se copia también en profiles.k_* (es el que usa cada presupuesto nuevo).
+// ---------------------------------------------------------
+let kCache = null; // null = sin cargar; false = sin la 059
+export async function listarK(forzar = false) {
+  if (!ST.authState.user || !ST.supabaseClient) return [];
+  if (kCache !== null && !forzar) return kCache || [];
+  const { data, error } = await ST.supabaseClient.from('perfiles_k')
+    .select('id, nombre, k_gastos_generales, k_beneficio, k_iibb, k_iva, predeterminado')
+    .order('predeterminado', { ascending: false }).order('nombre');
+  if (error) { kCache = ['PGRST205', '42P01', 'PGRST204'].includes(error.code) ? false : null; return []; }
+  kCache = data || [];
+  return kCache;
+}
+export const hayVariosK = () => kCache !== false;
+export const kDeFila = (r) => ({ gastosGenerales: Number(r.k_gastos_generales), beneficio: Number(r.k_beneficio), iibb: Number(r.k_iibb), iva: Number(r.k_iva) });
+/** Guarda (o pisa, si ya hay uno con ese nombre) un Factor K con nombre. */
+export async function guardarKConNombre(nombre, k, { predeterminado = false } = {}) {
+  nombre = String(nombre || '').trim().slice(0, 40);
+  if (!nombre) throw new Error('Poné un nombre.');
+  const lista = await listarK(true);
+  if (kCache === false) throw new Error('Guardar varios Factor K todavía no está habilitado (falta una actualización del sitio).');
+  const fila = { nombre, k_gastos_generales: k.gastosGenerales, k_beneficio: k.beneficio, k_iibb: k.iibb, k_iva: k.iva };
+  const existe = lista.find(r => r.nombre.trim().toLowerCase() === nombre.toLowerCase());
+  const q = existe
+    ? ST.supabaseClient.from('perfiles_k').update(fila).eq('id', existe.id).select('id').single()
+    : ST.supabaseClient.from('perfiles_k').insert(fila).select('id').single();
+  const { data, error } = await q;
+  if (error) throw new Error(/10 Factor K/.test(error.message || '') ? 'Podés guardar hasta 10 Factor K.' : error.code === '23514' ? 'Cada coeficiente va de 0 a 100 %.' : 'No se pudo guardar.');
+  if (predeterminado || (!existe && !lista.length)) await marcarKPredeterminado(data.id);
+  else if (existe && existe.predeterminado) await marcarKPredeterminado(existe.id);
+  await listarK(true);
+  return data.id;
+}
+export async function marcarKPredeterminado(id) {
+  const { error } = await ST.supabaseClient.rpc('perfil_k_predeterminado', { p_id: id });
+  if (error) throw new Error('No se pudo marcar como predeterminado.');
+  const r = (await listarK(true)).find(x => x.id === id);
+  if (r && ST.authState.profile) Object.assign(ST.authState.profile, { k_gastos_generales: r.k_gastos_generales, k_beneficio: r.k_beneficio, k_iibb: r.k_iibb, k_iva: r.k_iva });
+}
+export async function borrarK(id) {
+  const lista = await listarK();
+  const r = lista.find(x => x.id === id);
+  const { error } = await ST.supabaseClient.from('perfiles_k').delete().eq('id', id);
+  if (error) throw new Error('No se pudo borrar.');
+  const resto = await listarK(true);
+  // si era el predeterminado, el primero que queda pasa a serlo (o el perfil queda sin Factor K)
+  if (r && r.predeterminado) {
+    if (resto.length) await marcarKPredeterminado(resto[0].id);
+    else await guardarMiK(null);
+  }
 }

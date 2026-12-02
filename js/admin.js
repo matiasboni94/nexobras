@@ -8,6 +8,7 @@ import * as ST from './state.js';
 import * as Provider from './provider.js';
 import * as Apu from './apu.js';
 import * as PanelDatos from './panel-datos.js'; // (26/11) profesionales, rendimientos e historial
+import * as Perfil from './perfil.js'; // (02/12) avatar en la cola de fotos denunciadas
 
 const adminState = {
  materialResults: [],
@@ -51,13 +52,15 @@ export async function loadPendingCount() {
  const badge = document.getElementById('admin-pending-badge');
  if (!badge || !ST.supabaseClient) return;
 
- const [{ count: providersCount }, { count: offersCount }, { count: reportsCount }] = await Promise.all([
+ const [{ count: providersCount }, { count: offersCount }, { count: reportsCount }, fotos] = await Promise.all([
  ST.supabaseClient.from('providers').select('id', { count: 'exact', head: true }).eq('verification_status', 'pending'),
  ST.supabaseClient.from('provider_offers').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
- ST.supabaseClient.from('review_reports').select('id', { count: 'exact', head: true }).eq('status', 'pending')
+ ST.supabaseClient.from('review_reports').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
+ // (02/12) fotos denunciadas (migración 060; sin ella cuenta 0)
+ ST.supabaseClient.from('avatar_denuncias').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente').then(r => r, () => ({ count: 0 }))
  ]);
 
- const total = (providersCount || 0) + (offersCount || 0) + (reportsCount || 0);
+ const total = (providersCount || 0) + (offersCount || 0) + (reportsCount || 0) + ((fotos && !fotos.error && fotos.count) || 0);
  if (total > 0) {
  badge.textContent = total;
  badge.style.display = 'inline-block';
@@ -372,6 +375,7 @@ export async function openProviderReview(providerId) {
  }
  adminState.reviewingProvider = provider;
  const branch = provider.provider_branches?.[0];
+ const cuit = await Provider.leerCuit(provider.id, provider.tax_id); // (02/12) migración 061
 
  panel.innerHTML = `
  <h4 style="margin-bottom:10px; display:flex; align-items:center; gap:10px;">
@@ -379,7 +383,7 @@ export async function openProviderReview(providerId) {
  ${ST.escapeHtml(provider.business_name)}
  </h4>
  <div class="excel-config-grid" style="margin-bottom:14px;">
- <div><strong>CUIT:</strong> ${ST.escapeHtml(provider.tax_id) || 's/d'}</div>
+ <div><strong>CUIT:</strong> ${ST.escapeHtml(cuit) || 's/d'}</div>
  <div><strong>Sitio web:</strong> ${provider.website_url ? `<a href="${ST.escapeHtml(provider.website_url)}" target="_blank">${ST.escapeHtml(provider.website_url)}</a>` : 's/d'}</div>
  <div><strong>Teléfono:</strong> ${ST.escapeHtml(provider.contact_phone) || 's/d'}</div>
  <div><strong>Email:</strong> ${ST.escapeHtml(provider.contact_email) || 's/d'}</div>
@@ -977,7 +981,7 @@ export function setupAdminListeners() {
 
 const ADMIN_PAGES = {
  tablero: { title: 'Tablero del sitio', subtitle: 'Visitas, recorrido, campañas, búsquedas y diagnóstico del sitio.', load: () => { loadAdminDashboard(); } },
- pendientes: { title: 'Pendientes', subtitle: 'Lo que espera tu revisión.', load: () => { loadAdminProviderClaims(); loadPendingProviders(); loadPendingOffers(); loadReportedReviews(); } },
+ pendientes: { title: 'Pendientes', subtitle: 'Lo que espera tu revisión.', load: () => { loadAdminProviderClaims(); loadPendingProviders(); loadPendingOffers(); loadReportedReviews(); loadAvatarDenuncias(); } },
  indices: { title: 'Índices y precios base', subtitle: 'IPC y UOCRA del mes, y actualización de precios base.', load: () => { loadIndexSeriesOptions(); } },
  materiales: { title: 'Materiales', subtitle: 'Editor del catálogo y sugerencias técnicas.', load: () => { loadMaterialsBrowse(true); loadTechSuggestions(); } },
  proveedores: { title: 'Proveedores', subtitle: 'Fichas, precios, importación y transferencias.', load: () => { loadAdminProviderList(); loadAdminSurvey(); } },
@@ -1030,14 +1034,15 @@ export function showAdminPage(page) {
 async function loadAdminMenuBadges() {
  if (!ST.supabaseClient) return;
  const count = (q) => q.then(r => (r && r.count) || 0, () => 0);
- const [prov, offers, reports, claims, sugg, verifs, aportes] = await Promise.all([
+ const [prov, offers, reports, claims, sugg, verifs, aportes, fotos] = await Promise.all([
  count(ST.supabaseClient.from('providers').select('id', { count: 'exact', head: true }).eq('verification_status', 'pending')),
  count(ST.supabaseClient.from('provider_offers').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
  count(ST.supabaseClient.from('review_reports').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
  count(ST.supabaseClient.from('provider_claims').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
  count(ST.supabaseClient.from('material_technical_suggestions').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
  count(ST.supabaseClient.from('verificaciones').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente').gt('vence_at', new Date().toISOString())), // (01/12) migración 054
- count(ST.supabaseClient.from('precios_aportados').select('id', { count: 'exact', head: true }).in('estado', ['pendiente', 'objetado'])) // (01/12) migración 055
+ count(ST.supabaseClient.from('precios_aportados').select('id', { count: 'exact', head: true }).in('estado', ['pendiente', 'objetado'])), // (01/12) migración 055
+ count(ST.supabaseClient.from('avatar_denuncias').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente')) // (02/12) migración 060
  ]);
  const set = (id, n) => {
  const el = document.getElementById(id);
@@ -1045,7 +1050,7 @@ async function loadAdminMenuBadges() {
  el.hidden = !(n > 0);
  el.textContent = n > 99 ? '99+' : String(n);
  };
- set('admin-menu-badge-pendientes', prov + offers + reports + claims);
+ set('admin-menu-badge-pendientes', prov + offers + reports + claims + fotos);
  set('admin-menu-badge-materiales', sugg);
  set('admin-menu-badge-verificaciones', verifs);
  set('admin-menu-badge-aportes', aportes);
@@ -1414,6 +1419,58 @@ export async function dismissReviewReport(reportId) {
 }
 
 // ============================================================
+// (02/12) Fotos de perfil denunciadas (migración 060)
+// ============================================================
+
+export async function loadAvatarDenuncias() {
+ const container = document.getElementById('admin-avatar-denuncias-list');
+ if (!container) return;
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
+ const { data, error } = await ST.supabaseClient.rpc('admin_avatar_denuncias');
+ if (error) {
+ container.innerHTML = `<p style="font-size:.875rem; color:var(--text-muted);">${/admin_avatar_denuncias|function|404/i.test(error.message || '') ? 'Falta correr la migración 060 en Supabase.' : ST.escapeHtml(error.message)}</p>`;
+ return;
+ }
+ if (!data || data.length === 0) {
+ container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">No hay fotos denunciadas.</p>';
+ return;
+ }
+ container.innerHTML = data.map(d => `
+ <div class="provider-catalog-row adm-foto-row">
+ <div class="provider-catalog-row-info adm-foto-info">
+ ${Perfil.avatarHtml({ avatar_tipo: d.avatar_tipo, avatar_valor: d.avatar_valor, public_nickname: d.apodo }, 56)}
+ <div>
+ <h5>${ST.escapeHtml(d.apodo)}</h5>
+ <span style="display:block;">
+ ${d.cantidad} denuncia${d.cantidad === 1 ? '' : 's'} · desde ${formatDateTime(d.primera)}
+ ${d.motivos ? `<br><span style="color:var(--text-muted); font-size:0.75rem;">Motivos: ${ST.escapeHtml(d.motivos)}</span>` : ''}
+ ${d.avatar_tipo !== 'foto' ? '<br><span style="color:var(--text-muted); font-size:0.75rem;">Ya no tiene foto (la cambió o la quitó).</span>' : ''}
+ </span>
+ </div>
+ </div>
+ <div class="provider-catalog-row-controls">
+ ${d.avatar_tipo === 'foto' ? `<button class="btn-remove-item" onclick="window.nexoBraApp.adminBajarFoto(${ST.escAttr(d.user_id)})">Bajar foto y avisar</button>` : ''}
+ <button class="btn-action-drawer btn-copy" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.adminDescartarFoto(${ST.escAttr(d.user_id)})">Descartar</button>
+ </div>
+ </div>`).join('');
+}
+
+export async function adminBajarFoto(userId) {
+ if (!confirm('¿Bajar esta foto? La persona vuelve a sus iniciales y le llega un aviso la próxima vez que entre.')) return;
+ const { error } = await ST.supabaseClient.rpc('admin_quitar_avatar', { p_user: userId });
+ if (error) { ST.showToast('No se pudo bajar: ' + error.message); return; }
+ ST.showToast('Foto bajada. Le avisamos a la persona.');
+ loadAvatarDenuncias(); loadPendingCount(); loadAdminMenuBadges();
+}
+
+export async function adminDescartarFoto(userId) {
+ const { error } = await ST.supabaseClient.rpc('admin_descartar_denuncias_avatar', { p_user: userId });
+ if (error) { ST.showToast('No se pudo descartar: ' + error.message); return; }
+ ST.showToast('Denuncias descartadas.');
+ loadAvatarDenuncias(); loadPendingCount(); loadAdminMenuBadges();
+}
+
+// ============================================================
 // GESTIONAR PROVEEDORES -- el admin puede crear un proveedor "de arriendo"
 // desde cero (datos, sucursal con mapa, precios), administrar el catálogo
 // de cualquier proveedor existente, y transferirlo a un dueño real por
@@ -1642,7 +1699,7 @@ export async function openAdminProviderEditor(providerId) {
 
  document.getElementById('admin-prov-business-name').value = provider.business_name || '';
  document.getElementById('admin-prov-category').value = provider.category_id || '';
- document.getElementById('admin-prov-tax-id').value = provider.tax_id || '';
+ document.getElementById('admin-prov-tax-id').value = await Provider.leerCuit(provider.id, provider.tax_id);
  document.getElementById('admin-prov-matricula').value = provider.matricula || '';
  document.getElementById('admin-prov-website').value = provider.website_url || '';
  document.getElementById('admin-prov-contact-phone').value = provider.contact_phone || '';
@@ -1830,7 +1887,7 @@ export async function handleAdminProviderProfileSubmit(e) {
  const providerPayload = {
  business_name: document.getElementById('admin-prov-business-name').value.trim(),
  category_id: document.getElementById('admin-prov-category').value || null,
- tax_id: document.getElementById('admin-prov-tax-id').value.trim() || null,
+ tax_id: Provider.normalizarCuit(document.getElementById('admin-prov-tax-id').value),
  matricula: document.getElementById('admin-prov-matricula').value.trim() || null,
  website_url: document.getElementById('admin-prov-website').value.trim() || null,
  contact_phone: document.getElementById('admin-prov-contact-phone').value.trim() || null,
@@ -1856,6 +1913,7 @@ export async function handleAdminProviderProfileSubmit(e) {
  provider = data;
  ST.showToast('Proveedor creado y aprobado. Ya podés cargarle precios.');
  }
+ await Provider.guardarCuit(provider.id, providerPayload.tax_id); // (02/12) migración 061
  adminState.manageSelectedProvider = provider;
 
  const branchPayload = {

@@ -157,6 +157,7 @@ import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y 
       const nombre = (profile?.full_name || '').trim() || ST.authState.user.email;
       ST.authHeaderLabel.textContent = nombre.length > 18 ? nombre.slice(0, 16) + '…' : nombre;
       Perfil.pintarAvatarHeader();
+      Perfil.mostrarAvisosCuenta(); // (02/12) ej. "bajamos tu foto" (migración 060)
       // (01/12) Si la Calculadora ya estaba abierta, toma el Factor K propio en cuanto llega el perfil
       window.nexoBraApp?.aplicarMiKPorDefecto?.();
 

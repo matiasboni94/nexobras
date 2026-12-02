@@ -87,10 +87,11 @@ function aberturas(geo) {
 function funcionTecho(geo, rects) {
   const HM = geo.HM, pend = geo.pend, AL = geo.techo === 'plana' ? 0 : geo.AL;
   if (geo.techo === 'plana') return { h: () => HM + 0.14, AL: 0, bordes: [] };
-  if (geo.techo === '1') return { h: (u, v) => HM + geo.sube - v * pend, AL, bordes: [] };
+  const alFrente = geo.sentido === 'frente'; // (02/12) aguas hacia el frente y el fondo
+  if (geo.techo === '1') return alFrente ? { h: (u) => HM + u * pend, AL, bordes: [] } : { h: (u, v) => HM + geo.sube - v * pend, AL, bordes: [] };
   // 2 y 4 aguas: altura = alero + pendiente × distancia L∞ al borde del techo
   // (para plantas ortogonales da limatesas y limahoyas a 45°). Sobre la medianera no hay alero.
-  const bordes = bordesUnion(rects).filter(b => geo.techo === '4' || b.eje === 'u');
+  const bordes = bordesUnion(rects).filter(b => geo.techo === '4' || b.eje === (alFrente ? 'v' : 'u'));
   const dist = (u, v) => {
     let d = Infinity;
     for (const b of bordes) {
@@ -104,6 +105,60 @@ function funcionTecho(geo, rects) {
   };
   return { h: (u, v) => HM - AL * pend + pend * dist(u, v), AL, bordes };
 }
+// (02/12) Líneas del techo para el cómputo: cumbreras (horizontales), limatesas
+// (aristas que bajan, convexas) y limahoyas (canales, cóncavas). Se miden sobre la
+// misma superficie del 3D: cada punto del techo cae en una de 4 direcciones (±u, ±v);
+// donde cambia la dirección hay una línea. Devuelve metros reales (con la pendiente).
+function rectsTecho(geo) {
+  const AL0 = geo.techo === 'plana' ? 0 : geo.AL;
+  return geo.rooms.map(r => ({ u0: r.u0 - AL0, u1: r.u1 + AL0, v0: Math.abs(r.v0) < EPS ? 0 : r.v0 - AL0, v1: r.v1 + AL0 }));
+}
+const cacheLineas = new Map();
+function lineasTecho(geo, paso = 0.05) {
+  const out = { cumbrera: 0, limatesa: 0, limahoya: 0 };
+  if (!geo || geo.techo === 'plana' || geo.techo === '1') return out;
+  const clave = JSON.stringify([geo.techo, geo.sentido, geo.pend, geo.AL, paso, geo.rooms.map(r => [r.u0, r.u1, r.v0, r.v1])]);
+  if (cacheLineas.has(clave)) return { ...cacheLineas.get(clave) };
+  if (cacheLineas.size > 40) cacheLineas.clear();
+  const rects = rectsTecho(geo), F = funcionTecho(geo, rects), h = F.h, pend = geo.pend;
+  const u0 = Math.min(...rects.map(r => r.u0)), u1 = Math.max(...rects.map(r => r.u1));
+  const v0 = Math.min(...rects.map(r => r.v0)), v1 = Math.max(...rects.map(r => r.v1));
+  const nu = Math.ceil((u1 - u0) / paso), nv = Math.ceil((v1 - v0) / paso);
+  const dentro = (u, v) => rects.some(r => u > r.u0 && u < r.u1 && v > r.v0 && v < r.v1);
+  const e = paso * 0.2, lab = new Int8Array(nu * nv).fill(-1);
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    const u = u0 + (i + 0.5) * paso, v = v0 + (j + 0.5) * paso;
+    if (!dentro(u, v)) continue;
+    const gu = h(u + e, v) - h(u - e, v), gv = h(u, v + e) - h(u, v - e);
+    if (Math.abs(gu) < 1e-9 && Math.abs(gv) < 1e-9) { lab[i * nv + j] = 4; continue; }
+    lab[i * nv + j] = Math.abs(gu) >= Math.abs(gv) ? (gu > 0 ? 0 : 1) : (gv > 0 ? 2 : 3); // 0:+u 1:-u 2:+v 3:-v
+  }
+  const fDiag = Math.sqrt(1 + pend * pend / 2);
+  // Etiquetas: 0 sube hacia +u, 1 hacia −u, 2 hacia +v, 3 hacia −v. Cruce de la celda a a la b en el eje `eje`:
+  // Λ si alguna de las dos sube hacia la otra (en ese eje); V si baja.
+  const sumar = (i, j, i2, j2, eje) => {
+    const a = lab[i * nv + j], b = lab[i2 * nv + j2];
+    if (a === b || a < 0 || b < 0 || a === 4 || b === 4) return;
+    const axA = a < 2 ? 'u' : 'v', axB = b < 2 ? 'u' : 'v';
+    const haciaB = eje === 'u' ? a === 0 : a === 2, haciaA = eje === 'u' ? b === 1 : b === 3; // sube hacia el vecino
+    if (axA === axB) {
+      if (axA !== eje) return; // las dos caen de costado: no hay línea en este cruce
+      if (haciaB && haciaA) out.cumbrera += paso; else if (!haciaB && !haciaA) out.limahoya += paso;
+      return;
+    }
+    const conv = axA === eje ? haciaB : haciaA;
+    const ml = (paso / Math.SQRT2) * fDiag;
+    if (conv) out.limatesa += ml; else out.limahoya += ml;
+  };
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) {
+    if (i + 1 < nu) sumar(i, j, i + 1, j, 'u');
+    if (j + 1 < nv) sumar(i, j, i, j + 1, 'v');
+  }
+  Object.keys(out).forEach(k => { out[k] = Math.round(out[k] * 10) / 10; });
+  cacheLineas.set(clave, { ...out });
+  return out;
+}
+
 // Unión de rectángulos como grilla de celdas (disjuntas) y su borde
 function celdasUnion(rects) {
   const us = [...new Set(rects.flatMap(r => [r.u0, r.u1]).map(x => +x.toFixed(4)))].sort((a, b) => a - b);
@@ -191,6 +246,22 @@ class Orbita {
 }
 
 // --------------------------------------------------------------------------
+// (02/12) Sol: posición aproximada con la latitud, la época y la hora solar.
+// Orientativo (no es un estudio de asoleamiento): días de solsticio y equinoccio.
+// --------------------------------------------------------------------------
+const SOL_HORA = { manana: 9, mediodia: 12, tarde: 16 };
+const SOL_DECL = { invierno: 23.44, equinoccio: 0, verano: -23.44 }; // hemisferio sur: invierno = 21 de junio
+const RAD = Math.PI / 180;
+/** Devuelve el acimut (rad, desde el norte hacia el este) y la altura (rad) del sol. */
+function posSol(lat, hora, decl) {
+  const H = (hora - 12) * 15 * RAD, d = decl * RAD, f = lat * RAD;
+  const E = -Math.cos(d) * Math.sin(H);
+  const N = Math.cos(f) * Math.sin(d) - Math.sin(f) * Math.cos(d) * Math.cos(H);
+  const U = Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(H);
+  return { az: Math.atan2(E, N), alt: Math.asin(Math.max(-1, Math.min(1, U))) };
+}
+
+// --------------------------------------------------------------------------
 // Visor
 // --------------------------------------------------------------------------
 class Visor {
@@ -210,7 +281,20 @@ class Visor {
         ${document.fullscreenEnabled ? '<button type="button" data-c3d="full"><span class="l">Pantalla completa</span><span class="s">Ampliar</span></button>' : ''}
         ${opts.alCerrar ? '<button type="button" data-c3d="cerrar"><span class="l">Ver la foto</span><span class="s">Foto</span></button>' : ''}
       </div>
-      <p class="c3d-ayuda">Arrastrá para girar · ${movil ? 'pellizcá' : 'rueda del mouse'} para acercar</p>`;
+      <p class="c3d-ayuda">Arrastrá para girar · ${movil ? 'pellizcá' : 'rueda del mouse'} para acercar</p>
+      ${geo.orient ? `<div class="c3d-sol" role="group" aria-label="El sol en la casa (hora solar, orientativo)">
+        <div class="c3d-seg" role="group" aria-label="Hora">
+          <button type="button" data-c3d-sol="hora:manana" aria-pressed="false"><span class="l">Mañana · 9 h</span><span class="s">9 h</span></button>
+          <button type="button" data-c3d-sol="hora:mediodia" aria-pressed="true"><span class="l">Mediodía</span><span class="s">12 h</span></button>
+          <button type="button" data-c3d-sol="hora:tarde" aria-pressed="false"><span class="l">Tarde · 16 h</span><span class="s">16 h</span></button>
+        </div>
+        <div class="c3d-seg" role="group" aria-label="Época del año">
+          <button type="button" data-c3d-sol="epoca:invierno" aria-pressed="true"><span class="l">Invierno</span><span class="s">Inv.</span></button>
+          <button type="button" data-c3d-sol="epoca:equinoccio" aria-pressed="false"><span class="l">Otoño y primavera</span><span class="s">Equin.</span></button>
+          <button type="button" data-c3d-sol="epoca:verano" aria-pressed="false"><span class="l">Verano</span><span class="s">Ver.</span></button>
+        </div>
+        <p class="c3d-sol-nota">Sol orientativo, en hora solar</p>
+      </div>` : ''}`;
     cont.appendChild(el);
     this.el = el; this.lienzo = el.querySelector('.c3d-lienzo');
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
@@ -224,7 +308,12 @@ class Visor {
     this.scene.fog = new THREE.Fog('#DCE9F4', 70, 170);
     this.cam = new THREE.PerspectiveCamera(36, 1.6, 0.1, 400);
     this.g = { entorno: new THREE.Group(), casa: new THREE.Group(), techo: new THREE.Group() };
-    Object.values(this.g).forEach(x => this.scene.add(x));
+    // (02/12) raiz: se espeja según de qué lado queda la medianera, para que el norte (y el sol) sean los reales
+    this.raiz = new THREE.Group(); this.scene.add(this.raiz);
+    Object.values(this.g).forEach(x => this.raiz.add(x));
+    this.gNorte = new THREE.Group(); this.scene.add(this.gNorte);
+    this.solCfg = { hora: 'mediodia', epoca: 'invierno' };
+    this.sz = 1; this.inv = false;
     this.materiales();
     this.luces();
     this.orb = new Orbita(this.lienzo, () => this.pedir());
@@ -235,6 +324,13 @@ class Visor {
       else if (a === 'reset') this.vistaInicial(true);
       else if (a === 'full') { if (document.fullscreenElement) document.exitFullscreen(); else el.requestFullscreen?.().catch(() => {}); }
       else if (a === 'cerrar') opts.alCerrar?.();
+    });
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-c3d-sol]'); if (!b) return;
+      const [k, v] = b.dataset.c3dSol.split(':');
+      this.solCfg[k] = v;
+      el.querySelectorAll(`[data-c3d-sol^="${k}:"]`).forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      this.ponerSol(); this.pedir();
     });
     this._fs = () => { const b = el.querySelector('[data-c3d="full"]'); const fs = document.fullscreenElement === el; if (b) b.innerHTML = fs ? '<span class="l">Salir de pantalla completa</span><span class="s">Salir</span>' : '<span class="l">Pantalla completa</span><span class="s">Ampliar</span>'; this.medir(); };
     document.addEventListener('fullscreenchange', this._fs);
@@ -250,11 +346,24 @@ class Visor {
       const cv = document.createElement('canvas'); cv.width = w; cv.height = h; pintar(cv.getContext('2d'), w, h);
       const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 4; return t;
     };
-    const chapa = tex(64, 8, (cx) => { for (let i = 0; i < 64; i++) { const k = 0.5 + 0.5 * Math.sin(i / 64 * Math.PI * 8); const c = Math.round(128 + 50 * k); cx.fillStyle = `rgb(${c},${c + 6},${c + 12})`; cx.fillRect(i, 0, 1, 8); } });
+    const chapa = tex(128, 8, (cx) => { for (let i = 0; i < 128; i++) { const s0 = Math.sin(i / 128 * Math.PI * 8); const k = 0.5 + 0.5 * s0, br = Math.pow(Math.max(0, s0), 6) * 40; const c = Math.round(118 + 56 * k + br); cx.fillStyle = `rgb(${c},${c + 6},${c + 12})`; cx.fillRect(i, 0, 1, 8); } });
     const teja = tex(64, 64, (cx) => { for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const k = 0.5 + 0.5 * Math.sin(x / 64 * Math.PI * 4); const fila = (y % 16) < 2 ? 0.55 : 1; cx.fillStyle = `rgb(${Math.round((122 + 38 * k) * fila)},${Math.round((58 + 18 * k) * fila)},${Math.round((40 + 10 * k) * fila)})`; cx.fillRect(x, y, 1, 1); } });
-    const ladrillo = tex(64, 64, (cx) => { cx.fillStyle = '#E6D7C7'; cx.fillRect(0, 0, 64, 64); cx.fillStyle = '#B5653A'; for (let f = 0; f < 8; f++) for (let k = -1; k < 3; k++) cx.fillRect(k * 32 + (f % 2) * 16 + 1, f * 8 + 1, 30, 6); });
+    // (02/12) ladrillo con variación de tono por pieza; revoque con grano fino (mismo color base, apenas manchado)
+    let semilla = 7; const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+    const ladrillo = tex(128, 128, (cx) => {
+      cx.fillStyle = '#E2D3C2'; cx.fillRect(0, 0, 128, 128);
+      for (let f = 0; f < 16; f++) for (let k = -1; k < 5; k++) {
+        const t = 0.86 + azar() * 0.22; cx.fillStyle = `rgb(${Math.round(181 * t)},${Math.round(101 * t)},${Math.round(58 * t)})`;
+        cx.fillRect(k * 32 + (f % 2) * 16 + 1, f * 8 + 1, 30, 6);
+      }
+    });
+    const grano = (base) => tex(128, 128, (cx) => {
+      cx.fillStyle = base; cx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 2600; i++) { const a = azar(); cx.fillStyle = a < 0.5 ? `rgba(0,0,0,${0.025 + azar() * 0.035})` : `rgba(255,255,255,${0.04 + azar() * 0.05})`; cx.fillRect(azar() * 128, azar() * 128, 1 + azar() * 1.6, 1 + azar() * 1.6); }
+    });
+    const revoque = grano('#EFE6D6'), revoqueClaro = grano('#F5F4F0');
     this.M = {
-      muro: m('#EFE6D6'), muroClaro: m('#F5F4F0'), muroLad: m('#ffffff', { map: ladrillo }), zocalo: m('#B9AE9C'), interior: m('#F3EEE6'),
+      muro: m('#ffffff', { map: revoque }), muroClaro: m('#ffffff', { map: revoqueClaro }), muroLad: m('#ffffff', { map: ladrillo }), zocalo: m('#B9AE9C'), interior: m('#F3EEE6'),
       pasto: m('#9DBB7E', { roughness: 1 }), pastoFuera: m('#B7C9A3', { roughness: 1 }), vereda: m('#D9D4CA'), calle: m('#6E737A', { roughness: 0.95 }), cordon: m('#C9C5BD'),
       vidrio: m('#9DBAD5', { roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.55 }),
       marcoAlu: m('#A3A9B1', { metalness: 0.4, roughness: 0.4 }), marcoNegro: m('#2B2F35', { metalness: 0.3, roughness: 0.5 }), marcoMadera: m('#7A5230'), marcoPvc: m('#F2F2F0'),
@@ -262,7 +371,7 @@ class Visor {
       cerco: m('#CFC2B0'), metal: m('#7C8590', { metalness: 0.5, roughness: 0.45 }), listones: m('#9A6B3F'),
       chapa: m('#ffffff', { map: chapa, metalness: 0.55, roughness: 0.42, side: T.DoubleSide }), teja: m('#ffffff', { map: teja, roughness: 0.8, side: T.DoubleSide }),
       membrana: m('#A9B0B8', { roughness: 0.9 }), cantoChapa: m('#7E8792', { metalness: 0.5, roughness: 0.45 }), cantoTeja: m('#8C3E26'),
-      cielo: m('#D8C3A0', { side: T.DoubleSide }), muroDoble: m('#EFE6D6', { side: T.DoubleSide }), muroClaroDoble: m('#F5F4F0', { side: T.DoubleSide }), muroLadDoble: m('#ffffff', { map: ladrillo, side: T.DoubleSide })
+      cielo: m('#D8C3A0', { side: T.DoubleSide }), muroDoble: m('#ffffff', { map: revoque, side: T.DoubleSide }), muroClaroDoble: m('#ffffff', { map: revoqueClaro, side: T.DoubleSide }), muroLadDoble: m('#ffffff', { map: ladrillo, side: T.DoubleSide })
     };
   }
   luces() {
@@ -270,7 +379,7 @@ class Visor {
     this.scene.add(new T.HemisphereLight('#EEF5FF', '#8A9A70', 0.75));
     const sol = new T.DirectionalLight('#FFF4E0', 1.35);
     sol.castShadow = true; sol.shadow.mapSize.set(this.movil ? 1024 : 2048, this.movil ? 1024 : 2048);
-    sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
+    sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02; sol.shadow.radius = 3;
     this.sol = sol; this.scene.add(sol); this.scene.add(sol.target);
   }
   // --- construir la escena con la geometría ---
@@ -286,25 +395,86 @@ class Visor {
     if (!inicial && clave === this.clave) return;
     this.clave = clave; this.geo = geo;
     Object.values(this.g).forEach(gr => this.limpiar(gr));
+    this.orientar(geo);
     this.construir(geo);
     const us = geo.rooms.map(r => r.u0).concat(geo.rooms.map(r => r.u1)), vs = geo.rooms.map(r => r.v1);
-    const centro = [(Math.min(...us) + Math.max(...us)) / 2, 1.3, Math.max(...vs) / 2];
+    const cu = (Math.min(...us) + Math.max(...us)) / 2, cv = Math.max(...vs) / 2;
+    const centro = [this.inv ? geo.L - cu : cu, 1.3, this.sz * cv];
     const span = Math.max(Math.max(...us) - Math.min(...us), Math.max(...vs) * 1.6);
     this.orb.target = centro; this.orb.rmin = Math.max(6, span * 0.5); this.orb.rmax = span * 4 + 20;
-    const sol = this.sol, LA = geo.loteAncho, LF = geo.loteFondo;
-    sol.position.set(centro[0] - 14, 22, centro[2] + 18); sol.target.position.set(centro[0], 0, centro[2]);
-    const ext = Math.max(LF, LA) * 0.85 + 6;
-    Object.assign(sol.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 120 });
-    sol.shadow.camera.updateProjectionMatrix();
+    this.centro = centro;
+    this.ponerSol();
+    this.norte(geo);
     if (inicial) this.vistaInicial(false);
     this.techo(this.conTecho, false);
     this.pedir();
+  }
+  // (02/12) Orientación real: x = del frente hacia el fondo del lote; z = 90° a la derecha de x (vista desde arriba).
+  // Si la medianera real queda del otro lado, se espeja todo en z; si la casa va dada vuelta (el estar al fondo),
+  // se espeja la casa en x dentro de su lugar. Así el norte del 3D es el de la planta.
+  orientar(geo) {
+    const o = geo.orient;
+    this.bx = o ? (o.fb + 180) : 180;
+    // Viviendas tipo (con la planta amueblada de fondo): no se espejan, para que coincidan con sus láminas.
+    // Quedan con el frente real y la medianera del lado que dibujan las láminas (igual de válido).
+    const espejo = !!o && !this.opts.planta;
+    this.sz = espejo ? (Math.cos(((o.medBien + 180) - (this.bx + 90)) * RAD) >= 0 ? 1 : -1) : 1;
+    this.inv = espejo && !!o.invertir;
+    this.raiz.scale.z = this.sz;
+    [this.g.casa, this.g.techo].forEach(gr => { gr.scale.x = this.inv ? -1 : 1; gr.position.x = this.inv ? geo.L : 0; });
+  }
+  ponerSol() {
+    const geo = this.geo, sol = this.sol;
+    if (!geo || !this.centro) return;
+    const o = geo.orient, c = this.centro;
+    let dx = -14, dy = 22, dz = 18, alt = 0.9;
+    if (o) {
+      const p = posSol(o.lat, SOL_HORA[this.solCfg.hora], SOL_DECL[this.solCfg.epoca]);
+      alt = Math.max(p.alt, 3 * RAD);
+      const bx = this.bx * RAD;
+      dx = Math.cos(alt) * Math.cos(p.az - bx); dz = Math.cos(alt) * Math.sin(p.az - bx); dy = Math.sin(alt);
+      const k = 45; dx *= k; dy *= k; dz *= k;
+    }
+    sol.position.set(c[0] + dx, dy, c[2] + dz); sol.target.position.set(c[0], 0, c[2]);
+    sol.target.updateMatrixWorld();
+    // con el sol bajo las sombras son largas: el cuadro de sombras crece
+    const ext = Math.max(geo.loteFondo, geo.loteAncho) * 0.85 + 6 + Math.min(22, 4.5 / Math.tan(alt));
+    Object.assign(sol.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 140 });
+    sol.shadow.camera.updateProjectionMatrix();
+    // luz más cálida y tenue con el sol bajo
+    const s = Math.sin(alt);
+    sol.intensity = 0.75 + 0.75 * Math.min(1, s / 0.6);
+    sol.color.set(s < 0.35 ? '#FFE2BC' : '#FFF4E0');
+  }
+  // Flecha del norte sobre el pasto del frente (no se espeja: es el norte real)
+  norte(geo) {
+    const T = this.T, gr = this.gNorte;
+    this.limpiar(gr);
+    if (!geo.orient) return;
+    const bx = this.bx * RAD;
+    const nx = Math.cos(bx), nz = -Math.sin(bx);
+    const forma = new T.Shape();
+    forma.moveTo(0, 0.95); forma.lineTo(0.42, -0.55); forma.lineTo(0, -0.28); forma.lineTo(-0.42, -0.55); forma.closePath();
+    const flecha = new T.Mesh(new T.ShapeGeometry(forma), new T.MeshBasicMaterial({ color: '#C2410C' }));
+    flecha.userData.propio = true;
+    // la forma apunta a +y; acostada en el piso apunta a -z; la giro para que apunte a (nx, nz)
+    flecha.rotation.x = -Math.PI / 2;
+    const giro = new T.Group(); giro.add(flecha); giro.rotation.y = Math.atan2(-nx, -nz);
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+    const cx = cv.getContext('2d'); cx.fillStyle = '#C2410C'; cx.font = '800 52px Inter, Arial, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText('N', 32, 34);
+    const tx = new T.CanvasTexture(cv); tx.encoding = T.sRGBEncoding;
+    const letra = new T.Sprite(new T.SpriteMaterial({ map: tx, depthTest: true }));
+    letra.userData.propio = true; letra.scale.set(0.9, 0.9, 1); letra.position.set(nx * 1.55, 0.5, nz * 1.55);
+    const base = new T.Group(); base.add(giro); base.add(letra);
+    const RET = geo.ret, LA = geo.loteAncho;
+    base.position.set(-RET * 0.45, 0.06, this.sz * Math.max(1.6, LA - 1.6));
+    gr.add(base);
   }
   vistaInicial(animar) {
     const geo = this.geo;
     const us = geo.rooms.map(r => r.u0).concat(geo.rooms.map(r => r.u1)), vs = geo.rooms.map(r => r.v1);
     const span = Math.max(Math.max(...us) - Math.min(...us), Math.max(...vs) * 1.6);
-    const dir = [-0.82, 0.3, 0.6], n = Math.hypot(...dir);
+    const dir = [-0.82, 0.3, 0.6 * (this.sz || 1)], n = Math.hypot(...dir);
     const fin = { theta: Math.atan2(dir[0], dir[2]), phi: Math.acos(dir[1] / n) + (this.conTecho ? 0 : -0.45), r: span * 1.15 + 6 };
     this.animarA(fin, animar);
   }
@@ -567,15 +737,18 @@ class Visor {
         const x = (r.u0 - bu0) * px, y = (r.v0 - bv0) * px, w = (r.u1 - r.u0) * px, hh = (r.v1 - r.v0) * px;
         cx.fillStyle = r.semi ? '#E9DCC6' : (r.banio || r.cocina) ? '#DDE8F2' : '#F3ECE0'; cx.fillRect(x, y, w, hh);
         if (r.n && !r.noLabel) {
+          // (02/12) si la casa está espejada por la orientación, las letras se dan vuelta para que se lean
+          cx.save(); cx.translate(x + w / 2, y + hh / 2); cx.scale(this.inv ? -1 : 1, this.sz < 0 ? -1 : 1);
           cx.fillStyle = '#1F2937'; cx.font = `700 ${Math.max(14, Math.min(26, w / 7))}px Inter, Arial, sans-serif`; cx.textAlign = 'center';
-          cx.fillText(r.n, x + w / 2, y + hh / 2); cx.font = `400 ${Math.max(12, Math.min(20, w / 9))}px Inter, Arial, sans-serif`; cx.fillStyle = '#4B5563';
-          cx.fillText(`${((r.u1 - r.u0) * (r.v1 - r.v0)).toFixed(1).replace('.', ',')} m²`, x + w / 2, y + hh / 2 + 24);
+          cx.fillText(r.n, 0, 0); cx.font = `400 ${Math.max(12, Math.min(20, w / 9))}px Inter, Arial, sans-serif`; cx.fillStyle = '#4B5563';
+          cx.fillText(`${((r.u1 - r.u0) * (r.v1 - r.v0)).toFixed(1).replace('.', ',')} m²`, 0, 24);
+          cx.restore();
         }
       });
       tex.needsUpdate = true; this.pedir();
     };
     simple();
-    if (!this.opts.planta) return;
+    if (!this.opts.planta || this.inv || this.sz < 0) return; // la planta amueblada no se puede espejar (tiene textos)
     // Viviendas tipo: la planta amueblada. El SVG trae su origen (data-u0, data-v0) y escala (data-esc, px por metro).
     fetch(this.opts.planta).then(r => r.ok ? r.text() : Promise.reject()).then(txt => {
       const m = (k) => Number((txt.match(new RegExp(`data-${k}="([-\\d.]+)"`)) || [])[1]);
@@ -592,4 +765,4 @@ class Visor {
   }
 }
 // (para pruebas locales)
-export { celdasUnion, bordesUnion, funcionTecho, muros };
+export { celdasUnion, bordesUnion, funcionTecho, muros, lineasTecho };

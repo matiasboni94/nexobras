@@ -704,6 +704,10 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  } catch (e) { /* sin la 052 */ }
  }
  const avatarDe = (uid) => Perfil.avatarHtml({ ...(avatares[uid] || {}), public_nickname: displayNames[uid] || 'U' }, 22, 'review-avatar');
+ // (02/12) insignia "Verificado" pública (migración 060; sin ella, no se muestra)
+ const verificados = await idsVerificados('verificados_publicos', userIds);
+ const miId = ST.authState.user?.id;
+ const puedeDenunciarFoto = (uid) => miId && uid !== miId && avatares[uid]?.avatar_tipo === 'foto';
 
  const reviewsHtml = (reviews || []).length === 0
  ? '<p style="font-size:.8125rem; color:var(--text-muted); margin-top:10px;">Todavía nadie dejó una reseña. ¡Sé el primero!</p>'
@@ -711,7 +715,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <div class="review-row">
  <div class="review-row-header">
  <span class="star-rating-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
- <span class="review-autor" style="font-size:.75rem; color:var(--text-subtle);">${avatarDe(r.user_id)}${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
+ <span class="review-autor" style="font-size:.75rem; color:var(--text-subtle);">${avatarDe(r.user_id)}${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'}${verificados.has(r.user_id) ? INSIGNIA_VERIFICADO : ''} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
  </div>
  ${r.comment ? `<p class="review-row-comment">${ST.escapeHtml(r.comment)}</p>` : ''}
  ${r.reply ? `
@@ -720,7 +724,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <p style="font-size:.8125rem; margin-top:2px;">${ST.escapeHtml(r.reply)}</p>
  </div>
  ` : ''}
- ${ST.authState.user ? `<button class="review-report-link" onclick="window.nexoBraApp.reportReview(${ST.escAttr(r.id)})">Reportar</button>` : ''}
+ ${ST.authState.user ? `<div class="review-acciones"><button class="review-report-link" onclick="window.nexoBraApp.reportReview(${ST.escAttr(r.id)})">Reportar</button>${puedeDenunciarFoto(r.user_id) ? `<button class="review-report-link" onclick="window.nexoBraApp.denunciarFoto(${ST.escAttr(r.user_id)})">Denunciar foto</button>` : ''}</div>` : ''}
  </div>
  `).join('');
 
@@ -776,6 +780,30 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  }
  ST.showToast('¡Gracias por tu reseña!');
  loadBranchReviews(branchId, providerId, containerId, prefix);
+ }
+
+ /** (02/12) Insignia pública. El texto es corto para que entre en una línea de reseña o tarjeta. */
+ const INSIGNIA_VERIFICADO = ' <span class="ver-insignia" title="Perfil verificado por NEXOBRA"><svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Verificado</span>';
+
+ /** Ids verificados (usuarios o comercios) según la RPC pública de la 060. Sin la migración, conjunto vacío. */
+ async function idsVerificados(rpc, ids) {
+ const out = new Set();
+ if (!ids || !ids.length || !ST.supabaseClient) return out;
+ try {
+ const { data, error } = await ST.supabaseClient.rpc(rpc, { p_ids: ids });
+ if (!error) (data || []).forEach(r => out.add(r.id));
+ } catch (e) { /* sin la 060 */ }
+ return out;
+ }
+
+ /** (02/12) Denunciar la foto de perfil de quien escribió una reseña (queda en Pendientes del admin). */
+ export async function denunciarFoto(userId) {
+ if (!ST.authState.user) { ST.showToast('Iniciá sesión para denunciar una foto.'); return; }
+ const motivo = prompt('¿Qué tiene de malo esta foto? (opcional)\nEj.: no es de la persona, usa un logo ajeno, es ofensiva, muestra a un menor.');
+ if (motivo === null) return;
+ const { data, error } = await ST.supabaseClient.rpc('denunciar_avatar', { p_user: userId, p_motivo: motivo || null });
+ if (error) { ST.showToast(ST.friendlyError(error, 'enviar la denuncia')); return; }
+ ST.showToast(data === 'sin_foto' ? 'Esa persona ya no tiene foto.' : 'Gracias, un administrador la va a revisar.');
  }
 
  export async function reportReview(reviewId) {
@@ -1591,6 +1619,10 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  p.slug = slugByBranch.get(p.branch_id) || null;
  });
 
+ // (02/12) insignia "Verificado": comercio con dueño propio y ficha aprobada (migración 060)
+ const provVerif = await idsVerificados('proveedores_verificados', providerIds);
+ data.forEach(p => { p.verificado = provVerif.has(p.provider_id); });
+
  directoryDataCache = data;
  renderDirectoryList();
 
@@ -1642,7 +1674,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <div class="provider-directory-card-header">
  ${p.logo_url ? `<img src="${ST.escapeHtml(p.logo_url)}" alt="">` : ''}
  <div>
- <h4 style="margin-bottom:2px;">${ST.escapeHtml(p.business_name)}</h4>
+ <h4 style="margin-bottom:2px;">${ST.escapeHtml(p.business_name)}${p.verificado ? INSIGNIA_VERIFICADO : ''}</h4>
  <span style="font-size:0.75rem; color:var(--text-subtle);">${ST.escapeHtml(p.locality || '')} · ${p.distance_km.toFixed(1)} km</span>
  </div>
  </div>
@@ -1814,6 +1846,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
 
  providerPublicState = { slug, branch, provider, offers: offers || [] };
  const sinDueno = !provider.owner_id;
+ const provVerificado = !sinDueno && (await idsVerificados('proveedores_verificados', [branch.provider_id])).has(branch.provider_id);
  const contactPhone = branch.whatsapp_phone || provider.contact_phone;
  const digits = contactPhone ? contactPhone.replace(/\D/g, '') : '';
  const ultimaActualizacion = (offers || []).reduce((max, o) => (o.reported_at && (!max || o.reported_at > max)) ? o.reported_at : max, null);
@@ -1864,6 +1897,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ${offersCount ? `<span class="pp-badge">${offersCount} precio${offersCount === 1 ? '' : 's'} cargado${offersCount === 1 ? '' : 's'}</span>` : ''}
  ${ultimaActualizacion ? `<span class="pp-badge">${ST.escapeHtml(ST.formatOfferAge(ultimaActualizacion).text)}</span>` : ''}
  ${sinDueno ? '<span class="pp-badge pp-badge-muted">Ficha armada por NEXOBRA</span>' : ''}
+ ${provVerificado ? '<span class="pp-badge pp-badge-ver" title="El comercio confirmó sus datos con NEXOBRA">✓ Comercio verificado</span>' : ''}
  </div>
  </div>
  </div>

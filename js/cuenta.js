@@ -156,6 +156,53 @@ function render() {
  const form = document.getElementById('cuenta-form');
  if (form) form.addEventListener('submit', (e) => { e.preventDefault(); guardar(); });
  if (!S.pendiente) { Ver.pintarEnPerfil(); import('./aportes.js').then(m => m.pintarEnPerfil()).catch(() => {}); } // (01/12) verificación, plan y aportes
+ pintarListaK();
+}
+
+// (02/12) Varios Factor K guardados (perfiles_k, 059): lista con "usar como predeterminado" y borrar,
+// y "guardar estos coeficientes como…". Los 4 campos de arriba son siempre los del predeterminado.
+const pc = (v) => ST.formatPct(v, Number(v) % 1 ? 2 : 0);
+async function pintarListaK() {
+ const box = document.getElementById('cta-k-lista');
+ if (!box) return;
+ const lista = await Perfil.listarK(true);
+ if (!Perfil.hayVariosK()) { box.innerHTML = ''; return; }
+ box.innerHTML = `
+ <h4>Mis Factor K guardados</h4>
+ ${lista.length ? `<ul class="cta-k-items">${lista.map(r => {
+ const kf = Perfil.calcularK(Perfil.kDeFila(r));
+ return `<li><span><b>${esc(r.nombre)}</b>${r.predeterminado ? ' <em class="cta-k-pred">predeterminado</em>' : ''}<small>K ${ST.formatPct(kf, 3)} · GG ${pc(r.k_gastos_generales)} % · Benef. ${pc(r.k_beneficio)} % · IIBB ${pc(r.k_iibb)} % · IVA ${pc(r.k_iva)} %</small></span>
+ <span class="cta-k-acc">${r.predeterminado ? '' : `<button type="button" class="casa-link" data-cta="k-usar:${esc(r.id)}">Usar como predeterminado</button>`}<button type="button" class="casa-link" data-cta="k-borrar:${esc(r.id)}" aria-label="Borrar ${esc(r.nombre)}">Borrar</button></span></li>`;
+ }).join('')}</ul>` : '<p class="trb-chico trb-muted">Todavía no guardaste ninguno con nombre.</p>'}
+ <div class="cta-k-nuevo">
+ <label class="trb-campo" for="cta-k-nombre"><span>Guardar los coeficientes de arriba como…</span><input id="cta-k-nombre" maxlength="40" placeholder="Ej.: Vivienda, Comercial, Obra pública"></label>
+ <button type="button" class="btn-action-drawer" data-cta="k-guardar">Guardar con este nombre</button>
+ </div>
+ <p class="trb-chico trb-muted">Hasta 10. En la Calculadora elegís cuál usar en cada presupuesto; el predeterminado se usa solo en cada presupuesto nuevo.</p>`;
+}
+async function accionK(accion, id) {
+ try {
+ if (accion === 'k-usar') { await Perfil.marcarKPredeterminado(id); ST.showToast('Listo: es tu Factor K predeterminado.'); keepAndRenderK(); }
+ if (accion === 'k-borrar') { if (!confirm('¿Borrar este Factor K?')) return; await Perfil.borrarK(id); ST.showToast('Borrado.'); keepAndRenderK(); }
+ if (accion === 'k-guardar') {
+ const k = leerK();
+ if (!k || typeof k !== 'object') { ST.showToast('Completá los 4 coeficientes de arriba primero.'); return; }
+ await Perfil.guardarKConNombre(val('cta-k-nombre'), k);
+ ST.showToast('Guardado.'); pintarListaK();
+ }
+ } catch (err) { ST.showToast(err.message); }
+}
+// Después de cambiar el predeterminado, los 4 campos muestran sus valores (el resto del formulario se conserva)
+function keepAndRenderK() {
+ const p = ST.authState.profile || {};
+ const guard = {};
+ ['k_gastos_generales', 'k_beneficio', 'k_iibb', 'k_iva'].forEach(k => { guard[k] = p[k]; });
+ keepAndRender();
+ Object.assign(p, guard);
+ const ids = { k_gastos_generales: 'cta-k-gg', k_beneficio: 'cta-k-ben', k_iibb: 'cta-k-iibb', k_iva: 'cta-k-iva' };
+ Object.entries(ids).forEach(([k, id]) => { const el = document.getElementById(id); if (el) el.value = guard[k] ?? ''; });
+ const out = document.getElementById('cta-k-valor'); const kf = Perfil.calcularK({ gastosGenerales: guard.k_gastos_generales, beneficio: guard.k_beneficio, iibb: guard.k_iibb, iva: guard.k_iva });
+ if (out) out.textContent = kf != null ? ST.formatPct(kf, 3) : '— (completá los 4)';
 }
 
 /** (01/12) Foto o avatar: subir una foto (se recorta y achica en el navegador) o elegir un ícono / las iniciales. */
@@ -181,6 +228,7 @@ function renderAvatar(p, mail) {
  </div>
  </details>
  <p class="trb-chico trb-muted">La foto o el avatar se ven en tus reseñas, junto a tu apodo. Podés quitarla cuando quieras.</p>
+ <p class="trb-chico trb-muted">Subí una foto tuya o de tu negocio. No se permiten logos o marcas de terceros, fotos de otras personas (en especial de menores) ni contenido ofensivo: NEXOBRA puede quitarla. <a class="casa-link" href="/terminos#foto-perfil" target="_blank" rel="noopener">Ver términos</a></p>
  </div>
  </section>`;
 }
@@ -201,6 +249,7 @@ function renderK(p) {
  </div>
  <p class="cta-k-resultado">Factor K: <strong id="cta-k-valor">${k != null ? ST.formatPct(k, 3) : '— (completá los 4)'}</strong></p>
  <p class="trb-chico trb-muted">Se calcula igual que en la Calculadora: (1 + GG) × (1 + Beneficio) × (1 + IVA) + IIBB. Dejá los 4 vacíos para trabajar a costo directo.</p>
+ <div id="cta-k-lista" class="cta-k-lista" aria-live="polite"></div>
  </section>`;
 }
 
@@ -290,6 +339,12 @@ async function guardar() {
  ({ error: e1 } = await ST.supabaseClient.from('profiles').update(viejo).eq('id', ST.authState.user.id));
  }
  if (e1) throw e1;
+ if (kNuevo && typeof kNuevo === 'object' && 'k_gastos_generales' in datos) {
+ try {
+ const lista = await Perfil.listarK(true);
+ if (Perfil.hayVariosK()) { const pred = lista.find(r => r.predeterminado); await Perfil.guardarKConNombre(pred ? pred.nombre : 'Mi Factor K', kNuevo, { predeterminado: true }); }
+ } catch (err) { console.warn('[NEXOBRA] Factor K con nombre:', err); }
+ }
  const { error: e2 } = await ST.supabaseClient.from('avisos_prefs').upsert({ user_id: ST.authState.user.id, ...prefs }, { onConflict: 'user_id' });
  if (e2) throw e2;
  } catch (err) {
@@ -325,6 +380,8 @@ function onClick(e) {
  if (b.dataset.cta === 'acceso') pedirAcceso();
  if (b.dataset.cta === 'login') { Auth.showAuthTab('login'); Auth.openAuthModal(); }
  if (b.dataset.cta === 'quitar-foto') cambiarAvatar('iniciales', null);
+ const [acc, id] = b.dataset.cta.split(':');
+ if (['k-usar', 'k-borrar', 'k-guardar'].includes(acc)) accionK(acc, id);
 }
 /** (01/12) Elegir ícono o iniciales, o quitar la foto. */
 async function cambiarAvatar(tipo, valor) {

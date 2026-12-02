@@ -16,6 +16,8 @@
 // diente (ver calcHerramientasManuales más abajo).
 
 import * as Auth from './auth.js';
+import * as Plan from './plan.js';
+import * as Ayudas from './ayudas.js';
 import * as Main from './main.js';
 import * as Pricing from './pricing.js';
 import * as ST from './state.js';
@@ -305,6 +307,7 @@ export function resetComponentRendimiento(item, componentLocalId) {
  if (!comp) return;
  comp.rendimiento = comp.rendimiento_referencia;
  comp.is_rendimiento_modificado = false;
+ comp.motivo_rend = null;
 }
 
 /**
@@ -1449,6 +1452,7 @@ export function updateApuBudgetNameUI() {
 /** Igual que Apu.startNewBudget() pero además sincroniza los inputs de la vista y vuelve a pintar todo -- lo que llaman los botones "+ Nuevo presupuesto". */
 export function newApuBudget() {
  startNewBudget();
+ planCfg = Plan.planVacio(); Plan.guardarPlanLocal(planCfg); planUi = {};
  aplicarMiKPorDefecto({ nuevo: true }); // (01/12) arranca con el Factor K propio
  if (ST.apuBudgetName) ST.apuBudgetName.value = ST.apuBudgetMeta.name;
  if (ST.apuObraNombre) ST.apuObraNombre.value = '';
@@ -1732,6 +1736,8 @@ function updateApuGatingUI() {
  if (btnShareLink) btnShareLink.style.display = loggedIn ? '' : 'none';
  const btnExportFull = document.getElementById('btn-export-apu-full');
  if (btnExportFull) btnExportFull.style.display = loggedIn ? '' : 'none';
+ const btnPdf = document.getElementById('btn-pdf-comitente');
+ if (btnPdf) btnPdf.style.display = loggedIn ? '' : 'none';
 }
 
 /** Abre el modal de registro desde el aviso de la Calculadora de Obra sin cuenta. */
@@ -1750,6 +1756,9 @@ export function updateApuBudgetUI() {
  const breakdown = calcBudgetBreakdown(ST.state.apuBudgetItems, { kFactor: ST.apuBudgetMeta.kFactor });
  renderBudgetItems(breakdown);
  renderApuSummaryTable(breakdown);
+ ultimoBreakdown = breakdown;
+ renderPlan();
+ renderAyudas();
  renderConsolidated(breakdown);
  renderApuPhasesPanel();
  renderApuMaterialesPorFase(breakdown);
@@ -1785,7 +1794,7 @@ export function updateApuBudgetUI() {
 // (18/11, maqueta aprobada) La Calculadora en 3 pasos:
 // Agregar → Mi presupuesto → Pedir y compartir.
 // =========================================================
-const APU_STEPS = ['agregar', 'presupuesto', 'pedir'];
+const APU_STEPS = ['agregar', 'presupuesto', 'pedir', 'plan']; // (02/12) paso 4: Plan de obra
 let apuStep = 'agregar';
 let requestedApuStep = null;
 
@@ -1817,6 +1826,7 @@ export function showApuStep(step, { scroll = true, focusTab = false } = {}) {
  if (step !== 'agregar') hideApuAddedConfirm();
  // Sin cuenta, "Tu resultado" ya muestra qué comprar: la lista completa queda plegada.
  if (step === 'pedir' && ST.apuConsolidatedSection) ST.apuConsolidatedSection.open = !!ST.authState.user;
+ if (step === 'plan') renderPlan();
  updateApuStepChrome();
  if (scroll) {
  const nav = document.querySelector('.apu-steps');
@@ -1851,7 +1861,8 @@ function updateApuStepChrome(total = null) {
  const cfg = {
  agregar: ['presupuesto', `Ver mi presupuesto (${n})`],
  presupuesto: ['pedir', 'Pedir y compartir'],
- pedir: ['presupuesto', 'Volver a mi presupuesto'],
+ pedir: ['plan', 'Plan de obra'],
+ plan: ['presupuesto', 'Volver a mi presupuesto'],
  }[apuStep];
  next.dataset.apuGoto = cfg[0];
  next.textContent = cfg[1];
@@ -1894,6 +1905,7 @@ export function toggleApuSettings(force = null) {
  if (open) {
  const det = document.getElementById('apu-obra-data');
  if (det) det.open = true;
+ pintarKGuardados();
  }
 }
 
@@ -1957,7 +1969,7 @@ function renderComponentRow(item, l) {
  ${calcCompleta() ? `<input class="apu-rendimiento-input" type="number" step="0.0001" value="${l.rendimiento}"
  onchange="window.nexoBraApp.updateApuComponentRendimiento('${item.localId}', '${l.localId}', parseFloat(this.value) || 0)">
  ${l.is_rendimiento_modificado
- ? `<span class="apu-badge-modificado" title="Referencia NEXOBRA: ${l.rendimiento_referencia}">modificado</span><button class="apu-badge-reset" title="Volver al rendimiento de referencia" onclick="window.nexoBraApp.resetApuComponentRendimiento('${item.localId}', '${l.localId}')">↺</button>`
+ ? `<span class="apu-badge-modificado" title="Referencia NEXOBRA: ${l.rendimiento_referencia}">modificado</span><button class="apu-badge-reset" title="Volver al rendimiento de referencia" onclick="window.nexoBraApp.resetApuComponentRendimiento('${item.localId}', '${l.localId}')">↺</button>${l.apu_task_component_id ? `<select class="apu-motivo-rend" aria-label="¿Por qué lo cambiaste? (opcional)" title="Opcional. Se usa solo para estadística anónima." onchange="window.nexoBraApp.setApuComponentMotivo('${item.localId}', '${l.localId}', this.value)"><option value="">¿Por qué? (opcional)</option>${Object.entries(MOTIVOS_REND).map(([k, t]) => `<option value="${k}"${l.motivo_rend === k ? ' selected' : ''}>${t}</option>`).join('')}</select>` : ''}`
  : ''}${renderMercadoRend(l)}` : `<span class="apu-rend-fijo">${ST.formatQty(l.rendimiento)}</span>`}
  </td>
  <td>${ST.formatQty(l.cantidadNecesaria)} ${ST.escapeHtml(l.unidad_snapshot)}</td>
@@ -2475,6 +2487,15 @@ export function updateApuComponentRendimiento(itemLocalId, componentLocalId, val
  updateApuBudgetUI();
 }
 
+/** (02/12) Motivo opcional de un rendimiento cambiado (lista cerrada). */
+export function setApuComponentMotivo(itemLocalId, componentLocalId, motivo) {
+ const item = ST.state.apuBudgetItems.find(i => i.localId === itemLocalId);
+ const comp = item?.components.find(c => c.localId === componentLocalId);
+ if (!comp) return;
+ comp.motivo_rend = MOTIVOS_REND[motivo] ? motivo : null;
+ saveApuCart();
+}
+
 export function resetApuComponentRendimiento(itemLocalId, componentLocalId) {
  const item = ST.state.apuBudgetItems.find(i => i.localId === itemLocalId);
  if (!item) return;
@@ -2552,6 +2573,48 @@ export function aplicarMiK() {
  ST.apuBudgetMeta.kFactor = computeKFactor(k);
  renderApuKCoefficientsUI();
  return true;
+}
+
+// (02/12) Varios Factor K guardados (perfiles_k, 059): elegir cuál usar en este presupuesto y "Guardar como…"
+function aplicarK(k) {
+ Object.assign(ST.apuBudgetMeta, { kGastosGenerales: k.gastosGenerales, kBeneficio: k.beneficio, kIibb: k.iibb, kIva: k.iva, kFactor: computeKFactor(k) });
+ renderApuKCoefficientsUI();
+}
+export async function pintarKGuardados() {
+ const sel = document.getElementById('apu-k-guardados');
+ if (!sel || !ST.authState.user) return;
+ const lista = await Perfil.listarK();
+ const opts = Perfil.hayVariosK() && lista.length
+ ? lista.map(r => `<option value="${ST.escapeHtml(r.id)}">${ST.escapeHtml(r.nombre)} · K ${ST.formatPct(Perfil.calcularK(Perfil.kDeFila(r)), 3)}${r.predeterminado ? ' (predeterminado)' : ''}</option>`).join('')
+ : (Perfil.miK() ? `<option value="perfil">Mi Factor K · ${ST.formatPct(Perfil.calcularK(Perfil.miK()), 3)}</option>` : '');
+ sel.innerHTML = `<option value="">${opts ? 'Elegí uno…' : 'Todavía no guardaste ninguno'}</option>${opts}`;
+ sel.disabled = !opts;
+}
+export async function usarKGuardado(id) {
+ if (!id) return;
+ if (id === 'perfil') { usarMiK(); }
+ else {
+ const r = (await Perfil.listarK()).find(x => x.id === id);
+ if (!r) return;
+ aplicarK(Perfil.kDeFila(r));
+ updateApuBudgetUI();
+ ST.showToast(`Usás "${r.nombre}" en este presupuesto.`);
+ }
+ const sel = document.getElementById('apu-k-guardados'); if (sel) sel.value = '';
+}
+export async function guardarKComo() {
+ const m = ST.apuBudgetMeta;
+ const k = { gastosGenerales: m.kGastosGenerales, beneficio: m.kBeneficio, iibb: m.kIibb, iva: m.kIva };
+ if (Object.values(k).some(v => v === null || v === undefined || v === '')) { ST.showToast('Completá los 4 coeficientes primero.'); return; }
+ await Perfil.listarK();
+ if (!Perfil.hayVariosK()) { guardarComoMiK(); return; }
+ const nombre = prompt('Nombre para este Factor K (por ejemplo: Vivienda, Comercial, Obra pública). Si ya hay uno con ese nombre, se reemplaza.');
+ if (!nombre || !nombre.trim()) return;
+ try {
+ await Perfil.guardarKConNombre(nombre, k);
+ ST.showToast(`Guardado como "${nombre.trim()}". Lo elegís en cualquier presupuesto.`);
+ pintarKGuardados();
+ } catch (err) { ST.showToast(err.message); }
 }
 
 /** Un presupuesto nuevo (sin guardar y sin K cargado) arranca con el Factor K propio, si hay uno y se usa la versión completa. */
@@ -2690,6 +2753,10 @@ export function removeApuItemComponent(itemLocalId, componentLocalId) {
 // =========================================================
 
 /** Arma la fila a insertar para un componente, congelando su precio unitario VIGENTE (igual que cartItemToRow en computo.js) -- salvo que ya venga con un precio de proveedor fijo, que se respeta tal cual. */
+// (02/12) Si la 057 no está corrida, la columna motivo_rend no existe: se guarda sin ella.
+let motivoRendEnBase = true;
+const esFaltaMotivo = (err) => !!err && /motivo_rend/.test(String(err.message || '') + String(err.details || '') + String(err.hint || ''));
+export const MOTIVOS_REND = { cuadrilla_propia: 'Cuadrilla propia', terreno_acceso: 'Terreno o acceso difícil', experiencia: 'Experiencia previa', otro: 'Otro' };
 function buildComponentSaveRow(comp, sortOrder, budgetItemId) {
  const resolved = resolveComponentUnitPrice(comp, null);
  return {
@@ -2701,6 +2768,8 @@ function buildComponentSaveRow(comp, sortOrder, budgetItemId) {
  rendimiento_referencia: comp.rendimiento_referencia,
  rendimiento: comp.rendimiento,
  is_rendimiento_modificado: comp.is_rendimiento_modificado,
+ // (02/12) motivo opcional del cambio de rendimiento (migración 057; registro anónimo para estadística)
+ ...(motivoRendEnBase ? { motivo_rend: comp.is_rendimiento_modificado ? (comp.motivo_rend || null) : null } : {}),
  material_id: comp.material_id,
  labor_rate_id: comp.labor_rate_id,
  equipment_rate_id: comp.equipment_rate_id,
@@ -2745,7 +2814,8 @@ export async function saveApuBudget() {
  k_gastos_generales: ST.apuBudgetMeta.kGastosGenerales,
  k_beneficio: ST.apuBudgetMeta.kBeneficio,
  k_iibb: ST.apuBudgetMeta.kIibb,
- k_iva: ST.apuBudgetMeta.kIva
+ k_iva: ST.apuBudgetMeta.kIva,
+ ...(planEnBase ? { plan: planCfg } : {}) // (02/12) plan de obra (migración 058)
  };
  ST.btnSaveApuBudget.disabled = true;
 
@@ -2753,7 +2823,8 @@ export async function saveApuBudget() {
  let budgetId = ST.apuBudgetMeta.currentId;
 
  if (budgetId) {
- const { error } = await ST.supabaseClient.from('apu_user_budgets').update(budgetFields).eq('id', budgetId);
+ let { error } = await ST.supabaseClient.from('apu_user_budgets').update(budgetFields).eq('id', budgetId);
+ if (error && /\bplan\b/.test(String(error.message || '') + String(error.details || ''))) { planEnBase = false; delete budgetFields.plan; ({ error } = await ST.supabaseClient.from('apu_user_budgets').update(budgetFields).eq('id', budgetId)); }
  if (error) throw error;
  // Igual que saveComputation: se borran los items viejos y se vuelven a
  // insertar todos de cero -- más simple que diffear, y acá el volumen
@@ -2761,11 +2832,15 @@ export async function saveApuBudget() {
  const { error: deleteError } = await ST.supabaseClient.from('apu_user_budget_items').delete().eq('budget_id', budgetId);
  if (deleteError) throw deleteError;
  } else {
- const { data, error } = await ST.supabaseClient
+ let { data, error } = await ST.supabaseClient
  .from('apu_user_budgets')
  .insert({ ...budgetFields, user_id: ST.authState.user.id })
  .select('id')
  .single();
+ if (error && /\bplan\b/.test(String(error.message || '') + String(error.details || ''))) {
+ planEnBase = false; delete budgetFields.plan;
+ ({ data, error } = await ST.supabaseClient.from('apu_user_budgets').insert({ ...budgetFields, user_id: ST.authState.user.id }).select('id').single());
+ }
  if (error) throw error;
  budgetId = data.id;
  ST.apuBudgetMeta.currentId = budgetId;
@@ -2817,9 +2892,14 @@ export async function saveApuBudget() {
  .single();
  if (itemError) throw itemError;
 
- const componentRows = item.components.map((c, j) => buildComponentSaveRow(c, j, itemRow.id));
+ let componentRows = item.components.map((c, j) => buildComponentSaveRow(c, j, itemRow.id));
  if (componentRows.length > 0) {
- const { error: compError } = await ST.supabaseClient.from('apu_user_budget_item_components').insert(componentRows);
+ let { error: compError } = await ST.supabaseClient.from('apu_user_budget_item_components').insert(componentRows);
+ if (esFaltaMotivo(compError)) {
+ motivoRendEnBase = false;
+ componentRows = item.components.map((c, j) => buildComponentSaveRow(c, j, itemRow.id));
+ ({ error: compError } = await ST.supabaseClient.from('apu_user_budget_item_components').insert(componentRows));
+ }
  if (compError) throw compError;
  }
  }
@@ -2896,6 +2976,7 @@ function rowToBudgetItem(row) {
  rendimiento_referencia: Number(c.rendimiento_referencia),
  rendimiento: Number(c.rendimiento),
  is_rendimiento_modificado: Boolean(c.is_rendimiento_modificado),
+ motivo_rend: c.motivo_rend || null,
  material_id: c.material_id,
  labor_rate_id: c.labor_rate_id,
  equipment_rate_id: c.equipment_rate_id,
@@ -2955,6 +3036,9 @@ export async function openApuBudget(id) {
  ST.apuBudgetMeta.kBeneficio = budget.k_beneficio ?? null;
  ST.apuBudgetMeta.kIibb = budget.k_iibb ?? null;
  ST.apuBudgetMeta.kIva = budget.k_iva ?? null;
+ // (02/12) plan de obra guardado (058); si no tiene, arranca de la plantilla
+ planCfg = budget.plan && budget.plan.v === 1 ? { ...Plan.planVacio(), ...budget.plan } : Plan.planVacio();
+ Plan.guardarPlanLocal(planCfg); planUi = {};
 
  // Fases de obra (migración 029) -- se arman ANTES que los items porque
  // rowToBudgetItem deja item.phase_id con el uuid real que vino de la
@@ -4036,4 +4120,102 @@ export function setupApuListeners() {
  const apuMaterialOfferCloseBtn = document.getElementById('apu-material-offer-close-btn');
  if (apuMaterialOfferCloseBtn) apuMaterialOfferCloseBtn.addEventListener('click', closeApuMaterialProviderPicker);
  if (ST.apuMaterialOfferBackdrop) ST.apuMaterialOfferBackdrop.addEventListener('click', closeApuMaterialProviderPicker);
+}
+
+
+// =========================================================
+// (02/12) Plan de obra (js/plan.js): resumen por etapas en "Mi presupuesto"
+// y el paso 4 completo (Gantt con camino crítico, restricciones y compras).
+// La configuración se guarda con el presupuesto (apu_user_budgets.plan, 058)
+// y, mientras tanto, en el navegador.
+// =========================================================
+let planCfg = Plan.leerPlanLocal();
+let planUi = {};
+let planEnBase = true;
+let ultimoBreakdown = null;
+let planListo = false;
+
+function planActual() {
+ if (!ultimoBreakdown) ultimoBreakdown = calcBudgetBreakdown(ST.state.apuBudgetItems, { kFactor: ST.apuBudgetMeta.kFactor });
+ const entries = ultimoBreakdown.perItem.filter(e => !isLooseItem(e.item));
+ return Plan.calcularPlan(entries, planCfg, consolidateMaterialLineas);
+}
+/** Resumen por etapas para el PDF y otros usos (mismos datos que el paso 4). */
+export function planDeObra() { return planActual(); }
+
+function renderPlan() {
+ const resumen = document.getElementById('apu-plan-resumen');
+ const sec = document.getElementById('apu-plan-resumen-section');
+ const root = document.getElementById('apu-plan-root');
+ if (!resumen && !root) return;
+ const logged = !!ST.authState.user;
+ const P = planActual();
+ // Resumen: con cuenta y con al menos dos etapas (con una sola tarea no hay plan)
+ if (sec) sec.hidden = !(logged && P.acts.length >= 2);
+ if (resumen && logged) resumen.innerHTML = Plan.resumenHtml(P);
+ if (!root) return;
+ if (!logged) {
+ root.innerHTML = `<div class="computo-empty-state"><p><b>El plan de obra es para cuentas registradas.</b> Con una cuenta (gratis) armás el presupuesto completo y NEXOBRA te propone el plan: plazo, camino crítico, restricciones y qué pedir cada semana.</p><button type="button" class="btn-computo" onclick="window.nexoBraApp.openApuRegisterPrompt()">Registrarme gratis</button></div>`;
+ return;
+ }
+ if (apuStep !== 'plan' && root.dataset.pintado) return; // se pinta al entrar al paso
+ root.dataset.pintado = '1';
+ root.innerHTML = Plan.completoHtml(P, planCfg, planUi);
+ if (!planListo) {
+ planListo = true;
+ root.addEventListener('click', (e) => {
+ const b = e.target.closest('[data-plan]'); if (!b) return;
+ const [accion, valor, extra] = b.dataset.plan.split(':');
+ const cambio = Plan.aplicar(planCfg, planUi, null, accion, valor, extra);
+ if (cambio) guardarPlan();
+ root.dataset.pintado = ''; renderPlan();
+ });
+ root.addEventListener('change', (e) => {
+ if (Plan.aplicarInput(planCfg, planActual(), e.target)) { guardarPlan(); root.dataset.pintado = ''; renderPlan(); }
+ });
+ }
+}
+function guardarPlan() {
+ Plan.guardarPlanLocal(planCfg);
+ if (ST.apuBudgetMeta.currentId) avisarPlanSinGuardar();
+}
+let avisoPlan = 0;
+function avisarPlanSinGuardar() {
+ if (Date.now() - avisoPlan < 60000) return;
+ avisoPlan = Date.now();
+ ST.showToast('Cambiaste el plan: tocá Guardar en "Mi presupuesto" para guardarlo con el presupuesto.');
+}
+
+/** (02/12) El presupuesto viene de Armá tu casa: se guarda su configuración con el plan (para los dibujos del PDF). */
+export function setCasaOrigen(conf) { planCfg.casa = conf || null; Plan.guardarPlanLocal(planCfg); }
+/** (02/12) Datos para el PDF del presupuesto (js/pdf-presupuesto.js). */
+export function datosParaPdf() {
+ const breakdown = calcBudgetBreakdown(ST.state.apuBudgetItems, { kFactor: ST.apuBudgetMeta.kFactor });
+ ultimoBreakdown = breakdown;
+ return { breakdown, plan: planActual(), casa: planCfg.casa || null, meta: { ...ST.apuBudgetMeta }, getTask };
+}
+
+// =========================================================
+// (02/12) Ayudas de gremio sugeridas (js/ayudas.js): a partir de bocas, artefactos,
+// tableros y aberturas del presupuesto, sin porcentaje global.
+// =========================================================
+function renderAyudas() {
+ const sec = document.getElementById('apu-ayudas-section');
+ const box = document.getElementById('apu-ayudas');
+ if (!sec || !box) return;
+ const sug = ST.authState.user ? Ayudas.sugerir(ST.state.apuBudgetItems, getTask, ST.apuCatalogState.tasks || []) : [];
+ sec.hidden = !sug.length;
+ box.innerHTML = Ayudas.html(sug);
+}
+export function agregarAyudasGremio() {
+ const sug = Ayudas.sugerir(ST.state.apuBudgetItems, getTask, ST.apuCatalogState.tasks || []);
+ let n = 0;
+ sug.forEach(s => {
+ const ya = ST.state.apuBudgetItems.find(it => it.apu_task_id === s.tarea.id);
+ if (ya) { if (Math.abs(Number(ya.quantity) - s.cantidad) > 1e-6) { ya.quantity = s.cantidad; n++; } }
+ else { ST.state.apuBudgetItems.push(buildBudgetItem(s.tarea.id, s.cantidad)); n++; }
+ });
+ saveApuCart();
+ updateApuBudgetUI();
+ ST.showToast(n ? `Listo: ${n} ayuda${n === 1 ? '' : 's'} de gremio en el presupuesto. Revisá las cantidades.` : 'Ya estaban todas.');
 }
