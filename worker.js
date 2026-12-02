@@ -72,11 +72,11 @@ const ROUTES = {
     description: 'Escribinos: consultas, sugerencias o sumá tu negocio como proveedor en NEXOBRA.',
     index: true, priority: '0.4'
   },
-  // (17/11) En el menú pero todavía "próximamente": no se indexa hasta que
-  // tenga el cálculo real (pasar a index: true y sumarle priority entonces).
+  // (02/12) Abierto con precios estimativos, en prueba: todavía no se indexa
+  // (pasar a index: true y sumarle priority cuando Matías valide los números).
   '/costo-m2': {
-    title: 'Costo por m² de construcción (próximamente) | NEXOBRA',
-    description: 'Cuánto cuesta construir una vivienda tipo en Misiones, actualizado todos los meses con precios de referencia NEXOBRA y mano de obra UOCRA. Próximamente.',
+    title: 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA',
+    description: 'Cuánto cuesta construir una vivienda en Misiones este mes: viviendas tipo de 2 y 3 dormitorios con su precio por m² estimado, y un configurador para armar la tuya.',
     index: false, soon: true
   },
   // (24/11) Prueba cerrada: no se indexa.
@@ -155,6 +155,26 @@ async function serveQr(request, env, codigo) {
   const out = new Response(page.body, page);
   out.headers.set('Cache-Control', 'no-store');
   return out;
+}
+
+// (02/12) Páginas de las viviendas tipo de Costo por m² (js/casa.js, TIPOS). En prueba: noindex.
+const VIVIENDAS_TIPO = {
+  'compacta-2-dormitorios': { id: 'compacta2', nombre: 'Vivienda compacta de 2 dormitorios', desc: 'Casi cuadrada, un baño y sin galería' },
+  '2-dormitorios-con-galeria': { id: 'lineal2', nombre: 'Vivienda de 2 dormitorios con galería', desc: 'Sobre la medianera, como el Prototipo A de IPRODHA' },
+  '3-dormitorios': { id: 'lineal3', nombre: 'Vivienda de 3 dormitorios', desc: 'Lineal, con galería y segundo baño' },
+  '3-dormitorios-en-l-con-suite': { id: 'L3', nombre: 'Vivienda de 3 dormitorios en L con suite', desc: 'Con cochera, porcelanato, cocina con alacena y placards' }
+};
+function serveViviendaTipo(request, env, slug) {
+  const v = VIVIENDAS_TIPO[slug];
+  if (!v) return servePage(request, env, NOT_FOUND_META, 404);
+  const origin = new URL(request.url).origin;
+  return servePage(request, env, {
+    title: `${v.nombre}: cuánto cuesta construirla | NEXOBRA`,
+    description: `${v.desc}. Planta, fachadas y precio por m² estimado con los precios del mes en Oberá, Misiones.`,
+    image: `${origin}/assets/casas/${v.id}-3d.webp`,
+    index: false,
+    canonical: `/costo-m2/${slug}`
+  });
 }
 
 /** La app (index.html) con los meta tags de esta página. status 404 para las que no existen. */
@@ -471,6 +491,9 @@ async function handleRequest(request, env) {
     // (01/12) QR dinámicos de los carteles: /q/<código> (migración 051)
     const qr = path.match(/^\/q\/([A-Za-z0-9]{5})$/);
     if (qr) return serveQr(request, env, qr[1].toUpperCase());
+
+    const viv = path.match(/^\/costo-m2\/([a-z0-9-]+)$/);
+    if (viv) return serveViviendaTipo(request, env, viv[1]);
 
     const prov = path.match(/^\/proveedor\/([^/]+)$/);
     if (prov) return serveProvider(request, env, decodeURIComponent(prov[1]));
