@@ -1266,10 +1266,10 @@ const normUnidad = (u) => String(u).toLowerCase().replace('²', '2').replace('³
 // el $/m² y el total, calculadas con el mismo motor y las APU del mes.
 // ---------------------------------------------------------------------------
 const TIPOS = [
- { id: 'compacta2', nombre: 'Compacta de 2 dormitorios', desc: 'Casi cuadrada: es la que menos pared exterior tiene por m². Un baño y sin galería.', S: { tipo: 'compacta', dorm: 2, galeria: false, cochera: false, bano2: 'no' } },
- { id: 'lineal2', nombre: '2 dormitorios con galería', desc: 'Como el Prototipo A de IPRODHA: sobre la medianera, techo de chapa a un agua.', S: { tipo: 'lineal', dorm: 2, galeria: true, cochera: false, bano2: 'no' } },
- { id: 'lineal3', nombre: '3 dormitorios', desc: 'Lineal, con galería y segundo baño al pasillo.', S: { tipo: 'lineal', dorm: 3, galeria: true, cochera: false, bano2: 'pasillo', loteFondo: 30 } },
- { id: 'L3', nombre: '3 dormitorios en L con suite', desc: 'Con cochera, porcelanato, cocina con alacena y placards.', S: { tipo: 'L', dorm: 3, galeria: true, cochera: true, bano2: 'suite', piso: 'porcelanato', revMat: 'porcelanato', revBano: 'h210', mueblesCocina: 'completo', placard: 'frente', loteAncho: 15, loteFondo: 30 } }
+ { id: 'compacta2', slug: 'compacta-2-dormitorios', nombre: 'Compacta de 2 dormitorios', desc: 'Casi cuadrada: es la que menos pared exterior tiene por m². Un baño y sin galería.', S: { tipo: 'compacta', dorm: 2, galeria: false, cochera: false, bano2: 'no' } },
+ { id: 'lineal2', slug: '2-dormitorios-con-galeria', nombre: '2 dormitorios con galería', desc: 'Como el Prototipo A de IPRODHA: sobre la medianera, techo de chapa a un agua.', S: { tipo: 'lineal', dorm: 2, galeria: true, cochera: false, bano2: 'no' } },
+ { id: 'lineal3', slug: '3-dormitorios', nombre: '3 dormitorios', desc: 'Lineal, con galería y segundo baño al pasillo.', S: { tipo: 'lineal', dorm: 3, galeria: true, cochera: false, bano2: 'pasillo', loteFondo: 30 } },
+ { id: 'L3', slug: '3-dormitorios-en-l-con-suite', nombre: '3 dormitorios en L con suite', desc: 'Con cochera, porcelanato, cocina con alacena y placards.', S: { tipo: 'L', dorm: 3, galeria: true, cochera: true, bano2: 'suite', piso: 'porcelanato', revMat: 'porcelanato', revBano: 'h210', mueblesCocina: 'completo', placard: 'frente', loteAncho: 15, loteFondo: 30 } }
 ];
 let tiposCache = null;
 function estadoTipo(t) { return { ...DEFAULTS, dims: {}, vent: {}, artef: {}, aa: {}, k: { ...DEFAULTS.k }, ...t.S }; }
@@ -1326,30 +1326,165 @@ function tiposHtml() {
  <div class="casa-tipos-head">
  <div>
  <h3 id="casa-tipos-tit">Viviendas tipo</h3>
- <p class="casa-muted">Casas ya armadas, con lo que sale construirlas este mes en Oberá. Tocá una para ver el detalle o cambiarle cosas.</p>
+ <p class="casa-muted">Casas ya armadas, con lo que sale construirlas este mes en Oberá. Tocá una para ver sus planos, qué tiene y cuánto cuesta.</p>
  </div>
  </div>
  <div class="casa-tipos-grid">
  ${lista.map(r => `
- <article class="casa-tipo">
- <button type="button" class="casa-tipo-foto" data-casa="laminas:${r.t.id}|3d" aria-label="Ver las imágenes de ${esc(r.t.nombre)}"><img src="/assets/casas/${r.t.id}-3d-chico.webp" alt="Vista en perspectiva: ${esc(r.t.nombre)}" width="640" height="400" loading="lazy"><span class="casa-tipo-planta-alt" hidden>${miniPlanta(r.T)}</span></button>
- <h4>${esc(r.t.nombre)}</h4>
- <p class="casa-muted">${esc(r.t.desc)}</p>
- <p class="casa-tipo-sup">${f(r.m2Cub)} m² cubiertos${r.semi ? ` + ${f(r.semi)} m² de galería${r.t.S.cochera ? ' y cochera' : ''}` : ''}</p>
- <div class="casa-tipo-precio"><span>Por m²</span><strong>${money(r.porM2)}</strong></div>
- <div class="casa-tipo-total"><span>Total</span><strong>${money(r.total)}</strong></div>
- ${r.sinPrecio ? `<p class="casa-tipo-nota">${r.sinPrecio} ítem${r.sinPrecio === 1 ? '' : 's'} todavía sin precio: no ${r.sinPrecio === 1 ? 'suma' : 'suman'} al total.</p>` : ''}
- <div class="casa-tipo-acciones">
- <button type="button" class="btn-action-drawer btn-copy" data-casa="laminas:${r.t.id}|planta">Planos y fachadas</button>
- <button type="button" class="btn-action-drawer btn-copy" data-casa="verTipo:${r.t.id}">Ver detalle y cambiarla</button>
- </div>
- </article>`).join('')}
+ <a class="casa-tipo" href="/costo-m2/${r.t.slug}" data-tipo-link="${r.t.id}">
+ <span class="casa-tipo-foto"><img src="/assets/casas/${r.t.id}-3d-chico.webp" alt="" width="640" height="400" loading="lazy"><span class="casa-tipo-planta-alt" hidden>${miniPlanta(r.T)}</span></span>
+ <span class="casa-tipo-nom">${esc(r.t.nombre)}</span>
+ <span class="casa-muted casa-tipo-desc">${esc(r.t.desc)}</span>
+ <span class="casa-tipo-sup">${f(r.m2Cub)} m² cubiertos${r.semi ? ` + ${f(r.semi)} m² de galería${r.t.S.cochera ? ' y cochera' : ''}` : ''}</span>
+ <span class="casa-tipo-precio"><span>Por m²</span><strong>${money(r.porM2)}</strong></span>
+ <span class="casa-tipo-total"><span>Total</span><strong>${money(r.total)}</strong></span>
+ ${r.sinPrecio ? `<span class="casa-tipo-nota">${r.sinPrecio} ítem${r.sinPrecio === 1 ? '' : 's'} todavía sin precio: no ${r.sinPrecio === 1 ? 'suma' : 'suman'} al total.</span>` : ''}
+ <span class="casa-tipo-ir">Ver la vivienda <span aria-hidden="true">→</span></span>
+ </a>`).join('')}
  </div>
  <div class="casa-aviso-estimativo" role="note">
  <strong>Precios estimativos, en prueba.</strong> Incluyen materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (Factor K ${f(lista[0].K, 3)}).
  No incluyen terreno, proyecto, dirección de obra, permisos ni conexiones de servicios. Sirven para tener una idea: no reemplazan el presupuesto de un profesional.
  </div>
  </section>`;
+}
+
+// ---------------------------------------------------------------------------
+// (02/12) Página de cada vivienda tipo: /costo-m2/<slug> (no es una ventana flotante).
+// Foto, precio, ficha técnica, ambientes, planta, fachadas, costo por rubro y las otras.
+// Las imágenes son fijas (assets/casas, generadas con scripts/laminas-casas).
+// ---------------------------------------------------------------------------
+const RUTA_TIPO = /^\/costo-m2\/([a-z0-9-]+)\/?$/;
+function tipoDeRuta() {
+ const m = window.location.pathname.match(RUTA_TIPO);
+ return m ? TIPOS.find(t => t.slug === m[1]) || null : null;
+}
+function pintar() {
+ const view = document.getElementById('costo-m2-view');
+ const t = tipoDeRuta();
+ if (!t && RUTA_TIPO.test(window.location.pathname)) { history.replaceState({ view: 'costo-m2' }, '', '/costo-m2'); document.title = 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA'; } // vivienda que no existe
+ view?.classList.toggle('en-vivienda', !!t);
+ if (t) renderPaginaTipo(t); else render();
+}
+function abrirPaginaTipo(id) {
+ const t = TIPOS.find(x => x.id === id);
+ if (!t) return;
+ const path = `/costo-m2/${t.slug}`;
+ if (window.location.pathname !== path) history.pushState({ view: 'costo-m2', vivienda: t.id }, '', path);
+ pintar();
+ window.scrollTo({ top: 0 });
+ ST.logEvent?.('vivienda_tipo', t.id);
+}
+function volverACostoM2(scrollTipos = true) {
+ if (window.location.pathname !== '/costo-m2') history.pushState({ view: 'costo-m2' }, '', '/costo-m2');
+ document.title = 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA';
+ pintar();
+ if (scrollTipos) document.querySelector('#casa-root .casa-tipos')?.scrollIntoView({ block: 'start' });
+}
+// Ficha técnica: lo que tiene la casa (de la configuración de la vivienda tipo)
+function fichaTecnica(t, r) {
+ const st = estadoTipo(t);
+ const forma = { lineal: 'Lineal, sobre una medianera', compacta: 'Compacta, casi cuadrada', L: 'En L, con patio' }[st.tipo];
+ const banos = st.bano2 === 'no' ? '1 baño' : st.bano2 === 'suite' ? '2 baños (uno en suite)' : '2 baños';
+ const techo = `Chapa a ${st.techo === '1' ? 'un agua' : st.techo === '2' ? 'dos aguas' : st.techo === '4' ? 'cuatro aguas' : 'losa'} sobre ${st.estructTecho === 'madera' ? 'tirantes de madera' : 'correas metálicas'}`;
+ const filas = [
+ ['Forma', forma],
+ ['Ambientes', `${st.dorm} dormitorios, estar-comedor, cocina, ${banos}`],
+ ['Superficie', `${f(r.m2Cub)} m² cubiertos${r.semi ? ` + ${f(r.semi)} m² semicubiertos` : ''}`],
+ ['Exteriores', [st.galeria ? 'Galería' : '', st.cochera ? 'cochera semicubierta' : ''].filter(Boolean).join(' y ') || 'Sin galería'],
+ ['Lote de referencia', `${f(st.loteAncho, 0)} × ${f(st.loteFondo, 0)} m`],
+ ['Fundación', { platea: 'Platea de hormigón armado', zapataH: 'Zapata corrida de hormigón', zapataL: 'Cimiento de ladrillo común' }[st.fundacion]],
+ ['Muros', `${(BASES_MURO[st.muroBase] || BASES_MURO.lch18).n}${st.muro !== 'base' ? ` con aislación interior (${AIS_MURO[st.muro].n})` : ''}, revocados`],
+ ['Techo', `${techo}, ${TECHOS_AIS[st.aisTecho].n.toLowerCase()}`],
+ ['Cielorraso', { machimbre: 'Machimbre', pvc: 'PVC', durlock: 'Placa de yeso' }[st.cieloMat] || 'Machimbre'],
+ ['Pisos', { ceramico: 'Cerámico', porcelanato: 'Porcelanato', flotante: 'Flotante', alisado: 'Cemento alisado' }[st.piso]],
+ ['Baños', `Revestidos ${st.revBano === 'techo' ? 'hasta el techo' : st.revBano === 'h210' ? 'hasta 2,10 m' : 'hasta 1,50 m'} en ${st.revMat === 'porcelanato' ? 'porcelanato' : 'cerámica'}`],
+ ['Aberturas', `${{ aluminio: 'Aluminio', pvc: 'PVC', madera: 'Madera' }[st.abert]}${st.dvh ? ' con doble vidriado' : ''}`],
+ ['Agua caliente', { 'termo-elec': 'Termotanque eléctrico', 'termo-gas': 'Termotanque a gas', calefon: 'Calefón', solar: 'Termotanque solar' }[st.agua]],
+ ['Cocina', `${st.coccion === 'gas' ? 'A gas' : 'Eléctrica'}; ${{ no: 'sin muebles', bajo: 'mesada con bajo mesada', completo: 'mesada, bajo mesada y alacena' }[st.mueblesCocina]}`],
+ ['Placards', st.placard === 'no' ? 'No incluye' : 'Frente e interior básico'],
+ ['Confort térmico', `Objetivo nivel ${st.nivel} de IRAM 11605 (a validar)`]
+ ];
+ return `<dl class="vt-ficha">${filas.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+}
+function renderPaginaTipo(t) {
+ const root = document.getElementById('casa-root');
+ if (!root) return;
+ const r = tiposCalculados().find(x => x.t.id === t.id);
+ document.title = `${t.nombre}: cuánto cuesta construirla | NEXOBRA`;
+ if (!r) { root.innerHTML = '<p class="casa-muted">No se pudo calcular esta vivienda. Probá recargar la página.</p>'; return; }
+ const mes = ST.state.priceMonth ? ST.monthLabel(ST.state.priceMonth) : 'este mes';
+ const totRub = r.rubros.reduce((a, [, v]) => a + v, 0) || 1, maxRub = Math.max(...r.rubros.map(([, v]) => v), 1);
+ const ambientes = r.T.rooms.filter(x => !x.noLabel).map(x => [x.n, (x.u1 - x.u0) * (x.v1 - x.v0), x.semi]);
+ if (t.S.cochera) ambientes.push(['Cochera', 14.5, true]);
+ const otras = tiposCalculados().filter(x => x.t.id !== t.id);
+ root.innerHTML = `
+ <article class="vt-pagina">
+ <nav class="vt-migas" aria-label="Estás en"><a href="/costo-m2" data-vt="volver">Costo por m²</a><span aria-hidden="true">›</span><span>Viviendas tipo</span><span aria-hidden="true">›</span><span aria-current="page">${esc(t.nombre)}</span></nav>
+ <header class="vt-head">
+ <span class="soon-badge">Precio estimativo · en prueba</span>
+ <h2>${esc(t.nombre)}</h2>
+ <p>${esc(t.desc)}</p>
+ </header>
+ <div class="vt-hero">
+ <figure class="vt-foto"><img src="/assets/casas/${t.id}-3d.webp" alt="Vista en perspectiva: ${esc(t.nombre)}" width="1200" height="750"></figure>
+ <aside class="vt-precio" aria-label="Precio estimado">
+ <span class="vt-precio-et">Precio por m² estimado</span>
+ <strong class="vt-precio-m2">${money(r.porM2)}</strong>
+ <div class="vt-precio-fila"><span>Total de la casa</span><b>${money(r.total)}</b></div>
+ <div class="vt-precio-fila"><span>Superficie</span><b>${f(r.m2Cub)} m²${r.semi ? ` + ${f(r.semi)} m² semicub.` : ''}</b></div>
+ <p class="casa-muted">Con los precios de ${esc(mes)} en Oberá. Semicubiertos al 50 %. Incluye materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (K ${f(r.K, 3)}).</p>
+ ${r.sinPrecio ? `<p class="casa-tipo-nota">${r.sinPrecio} ítem${r.sinPrecio === 1 ? '' : 's'} todavía sin precio: no ${r.sinPrecio === 1 ? 'suma' : 'suman'} al total.</p>` : ''}
+ <button type="button" class="btn-computo" data-casa="verTipo:${t.id}">Cambiarle cosas en Armá tu casa</button>
+ <a class="btn-action-drawer btn-copy vt-btn" href="/proveedores">Buscar quién la construya</a>
+ </aside>
+ </div>
+
+ <section class="vt-sec" aria-labelledby="vt-tit-ficha">
+ <h3 id="vt-tit-ficha">Qué tiene esta casa</h3>
+ <div class="vt-dos">
+ ${fichaTecnica(t, r)}
+ <div>
+ <h4>Ambientes</h4>
+ <table class="vt-amb"><tbody>${ambientes.map(([n, a, semi]) => `<tr><td>${esc(n)}${semi ? ' <small>(semicubierto)</small>' : ''}</td><td>${f(a)} m²</td></tr>`).join('')}</tbody></table>
+ </div>
+ </div>
+ </section>
+
+ <section class="vt-sec" aria-labelledby="vt-tit-planta">
+ <h3 id="vt-tit-planta">Planta</h3>
+ <p class="casa-muted">Con muebles orientativos y medidas en metros.</p>
+ <div class="vt-plano"><img src="/assets/casas/${t.id}-planta.svg" alt="Planta de ${esc(t.nombre)}" loading="lazy"></div>
+ </section>
+
+ <section class="vt-sec" aria-labelledby="vt-tit-fach">
+ <h3 id="vt-tit-fach">Fachadas</h3>
+ <p class="casa-muted">La principal, vista desde la calle, y la lateral del lado libre.</p>
+ <div class="vt-plano"><img src="/assets/casas/${t.id}-fachadas.svg" alt="Fachadas de ${esc(t.nombre)}" loading="lazy"></div>
+ </section>
+
+ <section class="vt-sec" aria-labelledby="vt-tit-rub">
+ <h3 id="vt-tit-rub">En qué se va la plata</h3>
+ <p class="casa-muted">Cuánto pesa cada etapa de la obra en el costo.</p>
+ <div class="vt-rubros">${r.rubros.map(([n, v]) => `<div class="vt-rubro"><span>${esc(n.charAt(0) + n.slice(1).toLowerCase())}</span><i><em style="width:${(v / maxRub * 100).toFixed(1)}%"></em></i><b>${f(v / totRub * 100, 1)} %</b></div>`).join('')}</div>
+ </section>
+
+ <section class="vt-sec vt-incluye" aria-labelledby="vt-tit-inc">
+ <h3 id="vt-tit-inc">Qué incluye el precio y qué no</h3>
+ <div class="vt-dos">
+ <div><h4>Incluye</h4><ul><li>Materiales de toda la casa, con los precios de referencia del mes.</li><li>Mano de obra con los valores UOCRA y los equipos.</li><li>Gastos generales, beneficio de quien construye e impuestos.</li></ul></div>
+ <div><h4>No incluye</h4><ul><li>El terreno.</li><li>El proyecto, los planos y la dirección de obra.</li><li>Permisos municipales y conexiones de agua, luz, gas y cloaca.</li><li>Muebles sueltos y electrodomésticos.</li></ul></div>
+ </div>
+ <p class="casa-aviso-estimativo"><strong>Es una estimación para darte una idea.</strong> Los planos y las imágenes son ilustrativos: no son planos de obra. Para construir, un profesional tiene que hacer el proyecto y el presupuesto de tu casa.</p>
+ </section>
+
+ <section class="vt-sec" aria-labelledby="vt-tit-otras">
+ <h3 id="vt-tit-otras">Otras viviendas tipo</h3>
+ <div class="vt-otras">${otras.map(o => `<a class="vt-otra" href="/costo-m2/${o.t.slug}" data-tipo-link="${o.t.id}"><img src="/assets/casas/${o.t.id}-3d-chico.webp" alt="" width="640" height="400" loading="lazy"><span><b>${esc(o.t.nombre)}</b><small>${money(o.porM2)} por m² · ${f(o.m2Cub)} m²</small></span></a>`).join('')}</div>
+ <p><a href="/costo-m2" data-vt="volver">← Volver a Costo por m²</a></p>
+ </section>
+ </article>`;
+ root.querySelectorAll('.vt-otra img, .vt-foto img').forEach(img => img.addEventListener('error', () => { img.hidden = true; }, { once: true }));
 }
 
 // ---------------------------------------------------------------------------
@@ -1372,9 +1507,9 @@ export async function loadCasaView() {
  root.addEventListener('change', onChange);
  root.addEventListener('pointerdown', tiradorDown);
  root.addEventListener('keydown', tiradorTecla);
- window.addEventListener('resize', () => { if (!root.hidden && ST.state.currentView === 'costo-m2') render(); });
+ window.addEventListener('resize', () => { if (!root.hidden && ST.state.currentView === 'costo-m2' && !tipoDeRuta()) render(); });
  }
- render();
+ pintar();
 }
 
 // ---------------------------------------------------------------------------
@@ -1457,6 +1592,13 @@ function tiradorTecla(e) {
 }
 
 function onClick(e) {
+ const link = e.target.closest('a[data-tipo-link], a[data-vt="volver"]');
+ if (link) {
+ if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; // otra pestaña, como cualquier link
+ e.preventDefault();
+ if (link.dataset.tipoLink) abrirPaginaTipo(link.dataset.tipoLink); else volverACostoM2();
+ return;
+ }
  const b = e.target.closest('[data-casa]');
  if (!b) return;
  if (Date.now() - finArrastre < 350) return; // el click que sigue a soltar un tirador
@@ -1465,7 +1607,6 @@ function onClick(e) {
  if (accion === 'apu') { if (esAdmin()) window.nexoBraApp?.editAdminApuTask?.(Number(valor)); return; }
  if (accion === 'recalcular') { recargarApus(); return; }
  if (accion === 'verTipo') { verTipo(valor); return; }
- if (accion === 'laminas') { const [id, vista] = valor.split('|'); abrirLaminas(id, vista); return; }
  if (accion === 'calculadora') { abrirEnCalculadora(); return; }
  // (22/11-b) Mis casas
  if (accion === 'modelos') { S.verModelos = !S.verModelos; guardarEstado(); if (S.verModelos && modelos === null) cargarModelos(); else render(); return; }
@@ -1543,57 +1684,14 @@ async function recargarApus() {
  ST.showToast('Recalculado con las APU actuales.');
 }
 
-// (02/12) Láminas de las viviendas tipo (perspectiva, planta amueblada y fachadas). Son imágenes fijas
-// generadas con la misma geometría (scripts/laminas-casas): ilustrativas, no son planos de obra.
-const LAMINAS = [['3d', 'Perspectiva', 'webp'], ['planta', 'Planta', 'svg'], ['fachadas', 'Fachadas', 'svg']];
-function abrirLaminas(id, vista = '3d') {
- const t = TIPOS.find(x => x.id === id);
- if (!t) return;
- let dlg = document.getElementById('casa-laminas');
- if (!dlg) {
- dlg = document.createElement('dialog');
- dlg.id = 'casa-laminas'; dlg.className = 'casa-laminas-dlg';
- dlg.setAttribute('aria-labelledby', 'casa-laminas-tit');
- document.body.appendChild(dlg);
- dlg.addEventListener('click', (e) => {
- if (e.target === dlg) { dlg.close(); return; }
- const b = e.target.closest('[data-lam]');
- if (!b) return;
- const [accion, valor] = b.dataset.lam.split(':');
- if (accion === 'cerrar') dlg.close();
- else if (accion === 'vista') pintarLamina(dlg, dlg.dataset.tipo, valor);
- else if (accion === 'abrir') { verTipo(dlg.dataset.tipo); dlg.close(); }
- });
- }
- dlg.dataset.tipo = id;
- pintarLamina(dlg, id, vista);
- if (!dlg.open) dlg.showModal();
-}
-function pintarLamina(dlg, id, vista) {
- const t = TIPOS.find(x => x.id === id);
- const L = LAMINAS.find(x => x[0] === vista) || LAMINAS[0];
- const src = `/assets/casas/${id}-${L[0]}.${L[2]}`;
- dlg.innerHTML = `
- <div class="casa-laminas-head">
- <h3 id="casa-laminas-tit">${esc(t.nombre)}</h3>
- <button type="button" class="modal-close-btn" data-lam="cerrar:1" aria-label="Cerrar">&times;</button>
- </div>
- <div class="casa-laminas-tabs" role="tablist">${LAMINAS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === L[0]}" class="${k === L[0] ? 'on' : ''}" data-lam="vista:${k}">${n}</button>`).join('')}</div>
- <div class="casa-laminas-img"><img src="${src}" alt="${esc(L[1])}: ${esc(t.nombre)}"></div>
- <div class="casa-laminas-pie">
- <span>Imágenes ilustrativas: no son planos de obra. Los muebles son orientativos.</span>
- <span class="casa-laminas-links"><a href="${src}" target="_blank" rel="noopener">Abrir en tamaño completo</a><button type="button" class="btn-computo" data-lam="abrir:1">Ver el presupuesto y cambiarla</button></span>
- </div>`;
- dlg.querySelector(`[data-lam="vista:${L[0]}"]`)?.focus();
-}
-
 // (02/12) Carga una vivienda tipo en el configurador (conserva el Factor K del usuario)
 function verTipo(id) {
  const t = TIPOS.find(x => x.id === id);
  if (!t) return;
  const k = S.k;
  S = { ...estadoTipo(t), k, paso: 5 };
- guardarEstado(); render();
+ guardarEstado();
+ if (tipoDeRuta()) volverACostoM2(false); else render();
  document.querySelector('#casa-root .casa-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
  ST.showToast(`Cargamos "${t.nombre}". Cambiá lo que quieras en los pasos.`);
 }

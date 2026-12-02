@@ -146,6 +146,8 @@ import * as ST from './state.js';
  const MATERIAL_PATH_RE = /^\/material\/([A-Za-z]+-\d+)(?:-[a-z0-9-]*)?\/?$/;
  const PROVIDER_PATH_RE = /^\/proveedor\/([a-z0-9-]+)\/?$/i;
  const QR_PATH_RE = /^\/q\/([A-Za-z0-9]{5})\/?$/; // (01/12) cartel con QR sin asignar (js/qr.js)
+const VIVIENDA_PATH_RE = /^\/costo-m2\/([a-z0-9-]+)\/?$/; // (02/12) página de una vivienda tipo (js/casa.js)
+let abriendoVivienda = false; // switchView('costo-m2') llamado para abrir /costo-m2/<vivienda>: no pisa la URL
  let openingMaterialPage = false; // true solo mientras openMaterialPage() llama a switchView()
 
  // (24/11, 25/11) La guía cambia según quién la lee: visitante (sin cuenta), usuario, técnico u oficio, o
@@ -234,7 +236,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  const targetPath = VIEW_ROUTES[viewName];
  // La ficha de un material (/material/...) es su propia vista (18/11) y
  // no cambia la URL: ya la puso openMaterialPage().
- const enFichaMaterial = viewName === 'material' && openingMaterialPage;
+ const enFichaMaterial = (viewName === 'material' && openingMaterialPage) || (viewName === 'costo-m2' && abriendoVivienda);
  ST.state.materialFocusId = null;
  if (targetPath && window.location.pathname !== targetPath && !enFichaMaterial) {
  history.pushState({ view: viewName }, '', targetPath);
@@ -977,6 +979,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  if (prov) { switchView('provider-public'); MapModule.loadProviderPublicPage(prov[1]); return; }
  const qrm = path.match(QR_PATH_RE);
  if (qrm) { abrirQr(qrm[1]); return; }
+ if (VIVIENDA_PATH_RE.test(path)) { if (ST.state.currentView === 'costo-m2') loadCasaView(); else { abriendoVivienda = true; try { switchView('costo-m2'); } finally { abriendoVivienda = false; } } return; }
  const view = PATH_TO_VIEW[path] || 'home';
  switchView(view);
  });
@@ -991,6 +994,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  && !materialMatch
  && !PROVIDER_PATH_RE.test(window.location.pathname)
  && !QR_PATH_RE.test(window.location.pathname)
+ && !VIVIENDA_PATH_RE.test(window.location.pathname)
  && !/\.[a-z0-9]{1,8}$/i.test(window.location.pathname);
  if (pathDesconocido && !deepLinkView) {
  history.replaceState({ view: 'home' }, '', '/' + window.location.search);
@@ -1006,6 +1010,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // esa ficha puntual.
  const qrMatch = window.location.pathname.match(QR_PATH_RE);
  if (qrMatch) abrirQr(qrMatch[1]);
+ if (VIVIENDA_PATH_RE.test(window.location.pathname)) { abriendoVivienda = true; try { switchView('costo-m2'); } finally { abriendoVivienda = false; } }
 
  const providerSlugMatch = window.location.pathname.match(PROVIDER_PATH_RE);
  if (providerSlugMatch) {
