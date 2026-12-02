@@ -54,25 +54,39 @@ async function svgQr(texto, px = 180) {
 // ---------------------------------------------------------
 // Cartel en PDF (jsPDF): A6 vertical, 105 × 148 mm
 // ---------------------------------------------------------
+// Logo de NEXOBRA: los dos chevrones cruzados del ícono del sitio (viewBox 459 × 416 de index.html).
+const LOGO_ACENTO = [[32, 6], [449, 208], [32, 409], [32, 342], [309, 208], [32, 74]];
+const LOGO_BASE = [[433, 7], [16, 208], [433, 409], [433, 342], [155, 208], [433, 74]];
+function poligono(doc, puntos, x, y, k, color) {
+  const p = puntos.map(([a, b]) => [x + a * k, y + b * k]);
+  const tramos = p.slice(1).map((q, i) => [q[0] - p[i][0], q[1] - p[i][1]]);
+  doc.setFillColor(...color);
+  doc.lines(tramos, p[0][0], p[0][1], [1, 1], 'F', true);
+}
+function dibujarLogo(doc, x, y, alto) {
+  const k = alto / 416;
+  poligono(doc, LOGO_ACENTO, x, y, k, [255, 208, 3]);
+  poligono(doc, LOGO_BASE, x, y, k, [47, 47, 47]);
+}
+
 async function dibujarCartel(doc, x0, y0, { codigo, comercio = '', destino = 'ficha' }) {
   const W = 105, H = 148;
-  const amarillo = [245, 176, 0], oscuro = [30, 34, 41];
+  const amarillo = [245, 176, 0], oscuro = [30, 34, 41], claro = [246, 245, 240], oroTexto = [224, 160, 0];
   // marco de corte
   doc.setDrawColor(200); doc.setLineWidth(0.2); doc.setLineDashPattern([1.5, 1.5], 0);
   doc.rect(x0, y0, W, H);
   doc.setLineDashPattern([], 0);
-  // franja superior con la marca
-  doc.setFillColor(...oscuro); doc.rect(x0, y0, W, 22, 'F');
+  // franja superior con la marca: el logo oficial (el mismo del encabezado y de og-nexobra.png),
+  // sobre fondo claro para que se vean los dos chevrones (el oscuro se pierde sobre fondo oscuro)
+  doc.setFillColor(...claro); doc.rect(x0, y0, W, 22, 'F');
   doc.setFillColor(...amarillo); doc.rect(x0, y0 + 22, W, 1.6, 'F');
-  // ícono: dos triángulos (la X de NEXOBRA)
-  doc.setFillColor(...amarillo); doc.triangle(x0 + 10, y0 + 6, x0 + 18, y0 + 11, x0 + 10, y0 + 16, 'F');
-  doc.setFillColor(255, 255, 255); doc.triangle(x0 + 22, y0 + 6, x0 + 14, y0 + 11, x0 + 22, y0 + 16, 'F');
+  dibujarLogo(doc, x0 + 8, y0 + 5, 12);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(19);
-  doc.setTextColor(255, 255, 255); doc.text('NEXO', x0 + 26, y0 + 14.2);
-  const wNexo = doc.getTextWidth('NEXO');
-  doc.setTextColor(...amarillo); doc.text('BRA', x0 + 26 + wNexo, y0 + 14.2);
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(200, 205, 212);
-  doc.text('Precios, cálculo y proveedores de tu zona', x0 + 26, y0 + 18.6);
+  doc.setTextColor(...oscuro); doc.text('NEX', x0 + 25.5, y0 + 13.6);
+  const wNex = doc.getTextWidth('NEX');
+  doc.setTextColor(...oroTexto); doc.text('OBRA', x0 + 25.5 + wNex, y0 + 13.6);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(95, 105, 119);
+  doc.text('Precios, cálculo y proveedores de tu zona', x0 + 25.5, y0 + 18.4);
 
   // nombre del comercio (o renglón en blanco)
   doc.setTextColor(...oscuro);

@@ -182,7 +182,7 @@ function confortHtml() {
  <label class="casa-label">¿A qué nivel querés llegar?</label>
  <div class="casa-grid3">${[['C', 'Mínimo'], ['B', 'Recomendado'], ['A', 'Óptimo']].map(([k, n]) => btn('nivel', k, S.nivel === k, `<b>${n}</b><small>Nivel ${k}</small>`)).join('')}</div>
  <p class="casa-muted">Elegir el nivel no cambia lo que definiste: te dice si cumple y qué cambiar.</p>
- ${props.length ? `<div class="casa-propuestas"><b>Para llegar al nivel ${S.nivel}</b><ul>${props.join('')}</ul>${(prop.muro || prop.aisTecho) && props.length > 1 ? `<button type="button" class="btn-computo casa-aplicar-todo" data-casa="aplicarNivel:${S.nivel}">Aplicar los cambios</button>` : ''}<p class="casa-muted">Las aislaciones todavía no tienen APU: no suman al costo (a cargar).</p></div>`
+ ${props.length ? `<div class="casa-propuestas"><b>Para llegar al nivel ${S.nivel}</b><ul>${props.join('')}</ul>${(prop.muro || prop.aisTecho) && props.length > 1 ? `<button type="button" class="btn-computo casa-aplicar-todo" data-casa="aplicarNivel:${S.nivel}">Aplicar los cambios</button>` : ''}</div>`
  : `<p class="casa-ok-nivel">✓ Tu envolvente cumple el nivel ${S.nivel} (IRAM 11605).</p>`}
  <label class="casa-label">Etiqueta de eficiencia estimada</label>
  <div class="casa-eti">
@@ -736,22 +736,23 @@ function plano(o, T, S_px, capa = '', E = null) {
  });
 
  const huecos = [], puertas = [];
- med.puertasExt = 0; med.puertasInt = 0;
+ med.puertasExt = 0; med.puertasInt = 0; med.puertasLista = [];
  doors.forEach(d => {
  const r = byId(d.r); if (!r) return;
  const g = edge(r, d.e);
  const exterior = !out(r, d.e, d.p + d.w / 2);
  if (exterior) med.puertasExt++; else med.puertasInt++;
+ med.puertasLista.push({ w: d.w, ext: exterior });
  const hu = g.su + g.du * d.p, hv = g.sv + g.dv * d.p;
  huecos.push(g.du === 0 ? rect(hu - 0.12, hu + 0.12, hv, hv + d.w) : rect(hu, hu + d.w, hv - 0.12, hv + 0.12));
  const qu = hu + g.iu * 0.1, qv = hv + g.iv * 0.1, dp = (d.w * SC).toFixed(1);
  puertas.push(`left:${X(qu).toFixed(1)}px;top:${Y(qv).toFixed(1)}px;width:${dp}px;height:${dp}px;transform:matrix(${g.du * su},${g.dv * sv},${g.iu * su},${g.iv * sv},0,0)`);
  });
- med.ventanasArea = 0; med.ventanas = 0;
+ med.ventanasArea = 0; med.ventanas = 0; med.ventanasLista = [];
  const ventanas = wins.map(w => {
  const r = byId(w.r); const g = edge(r, w.e);
  const cu = g.su + g.du * w.c, cv = g.sv + g.dv * w.c;
- med.ventanas++; med.ventanasArea += w.w * w.h;
+ med.ventanas++; med.ventanasArea += w.w * w.h; med.ventanasLista.push({ w: w.w, h: w.h || 1.1 });
  if (g.du === 0) return { st: rect(cu - 0.11, cu + 0.11, cv - w.w / 2, cv + w.w / 2), cls: 'casa-ven-v' };
  return { st: rect(cu - w.w / 2, cu + w.w / 2, cv - 0.11, cv + 0.11), cls: 'casa-ven-h' };
  });
@@ -962,7 +963,38 @@ function fachada(o, T, anchoDisp) {
 }
 
 // ---------------------------------------------------------------------------
-// Cómputo paramétrico → líneas con APU (los ids son los de apu_tasks)
+// (01/12) APU por CÓDIGO del Excel (apu_tasks.codigo), no por id: el id puede cambiar entre bases.
+// Las del Excel original (1…80) tienen código = número. Las nuevas: BR-, CP-, SF-, AG-, AB-.
+// ---------------------------------------------------------------------------
+function tareaPorCodigo(cod) {
+ if (cod == null || cod === '') return null;
+ const tasks = ST.apuCatalogState.tasks || [];
+ const c = String(cod);
+ return tasks.find(t => t.codigo === c) || tasks.find(t => String(t.id) === c && !t.codigo) || null;
+}
+// Aberturas AB-: "Provisión y colocación de <tipo> de <material>[ con vidrio DVH] de <ancho>m x <alto>m"
+let _aberturas = null, _aberturasN = -1;
+function aberturasCatalogo() {
+ const tasks = ST.apuCatalogState.tasks || [];
+ if (_aberturas && _aberturasN === tasks.length) return _aberturas;
+ const re = /de (puerta ventana|puerta|ventana) de (madera|chapa|aluminio|pvc)( con vidrio dvh)? de ([\d.,]+)\s*m\s*x\s*([\d.,]+)\s*m/i;
+ const num = (x) => Number(String(x).replace(',', '.'));
+ _aberturas = tasks.filter(t => t.habilitada !== false && t.codigo).map(t => {
+ const m = re.exec(t.nombre || '');
+ return m ? { codigo: t.codigo, tipo: m[1].toLowerCase(), mat: m[2].toLowerCase(), dvh: !!m[3], a: num(m[4]), b: num(m[5]) } : null;
+ }).filter(Boolean);
+ _aberturasN = tasks.length;
+ return _aberturas;
+}
+// La abertura comercial más parecida (por ancho y alto). Devuelve null si no hay ninguna de ese tipo y material.
+function aberturaMasCercana(tipo, mat, dvh, a, b) {
+ const c = aberturasCatalogo().filter(x => x.tipo === tipo && x.mat === mat && x.dvh === dvh);
+ if (!c.length) return null;
+ return c.slice().sort((x, y) => (Math.abs(x.a - a) + Math.abs(x.b - b)) - (Math.abs(y.a - a) + Math.abs(y.b - b)) || y.a - x.a)[0];
+}
+
+// ---------------------------------------------------------------------------
+// Cómputo paramétrico → líneas con APU (código del Excel: número o BR-, CP-, AB-…)
 // ---------------------------------------------------------------------------
 function computo(o, T, M, fach) {
  const HM = S.altura, W = T.Wf, L = M.L;
@@ -1006,9 +1038,9 @@ function computo(o, T, M, fach) {
  } else {
  add('Fundaciones', 2, 'Excavación de zanjas', mlFund * 0.40 * 0.60, 'm³', `${txtFund} × 0,40 × 0,60 m (a validar)`);
  if (S.fundacion === 'zapataH') add('Fundaciones', 78, 'Zapata corrida de hormigón', mlFund, 'ml', txtFund);
- else add('Fundaciones', null, 'Cimiento de ladrillo común (zapata corrida escalonada)', mlFund * 0.30 * 0.60, 'm³', `${txtFund} × 0,30 × 0,60 m promedio (a validar)`);
- add('Fundaciones', null, 'Capa aisladora horizontal (cajón hidrófugo)', mlFund, 'ml', 'Sobre el cimiento de todos los muros');
- add('Contrapisos', 28, 'Contrapiso interior sobre terreno', M.m2Cub, 'm²', 'Superficie cubierta', 'El APU es de 5 cm; sobre terreno se usan 10 a 12 cm (a validar).');
+ else add('Fundaciones', 'BR-43', 'Cimiento de ladrillo común (zapata corrida escalonada)', mlFund * 0.30 * 0.60, 'm³', `${txtFund} × 0,30 × 0,60 m promedio (a validar)`);
+ add('Fundaciones', 'BR-11', 'Capa aisladora horizontal (cajón hidrófugo)', mlFund, 'ml', 'Sobre el cimiento de todos los muros', 'El APU es para muro de 20 cm.');
+ add('Contrapisos', 'CP-03', 'Contrapiso interior de 10 cm sobre terreno', M.m2Cub, 'm²', 'Superficie cubierta');
  }
 
  // Muros
@@ -1017,37 +1049,37 @@ function computo(o, T, M, fach) {
  add('Mampostería', 19, 'Mampostería de ladrillo hueco 12 (medianera)', murMed, 'm²', `${f(M.medianera)} ml × ${f(HM, 2)} m${medExtra ? ' + subida del techo' : ''}`);
  if (S.tabique === 'ladrillo') add('Mampostería', 19, 'Tabiques de ladrillo hueco 12', murInt, 'm²', `${f(M.int)} ml × ${f(HM, 2)} m − ${pl(M.puertasInt, 'puerta')}`);
  else if (S.tabique === 'madera') add('Tabiques', 21, 'Tabiques de madera', murInt, 'm²', `${f(M.int)} ml × ${f(HM, 2)} m − ${pl(M.puertasInt, 'puerta')}`);
- else add('Tabiques', null, 'Tabiques de placa de yeso (perfiles y 2 placas, con masillado)', murInt, 'm²', `${f(M.int)} ml × ${f(HM, 2)} m − ${pl(M.puertasInt, 'puerta')}`, 'En baños y cocina, placa verde (resistente a la humedad).');
+ else add('Tabiques', 'BR-01', 'Tabiques de placa de yeso (perfiles y 2 placas, con masillado)', murInt, 'm²', `${f(M.int)} ml × ${f(HM, 2)} m − ${pl(M.puertasInt, 'puerta')}`, 'En baños y cocina, placa verde (resistente a la humedad).');
  add('Mampostería', 17, 'Refuerzos verticales', (M.tramosExt + 4) * (HM + 0.2), 'ml', `${M.tramosExt + 4} refuerzos × ${f(HM + 0.2, 2)} m (esquinas y encuentros, aprox.)`, B.esp !== 18 ? `El APU es de 18×18: para muro de ${B.esp}, confirmar.` : '');
  add('Mampostería', B.enc, `Encadenado en muros de ${B.esp}`, M.ext, 'ml', 'Muros exteriores', B.enc === 20 && B.esp !== 12 ? `Se usa el APU del encadenado de 12: para muro de ${B.esp}, confirmar.` : '');
  add('Mampostería', 20, 'Encadenado en muros de 12', M.medianera + (tabLadrillo ? M.int : 0), 'ml', tabLadrillo ? 'Medianera + tabiques' : 'Medianera');
 
  // Revoques y aislación de muros
  if (vistoMacizo) { /* el muro queda a la vista: sin revoque exterior */ }
- else if (S.fachada === 'ladrillo') add('Revoques', null, 'Revestimiento de ladrillo visto (reemplaza al revoque exterior)', murExt, 'm²', `Cara exterior de los muros de ${B.esp}`);
+ else if (S.fachada === 'ladrillo') add('Revoques', 'BR-41', 'Revestimiento de ladrillo visto (reemplaza al revoque exterior)', murExt, 'm²', `Cara exterior de los muros de ${B.esp}`);
  else add('Revoques', 31, 'Revoque completo exterior', murExt, 'm²', `Cara exterior de los muros de ${B.esp}`, 'Confirmar que incluye el azotado hidrófugo.');
  const revIntArea = Math.max(0, (tabLadrillo ? murInt * 2 : 0) + murMed + (aislaMuro ? 0 : murExt) - revest);
  add('Revoques', 32, 'Revoque completo interior', revIntArea, 'm²', `${tabLadrillo ? 'Tabiques (2 caras) + ' : ''}medianera${aislaMuro ? '' : ' + cara interior de muros exteriores'} − revestimientos`);
- if (aislaMuro) add('Aislaciones', null, `Aislación interior de muros: ${AIS_MURO[S.muro].n}`, murExt, 'm²', 'Cara interior de los muros exteriores');
+ if (aislaMuro) add('Aislaciones', { eps2: 'BR-08', eps5: 'BR-09', eps8: 'BR-10' }[S.muro] || null, `Aislación interior de muros: ${AIS_MURO[S.muro].n}`, murExt, 'm²', 'Cara interior de los muros exteriores');
  const txtRev = `${pl(M.banios, 'baño')} h ${f(hBano, 2)} m + cocina h ${f(hCocina, 2)} m`;
- if (S.revMat === 'porcelanato') add('Revestimientos', null, 'Revestimiento de porcelanato (baños y cocina)', revest, 'm²', txtRev);
+ if (S.revMat === 'porcelanato') add('Revestimientos', 'BR-44', 'Revestimiento de porcelanato (baños y cocina)', revest, 'm²', txtRev);
  else add('Revestimientos', 45, 'Revestimiento cerámico (baños y cocina)', revest, 'm²', txtRev);
 
  // Pisos
  // en baños y cocina, si el piso elegido no es apto para agua, va cerámico
  const humedos = T.rooms.filter(r => r.banio || r.cocina).reduce((t, r) => t + (r.u1 - r.u0) * (r.v1 - r.v0), 0) * 0.92;
  const secoArea = S.piso === 'flotante' ? Math.max(0, pisoNeto - humedos) : pisoNeto;
- if (S.piso === 'porcelanato') add('Pisos', null, 'Piso de porcelanato', pisoNeto, 'm²', 'Superficie interior');
- else if (S.piso === 'flotante') add('Pisos', null, 'Piso flotante sobre carpeta niveladora', secoArea, 'm²', 'Locales secos (baños y cocina en cerámico)');
- else if (S.piso === 'alisado') add('Pisos', null, 'Piso de cemento alisado (o microcemento)', pisoNeto, 'm²', 'Superficie interior');
+ if (S.piso === 'porcelanato') add('Pisos', 'BR-17', 'Piso de porcelanato 60 × 60', pisoNeto, 'm²', 'Superficie interior');
+ else if (S.piso === 'flotante') add('Pisos', 'BR-45', 'Piso flotante sobre espuma niveladora', secoArea, 'm²', 'Locales secos (baños y cocina en cerámico)');
+ else if (S.piso === 'alisado') add('Pisos', 'BR-47', 'Piso de cemento alisado', pisoNeto, 'm²', 'Superficie interior');
  else add('Pisos', 36, 'Piso cerámico', pisoNeto, 'm²', 'Superficie interior');
  if (S.piso === 'flotante') add('Pisos', 36, 'Piso cerámico en baños y cocina', humedos, 'm²', 'Locales húmedos');
- if (S.piso === 'flotante') add('Pisos', null, 'Zócalos de MDF o madera', M.secosPerim * 0.85, 'ml', 'Perímetro de los locales secos − puertas');
+ if (S.piso === 'flotante') add('Pisos', 'BR-46', 'Zócalos de MDF o madera', M.secosPerim * 0.85, 'ml', 'Perímetro de los locales secos − puertas');
  else add('Pisos', 77, 'Zócalos cerámicos', M.secosPerim * 0.85, 'ml', 'Perímetro de los locales secos − puertas');
  const vereda = 0.4 * M.ext;
  add('Pisos', 28, 'Contrapiso exterior: vereda perimetral, galería y cochera', vereda + M.galeria + M.cochera + 0.8 * 10, 'm²', 'Vereda 0,40 m + semicubiertos + vereda municipal 0,80 × 10 m');
- if (S.pisoExt === 'ceramico') add('Pisos', null, 'Piso cerámico exterior antideslizante (galería y cochera)', M.galeria + M.cochera, 'm²', 'Semicubiertos');
- else add('Pisos', null, 'Terminación de cemento alisado (vereda, galería y cochera)', vereda + M.galeria + M.cochera + 0.8 * 10, 'm²', 'Igual que el contrapiso exterior');
+ if (S.pisoExt === 'ceramico') add('Pisos', 36, 'Piso cerámico exterior antideslizante (galería y cochera)', M.galeria + M.cochera, 'm²', 'Semicubiertos', 'Se usa el APU de piso cerámico: confirmar el antideslizante.');
+ else add('Pisos', 'BR-47', 'Terminación de cemento alisado (vereda, galería y cochera)', vereda + M.galeria + M.cochera + 0.8 * 10, 'm²', 'Igual que el contrapiso exterior');
 
  // Techo
  const planta = M.m2Cub + M.galeria + M.cochera;
@@ -1056,17 +1088,17 @@ function computo(o, T, M, fach) {
  const medTecho = `Planta ${f(planta)} m² + aleros, × ${f(fPend, 3)} por pendiente`;
  if (plano) {
  add('Cubierta', 23, 'Losa de hormigón maciza 12 cm', planta, 'm²', 'Superficie cubierta + semicubiertos');
- add('Cubierta', null, 'Membrana y carpeta de techo plano', planta, 'm²', 'Igual que la losa');
- add('Cielorrasos', null, 'Cielorraso de yeso aplicado bajo losa', pisoNeto, 'm²', 'Superficie interior');
+ add('Cubierta', 'BR-39', 'Membrana y carpeta de techo plano', planta, 'm²', 'Igual que la losa');
+ add('Cielorrasos', 'BR-40', 'Cielorraso de yeso aplicado bajo losa', pisoNeto, 'm²', 'Superficie interior');
  } else {
  const cerchas = S.sistTecho === 'cerchas';
  const estr = S.estructTecho === 'madera' ? (cerchas ? 'cerchas de madera y clavaderas' : 'estructura de madera (tirantes y clavaderas)') : (cerchas ? 'cerchas metálicas y correas' : 'correas metálicas');
- if (S.techoMat === 'teja') add('Cubierta', null, `Cubierta de teja cerámica ${aguas} sobre ${estr}`, techoM2, 'm²', medTecho);
- else if (S.estructTecho === 'madera') add('Cubierta', null, `Cubierta de chapa ${aguas} sobre ${estr}`, techoM2, 'm²', medTecho);
+ if (S.techoMat === 'teja') add('Cubierta', 'BR-38', `Cubierta de teja cerámica ${aguas} sobre ${estr}`, techoM2, 'm²', medTecho);
+ else if (S.estructTecho === 'madera') add('Cubierta', 'BR-02', `Cubierta de chapa ${aguas} sobre ${estr}`, techoM2, 'm²', medTecho);
  else add('Cubierta', 24, `Cubierta de chapa ${aguas} sobre correas metálicas`, techoM2, 'm²', medTecho, [S.techo === '4' ? 'Faltan limatesas en el APU.' : '', S.aisTecho === 'ais10' ? 'Se asume que incluye el aislante con aluminio del prototipo.' : ''].filter(Boolean).join(' '));
  if (cerchas) {
  const sep = SEP_CERCHA(), nC = Math.ceil(L / sep) + 1;
- add('Cubierta', null, S.estructTecho === 'madera' ? 'Cerchas de madera (cabriadas)' : 'Cerchas metálicas reticuladas', nC, 'un', `${nC} cerchas c/ ${f(sep, 2)} m sobre ${f(L)} m de casa`, 'Cantidad y sección a validar con cálculo estructural.');
+ add('Cubierta', S.estructTecho === 'madera' ? 'BR-03' : 'BR-04', S.estructTecho === 'madera' ? 'Cerchas de madera (cabriadas)' : 'Cerchas metálicas reticuladas', nC, 'un', `${nC} cerchas c/ ${f(sep, 2)} m sobre ${f(L)} m de casa`, 'Cantidad y sección a validar con cálculo estructural.');
  }
  add('Cubierta', 37, 'Cenefas', 2 * (L + W) - (S.techo === '1' ? L : 0), 'ml', 'Bordes del techo');
  // Cielorraso: siguiendo la pendiente (bajo la estructura) o suspendido (horizontal)
@@ -1075,101 +1107,141 @@ function computo(o, T, M, fach) {
  const medCielo = susp ? 'Superficie interior (horizontal)' : `Superficie interior × ${f(fPend, 3)} por pendiente`;
  const como = susp ? 'suspendido' : 'siguiendo la pendiente';
  if (S.cieloMat === 'machimbre') add('Cielorrasos', 25, `Cielorraso de machimbre ${como}`, cieloM2, 'm²', medCielo, susp ? 'El APU es sobre correas: suspendido lleva estructura propia (a validar).' : '');
- else if (S.cieloMat === 'pvc') add('Cielorrasos', null, `Cielorraso de PVC ${como}`, cieloM2, 'm²', medCielo);
- else add('Cielorrasos', null, `Cielorraso de placa de yeso ${como}`, cieloM2, 'm²', medCielo);
- if (S.aisTecho !== 'sin' && S.aisTecho !== 'ais10') add('Aislaciones', null, `Aislación térmica de techo: ${TECHOS_AIS[S.aisTecho].n}`, pisoNeto, 'm²', susp ? 'Sobre el cielorraso suspendido' : 'Bajo la cubierta');
+ else if (S.cieloMat === 'pvc') add('Cielorrasos', 'BR-16', `Cielorraso de PVC ${como}`, cieloM2, 'm²', medCielo);
+ else add('Cielorrasos', 'BR-15', `Cielorraso de placa de yeso ${como}`, cieloM2, 'm²', medCielo, susp ? '' : 'El APU es suspendido: siguiendo la pendiente va atornillado a la estructura (a validar).');
+ if (S.aisTecho !== 'sin' && S.aisTecho !== 'ais10') add('Aislaciones', { lana5: 'BR-05', lana10: 'BR-06', lana20: 'BR-07' }[S.aisTecho] || null, `Aislación térmica de techo: ${TECHOS_AIS[S.aisTecho].n}`, pisoNeto, 'm²', susp ? 'Sobre el cielorraso suspendido' : 'Bajo la cubierta');
  }
 
- // Aberturas
+ // Aberturas: una línea por medida comercial (APU AB- del Excel, por unidad)
  const AB = { aluminio: 'aluminio', pvc: 'PVC', madera: 'madera' }[S.abert] || 'aluminio';
- add('Aberturas', S.abert === 'aluminio' ? 41 : null, `Ventanas de ${AB}${S.dvh ? ' con DVH' : ''} (${M.ventanas})`, 1, 'gl', `${pl(M.ventanas, 'ventana')}, ${f(M.ventanasArea)} m²`, S.abert === 'aluminio' ? 'APU en "gl": confirmar para qué vivienda.' : '');
- if (S.dvh && S.abert === 'aluminio') add('Aberturas', null, 'Doble vidriado hermético (adicional)', M.ventanasArea, 'm²', 'Superficie de ventanas');
- add('Aberturas', 42, `Puertas placa interiores (${M.puertasInt})`, 1, 'gl', pl(M.puertasInt, 'puerta'), 'APU en "gl": confirmar cuántas puertas incluye.');
- if (S.abert === 'aluminio') add('Aberturas', 43, `Puertas exteriores de chapa (${M.puertasExt})`, 1, 'gl', pl(M.puertasExt, 'puerta'), 'APU en "gl": confirmar cuántas puertas incluye.');
- else add('Aberturas', null, `Puertas exteriores de ${AB} (${M.puertasExt})`, M.puertasExt, 'un', pl(M.puertasExt, 'puerta'));
+ const matV = { aluminio: 'aluminio', pvc: 'pvc', madera: 'madera' }[S.abert] || 'aluminio';
+ const agrupar = (lista, tipo, mat, dvh, medida) => {
+ const g = new Map();
+ lista.forEach(x => {
+ const ab = aberturaMasCercana(tipo, mat, dvh, x.w, medida(x));
+ const k = ab ? ab.codigo : '—';
+ if (!g.has(k)) g.set(k, { ab, n: 0, medidas: [] });
+ const it = g.get(k); it.n++; it.medidas.push(`${f(x.w, 2)} × ${f(medida(x), 2)}`);
+ });
+ return [...g.values()];
+ };
+ const txtMedidas = (it) => `En el plano: ${[...new Set(it.medidas)].join(', ')} m`;
+ const cerca = (it) => it.ab && it.medidas.some(m => m !== `${f(it.ab.a, 2)} × ${f(it.ab.b, 2)}`) ? 'Se usa la medida comercial más cercana.' : '';
+ agrupar(M.ventanasLista || [], 'ventana', matV, !!S.dvh, x => x.h).forEach(it => {
+ if (it.ab) add('Aberturas', it.ab.codigo, `Ventana de ${AB}${S.dvh ? ' con DVH' : ''} de ${f(it.ab.a, 2)} × ${f(it.ab.b, 2)} m`, it.n, 'un', txtMedidas(it), cerca(it));
+ else add('Aberturas', null, `Ventanas de ${AB}${S.dvh ? ' con DVH' : ''}`, it.n, 'un', txtMedidas(it), `No hay APU de ventana de ${AB}${S.dvh ? ' con DVH' : ''} en el Excel.`);
+ });
+ agrupar((M.puertasLista || []).filter(x => !x.ext), 'puerta', 'madera', false, () => 2.05).forEach(it => {
+ if (it.ab) add('Aberturas', it.ab.codigo, `Puerta interior de madera de ${f(it.ab.a, 2)} × ${f(it.ab.b, 2)} m`, it.n, 'un', txtMedidas(it), cerca(it));
+ else add('Aberturas', null, 'Puertas interiores', it.n, 'un', txtMedidas(it));
+ });
+ const matP = S.abert === 'aluminio' ? 'chapa' : matV;
+ agrupar((M.puertasLista || []).filter(x => x.ext), 'puerta', matP, false, () => 2.05).forEach(it => {
+ const nom = matP === 'chapa' ? 'chapa' : AB;
+ if (it.ab) add('Aberturas', it.ab.codigo, `Puerta exterior de ${nom} de ${f(it.ab.a, 2)} × ${f(it.ab.b, 2)} m`, it.n, 'un', txtMedidas(it), cerca(it));
+ else add('Aberturas', null, `Puertas exteriores de ${nom}`, it.n, 'un', txtMedidas(it));
+ });
 
  // Pinturas
  if (S.fachada !== 'ladrillo') add('Pinturas', 34, 'Látex exterior', murExt, 'm²', 'Igual que el revoque exterior');
  const tabYeso = S.tabique === 'durlock' ? murInt * 2 : 0;
  const cieloLatex = plano || S.cieloMat === 'durlock' ? (plano ? pisoNeto : (S.cielo === 'suspendido' ? pisoNeto : pisoNeto * fPend)) : 0;
- if (S.pintura === 'enduido') add('Pinturas', null, 'Enduído plástico (previo al látex)', revIntArea + (aislaMuro ? murExt : 0) + tabYeso, 'm²', 'Paredes interiores');
+ if (S.pintura === 'enduido') add('Pinturas', 'BR-48', 'Enduído plástico (previo al látex)', revIntArea + (aislaMuro ? murExt : 0) + tabYeso, 'm²', 'Paredes interiores');
  add('Pinturas', 33, 'Látex interior', revIntArea + (aislaMuro ? murExt : 0) + tabYeso + cieloLatex, 'm²', ['Revoques interiores', aislaMuro ? 'placas de yeso de los muros' : '', tabYeso ? 'tabiques de yeso (2 caras)' : '', cieloLatex ? 'cielorraso' : ''].filter(Boolean).join(' + '));
  if (!plano && S.cieloMat === 'machimbre') add('Pinturas', 26, 'Barniz de cielorraso', S.cielo === 'suspendido' ? pisoNeto : pisoNeto * fPend, 'm²', 'Igual que el cielorraso');
  if (S.tabique === 'madera') add('Pinturas', 26, 'Barniz de tabiques de madera', murInt * 2, 'm²', 'Tabiques (2 caras)', 'Usa el APU de barniz de cielorraso.');
- if (S.fachada === 'contemporanea') add('Revestimientos', null, 'Revestimiento de listones de madera en la entrada', 2.2 * 2.25, 'm²', 'Paño junto a la puerta');
+ if (S.fachada === 'contemporanea') add('Revestimientos', 'BR-42', 'Revestimiento de listones de madera en la entrada', 2.2 * 2.25, 'm²', 'Paño junto a la puerta');
 
  // Instalaciones (22/11): lo que se elige en el paso "Instalaciones"
  const E = instalElec(T, M);
  const banos = T.rooms.filter(r => r.banio);
  const descArt = (id) => { const x = artefactosBano(id); return ['inodoro', x.vanitory ? 'vanitory' : 'lavatorio', x.banera ? 'bañera' : 'ducha', x.bidet ? 'bidé' : ''].filter(Boolean).join(', '); };
- add('Instalación sanitaria', 69, 'Distribución de agua fría y caliente', 1, 'gl', `${pl(M.banios, 'baño')}, cocina y lavadero`);
+ // (01/12) Sanitaria por boca y por artefacto (APU BR-S y BR- del Excel), en vez de los globales descartados
+ const nB = banos.length;
+ const nBidet = banos.filter(r => artefactosBano(r.id).bidet).length, nBanera = banos.filter(r => artefactosBano(r.id).banera).length, nVan = banos.filter(r => artefactosBano(r.id).vanitory).length;
+ const txtBanos = banos.map(r => `${nombreLocalCorto(r)}: ${descArt(r.id)}`).join(' · ');
+ // Bocas: por baño inodoro, lavatorio, ducha o bañera (+ bidé); cocina pileta; lavadero pileta y lavarropas
+ const bocasFria = nB * 3 + nBidet + 1 + 2;
+ const bocasCaliente = nB * 2 + nBidet + 1;
+ add('Instalación sanitaria', 'BR-S8', 'Bajada de tanque y colector con llaves de paso', 1, 'un', '1 por vivienda');
+ add('Instalación sanitaria', 'BR-S1', 'Bocas de agua fría', bocasFria, 'boca', `${pl(nB, 'baño')} (inodoro, lavatorio, ducha${nBidet ? ', bidé' : ''}) + pileta de cocina + pileta de lavar y lavarropas`);
+ add('Instalación sanitaria', 'BR-S2', 'Bocas de agua caliente', bocasCaliente, 'boca', `${pl(nB, 'baño')} (lavatorio, ducha${nBidet ? ', bidé' : ''}) + pileta de cocina`, 'Lavadero sin agua caliente (a validar).');
  const TQ = tanque();
  add('Instalación sanitaria', 68, `Tanque de reserva de ${TQ.litros} l`, 1, 'un', `${TQ.personas} personas × ${TQ.dot} l/día (a validar con OSN)`);
- add('Instalación sanitaria', 51, 'Desagües cloacales', 1, 'gl', 'Vivienda completa');
- add('Instalación sanitaria', 55, 'Artefactos, griferías y accesorios', M.banios, 'gl', banos.map(r => `${nombreLocalCorto(r)}: ${descArt(r.id)}`).join(' · '), 'Revisar si el APU incluye cocina y lavadero.');
- const nBidet = banos.filter(r => artefactosBano(r.id).bidet).length, nBanera = banos.filter(r => artefactosBano(r.id).banera).length, nVan = banos.filter(r => artefactosBano(r.id).vanitory).length;
- add('Instalación sanitaria', null, 'Bidé con grifería (adicional)', nBidet, 'un', pl(nBidet, 'bidé'));
- add('Instalación sanitaria', null, 'Bañera con grifería (en lugar de la ducha)', nBanera, 'un', pl(nBanera, 'bañera'));
- add('Instalación sanitaria', null, 'Vanitory (mueble bajo mesada del lavatorio)', nVan, 'un', pl(nVan, 'vanitory'));
- add('Instalación sanitaria', null, 'Pileta de lavar con canilla (lavadero)', 1, 'un', '1 (CE Oberá III.6.2.1)');
+ add('Instalación sanitaria', 'BR-S4', 'Bocas de desagüe primario Ø 110 (inodoros)', nB, 'boca', pl(nB, 'inodoro'));
+ add('Instalación sanitaria', 'BR-S3', 'Bocas de desagüe secundario Ø 40', nB + nBidet + 1 + 2, 'boca', `Lavatorios${nBidet ? ', bidés' : ''}, pileta de cocina, pileta de lavar y lavarropas`);
+ add('Instalación sanitaria', 'BR-S5', 'Piletas de patio', nB + 1, 'un', `${pl(nB, 'baño')} + lavadero`);
+ add('Instalación sanitaria', 'BR-S6', 'Cañería cloacal principal Ø 110 enterrada', L + 3, 'ml', `Largo de la casa ${f(L)} m + 3 m hasta la cámara (a validar)`);
+ add('Instalación sanitaria', 'BR-S7', 'Ventilación cloacal Ø 63 hasta el techo', nB, 'un', `1 por baño (a validar)`);
+ add('Instalación sanitaria', 'BR-S9', 'Inodoro con asiento y depósito', nB, 'un', txtBanos);
+ add('Instalación sanitaria', 'BR-S10', 'Lavatorio con grifería', nB - nVan, 'un', 'Baños sin vanitory');
+ add('Instalación sanitaria', 'BR-20', 'Vanitory con lavatorio', nVan, 'un', pl(nVan, 'vanitory'));
+ add('Instalación sanitaria', 'BR-S11', 'Ducha con grifería', nB - nBanera, 'un', 'Baños sin bañera');
+ add('Instalación sanitaria', 'BR-19', 'Bañera con grifería', nBanera, 'un', pl(nBanera, 'bañera'));
+ add('Instalación sanitaria', 'BR-18', 'Bidé con grifería', nBidet, 'un', pl(nBidet, 'bidé'));
+ add('Instalación sanitaria', 'BR-S12', 'Pileta de cocina con grifería', 1, 'un', '1');
+ add('Instalación sanitaria', 'BR-21', 'Pileta de lavar con canilla (lavadero)', 1, 'un', '1 (CE Oberá III.6.2.1)');
  add('Instalación sanitaria', 53, 'Cámara séptica', 1, 'un', 'Si no hay red cloacal');
  add('Instalación sanitaria', 52, 'Pozo absorbente', 1, 'un', 'Si no hay red cloacal');
  add('Instalación sanitaria', 54, 'Cámara de inspección', 1, 'un', '1');
  if (S.agua === 'termo-elec') add('Instalación sanitaria', 75, 'Termotanque eléctrico', 1, 'un', '1');
- else if (S.agua === 'termo-gas') add('Instalación sanitaria', null, 'Termotanque a gas', 1, 'un', '1');
- else if (S.agua === 'calefon') add('Instalación sanitaria', null, 'Calefón a gas', 1, 'un', '1');
- else if (S.agua === 'solar') add('Instalación sanitaria', null, 'Termotanque solar con apoyo eléctrico', 1, 'un', '1');
- if (S.bomba) add('Instalación sanitaria', null, 'Bomba presurizadora', 1, 'un', '1');
+ else if (S.agua === 'termo-gas') add('Instalación sanitaria', 'BR-22', 'Termotanque a gas', 1, 'un', '1');
+ else if (S.agua === 'calefon') add('Instalación sanitaria', 'BR-23', 'Calefón a gas', 1, 'un', '1');
+ else if (S.agua === 'solar') add('Instalación sanitaria', 'BR-24', 'Termotanque solar con apoyo eléctrico', 1, 'un', '1');
+ if (S.bomba) add('Instalación sanitaria', 'BR-25', 'Bomba presurizadora', 1, 'un', '1');
  add('Instalación eléctrica', 56, 'Tablero general', 1, 'gl', `Grado ${E.grado.toLowerCase()} (${f(E.sup)} m²): ${E.cIug + E.cTug} circuitos de uso general${E.tue ? ` + ${E.tue} de uso especial` : ''}`);
- add('Instalación eléctrica', 59, 'Circuitos de tomas (TUG)', 1, 'gl', `${E.tug} bocas en ${pl(E.cTug, 'circuito')}`, 'APU global: confirmar para cuántas bocas.');
- add('Instalación eléctrica', 61, 'Circuitos de iluminación (IUG)', 1, 'gl', `${E.iug} bocas en ${pl(E.cIug, 'circuito')}`, 'APU global: confirmar para cuántas bocas.');
- if (E.tue) add('Instalación eléctrica', null, 'Circuitos de uso especial (aire, termotanque, cocina, bomba)', E.tue, 'un', pl(E.tue, 'circuito'));
- add('Instalación eléctrica', null, 'Puesta a tierra: jabalina, caja de inspección y conductor', 1, 'un', 'Obligatoria (AEA 90364)');
- if (S.fv) add('Instalación eléctrica', null, `Sistema fotovoltaico conectado a red de ${f(S.fv, 1)} kWp (paneles, inversor y protecciones)`, 1, 'un', `≈ ${Math.round(S.fv * 1350)} kWh al año (≈ 1.350 kWh/kWp, a validar)`);
- add('Instalación eléctrica', 62, `Artefactos de iluminación (${LUMINARIAS[S.luminarias] || 'plafones LED'})`, 1, 'gl', `${E.iug} artefactos`, 'APU global: confirmar para cuántos artefactos.');
+ add('Instalación eléctrica', 'BR-E2', 'Bocas de tomacorriente (TUG)', E.tug, 'boca', `${E.tug} bocas en ${pl(E.cTug, 'circuito')}`);
+ add('Instalación eléctrica', 'BR-E1', 'Bocas de iluminación (IUG)', E.iug, 'boca', `${E.iug} bocas en ${pl(E.cIug, 'circuito')}`);
+ if (E.tue) add('Instalación eléctrica', 'BR-12', 'Bocas de uso especial (aire, termotanque, cocina, bomba)', E.tue, 'boca', pl(E.tue, 'circuito'));
+ add('Instalación eléctrica', 'BR-61', 'Puesta a tierra: jabalina, caja de inspección y conductor', 1, 'un', 'Obligatoria (AEA 90364)');
+ if (S.fv) add('Instalación eléctrica', 'BR-62', `Sistema fotovoltaico conectado a red de ${f(S.fv, 1)} kWp (paneles, inversor y protecciones)`, S.fv, 'kWp', `≈ ${Math.round(S.fv * 1350)} kWh al año (≈ 1.350 kWh/kWp, a validar)`);
+ add('Instalación eléctrica', { spots: 'BR-E7', colgantes: 'BR-E8' }[S.luminarias] || 'BR-E6', `Artefactos de iluminación (${LUMINARIAS[S.luminarias] || 'plafones LED'})`, E.iug, 'un', `1 por boca de iluminación`);
  const gas = [S.coccion === 'gas' ? 'cocina' : '', S.agua === 'termo-gas' ? 'termotanque' : '', S.agua === 'calefon' ? 'calefón' : ''].filter(Boolean);
- if (gas.length) add('Instalación de gas', null, `Instalación de gas (${gas.join(', ')})`, 1, 'gl', pl(gas.length, 'artefacto'));
- if (S.coccion === 'electrica') add('Equipamiento', null, 'Anafe y horno eléctricos', 1, 'un', '1');
+ if (gas.length) {
+ add('Instalación de gas', 'BR-13', `Bocas de gas (${gas.join(', ')})`, gas.length, 'boca', pl(gas.length, 'artefacto'));
+ add('Instalación de gas', 'BR-14', 'Gabinete y regulador para gas envasado (2 cilindros de 45 kg)', 1, 'un', '1', 'Si hay red de gas natural, va otra APU (a validar).');
+ }
+ if (S.coccion === 'electrica') add('Equipamiento', 'BR-32', 'Anafe y horno eléctricos', 1, 'un', '1');
  if (S.mueblesCocina !== 'no') add('Muebles fijos', 73, 'Mueble bajo mesada y mesada de cocina', 1, 'un', `≈ ${f(mlCocina, 2)} ml`, 'Revisar qué largo de mueble incluye el APU.');
- if (S.mueblesCocina === 'completo') add('Muebles fijos', null, 'Alacena de cocina (melamina)', mlCocina, 'ml', 'Igual que el bajo mesada');
+ if (S.mueblesCocina === 'completo') add('Muebles fijos', 'BR-49', 'Alacena de cocina (melamina)', mlCocina, 'ml', 'Igual que el bajo mesada');
  const placards = T.rooms.filter(r => /^d/.test(r.id) && !r.semi).map(r => Math.max(1.0, Math.min(2.0, Math.min(r.u1 - r.u0, r.v1 - r.v0) - 0.6)));
  const mlPlacard = placards.reduce((t, x) => t + x, 0);
- if (S.placard !== 'no') add('Muebles fijos', null, 'Placard: frente de hojas corredizas e interior básico (melamina)', mlPlacard, 'ml', `${pl(placards.length, 'dormitorio')}: ${placards.map(x => f(x, 2)).join(' + ')} m`);
- if (S.placard === 'completo') add('Muebles fijos', null, 'Interior de placard con cajonera y estantes', mlPlacard, 'ml', 'Igual que el frente');
+ if (S.placard !== 'no') add('Muebles fijos', 'BR-50', 'Placard: frente de hojas corredizas e interior básico (melamina)', mlPlacard, 'ml', `${pl(placards.length, 'dormitorio')}: ${placards.map(x => f(x, 2)).join(' + ')} m`);
+ if (S.placard === 'completo') add('Muebles fijos', 'BR-51', 'Interior de placard con cajonera y estantes', mlPlacard, 'ml', 'Igual que el frente');
  // Pluviales (Ord. Oberá 2557: canaletas a ≥ 0,85 m del eje medianero; dimensiones según OSN)
  const PL = pluviales(T, M, fach);
- if (PL.canaleta) add('Instalación pluvial', null, 'Canaletas de chapa galvanizada', PL.canaleta, 'ml', PL.txtCanaleta);
- add('Instalación pluvial', null, plano ? 'Embudos y bajadas pluviales Ø 100 (PVC)' : 'Bajadas pluviales Ø 100 (PVC)', PL.bajadas, 'un', `${f(PL.area)} m² de techo ÷ ${PL.m2PorBajada} m² por bajada (a validar con OSN)`);
- add('Instalación pluvial', null, 'Desagüe pluvial a la calle (cañería Ø 100 enterrada)', PL.desague, 'ml', 'Del fondo de la casa al cordón, aprox.');
- if (S.lluvia) add('Instalación pluvial', null, 'Tanque de agua de lluvia de 2000 l con filtro y canilla', 1, 'un', `Podría juntar ≈ ${Math.round(PL.area * 1.8 * 0.8)} m³ al año (1.800 mm, a validar)`);
+ if (PL.canaleta) add('Instalación pluvial', 'BR-52', 'Canaletas de chapa galvanizada', PL.canaleta, 'ml', PL.txtCanaleta);
+ add('Instalación pluvial', 'BR-53', plano ? 'Embudos y bajadas pluviales Ø 110 (PVC)' : 'Bajadas pluviales Ø 110 (PVC)', PL.bajadas, 'un', `${f(PL.area)} m² de techo ÷ ${PL.m2PorBajada} m² por bajada (a validar con OSN)`);
+ add('Instalación pluvial', 'BR-54', 'Desagüe pluvial a la calle (cañería Ø 110 enterrada)', PL.desague, 'ml', 'Del fondo de la casa al cordón, aprox.');
+ if (S.lluvia) add('Instalación pluvial', 'BR-55', 'Tanque de agua de lluvia de 2000 l con filtro y canilla', 1, 'un', `Podría juntar ≈ ${Math.round(PL.area * 1.8 * 0.8)} m³ al año (1.800 mm, a validar)`);
  // Exterior
  const ancho = S.loteAncho, fondo = S.loteFondo;
- if (S.cercoFrente !== 'no') add('Exterior', null, S.cercoFrente === 'muro' ? 'Cerco de frente: muro bajo con reja' : 'Cerco de frente con reja', ancho - (S.porton ? 3 : 1), 'ml', `${f(ancho, 2)} m de frente − portón${S.porton ? '' : ' peatonal'}`);
- if (S.cercoLat !== 'no') add('Exterior', null, S.cercoLat === 'muro' ? 'Muro divisorio de bloques h 1,80 m' : 'Cerco de tejido romboidal h 1,80 m con postes', 2 * fondo - 2 * 4 + ancho, 'ml', 'Laterales y fondo (sin el retiro de frente)');
- if (S.porton) add('Exterior', null, S.cochera ? 'Portón vehicular de caño y chapa' : 'Portón peatonal de caño', 1, 'un', '1');
- if (S.parrilla) add('Exterior', null, 'Parrilla de ladrillo con campana', 1, 'un', '1');
+ if (S.cercoFrente !== 'no') add('Exterior', 'BR-58', S.cercoFrente === 'muro' ? 'Cerco de frente: muro bajo con reja' : 'Cerco de frente con reja', ancho - (S.porton ? 3 : 1), 'ml', `${f(ancho, 2)} m de frente − portón${S.porton ? '' : ' peatonal'}`, S.cercoFrente === 'muro' ? 'El APU es de reja h 1,50 m: el muro bajo, a validar.' : '');
+ if (S.cercoLat !== 'no') add('Exterior', S.cercoLat === 'muro' ? 'BR-57' : 'BR-56', S.cercoLat === 'muro' ? 'Muro divisorio de bloques h 1,80 m' : 'Cerco de tejido romboidal h 1,80 m con postes', 2 * fondo - 2 * 4 + ancho, 'ml', 'Laterales y fondo (sin el retiro de frente)');
+ if (S.porton) add('Exterior', 'BR-59', S.cochera ? 'Portón vehicular de caño y chapa' : 'Portón peatonal de caño', 1, 'un', '1');
+ if (S.parrilla) add('Exterior', 'BR-60', 'Parrilla de ladrillo con campana', 1, 'un', '1');
  if (S.ampliacion) add('Tareas preliminares', null, 'Previsiones para ampliar: vano con dintel, cañerías y caños en espera', 1, 'gl', 'Para el dormitorio futuro');
- E.aa.forEach(l => { const A = (l.r.u1 - l.r.u0) * (l.r.v1 - l.r.v0); add('Equipamiento', null, `Aire acondicionado split ${frigorias(A)} frigorías (${l.nombre})`, 1, 'un', `${f(A)} m² × ≈150 frig/m² (estimación a validar)`); });
- if (E.aa.length) add('Equipamiento', null, 'Instalación de equipos split (cañería, desagüe y ménsula)', E.aa.length, 'un', pl(E.aa.length, 'equipo'));
+ E.aa.forEach(l => { const A = (l.r.u1 - l.r.u0) * (l.r.v1 - l.r.v0), fr = frigorias(A); add('Equipamiento', { 2250: 'BR-26', 3000: 'BR-27', 4500: 'BR-28' }[fr] || 'BR-29', `Aire acondicionado split ${fr} frigorías (${l.nombre})`, 1, 'un', `${f(A)} m² × ≈150 frig/m² (estimación a validar)`, fr > 5500 ? 'Se usa el APU de 5500 frigorías.' : ''); });
+ if (E.aa.length) add('Equipamiento', 'BR-30', 'Instalación de equipos split (cañería, desagüe y ménsula)', E.aa.length, 'un', pl(E.aa.length, 'equipo'));
  const nVt = E.locales.filter(l => l.vt).length;
- if (nVt) add('Equipamiento', null, 'Ventilador de techo', nVt, 'un', pl(nVt, 'dormitorio'));
- add('Limpieza', 50, 'Limpieza periódica y final de obra', 1, 'gl', '1');
+ if (nVt) add('Equipamiento', 'BR-31', 'Ventilador de techo', nVt, 'un', pl(nVt, 'dormitorio'));
+ add('Limpieza', 50, 'Limpieza periódica y final de obra', M.m2Cub, 'm²', 'Superficie cubierta');
  return lineas;
 }
 
 // Costo de las líneas con las APU cargadas (costo directo, sin Factor K)
 function costear(lineas) {
- const tasks = ST.apuCatalogState.tasks || [];
  let total = 0, mat = 0, mo = 0, eq = 0;
  lineas.forEach(l => {
- l.item = null; l.total = null; l.unit = null; l.faltan = 0; l.horas = 0;
+ l.item = null; l.total = null; l.unit = null; l.faltan = 0; l.horas = 0; l.taskId = null;
  if (!l.apuId) { l.motivo = 'Sin APU todavía'; return; }
- const task = tasks.find(t => t.id === l.apuId);
- if (!task) { l.motivo = `No se encontró la tarea APU ${l.apuId}`; return; }
+ const task = tareaPorCodigo(l.apuId);
+ if (!task) { l.motivo = `No está la APU ${l.apuId} en el catálogo`; return; }
+ l.taskId = task.id;
  // (01/12) El admin recibe también las tareas deshabilitadas: las descartadas en el Excel no se costean
  if (task.habilitada === false) { l.motivo = `APU ${task.codigo || l.apuId} deshabilitada (${task.estado || 'descartada'}): falta elegir otra`; return; }
  try {
- const item = Apu.buildBudgetItem(l.apuId, l.cantidad);
+ const item = Apu.buildBudgetItem(task.id, l.cantidad);
  const b = Apu.calcItemBreakdown(item);
  l.item = item; l.total = b.total; l.unit = b.total / l.cantidad;
  l.horas = b.lineas.filter(x => x.tipo === 'mano_obra').reduce((t, x) => t + (x.cantidadNecesaria || 0), 0);
@@ -1380,7 +1452,7 @@ function abrirEnCalculadora() {
  Apu.newApuBudget();
  // (22/11-b) se lleva también el Factor K de la casa
  Object.assign(ST.apuBudgetMeta, { kGastosGenerales: S.k.gg, kBeneficio: S.k.ben, kIibb: S.k.iibb, kIva: S.k.iva, kFactor: kFactor() });
- ST.state.apuBudgetItems = conApu.map(l => Apu.buildBudgetItem(l.apuId, l.cantidad));
+ ST.state.apuBudgetItems = conApu.map(l => Apu.buildBudgetItem(l.taskId, l.cantidad));
  const nombre = `Casa ${ultimo.resumen}`;
  ST.apuBudgetMeta.name = nombre;
  if (ST.apuBudgetName) ST.apuBudgetName.value = nombre;
@@ -2450,7 +2522,7 @@ ${verifHtml}
  <td><small>${esc(l.rubro)}</small><br><b>${esc(l.tarea)}</b>${l.nota ? `<div class="casa-nota">${esc(l.nota)}</div>` : ''}${l.unidadDistinta ? `<div class="casa-nota">Unidad del APU: ${esc(l.apuUnidad)}</div>` : ''}${l.faltan ? `<div class="casa-nota">${l.faltan} componente${l.faltan === 1 ? '' : 's'} sin precio</div>` : ''}${l.vacia ? '<div class="casa-nota">El APU no tiene componentes</div>' : ''}</td>
  <td class="nw">${f(l.cantidad, 2)} ${esc(l.unidad)}</td>
  <td class="casa-med">${esc(l.medicion)}</td>
- <td class="casa-med">${l.item ? `${l.apuId} · ${esc(l.apuNombre)} <button type="button" class="casa-link" data-casa="apu:${l.apuId}">Revisar</button>` : esc(l.motivo)}</td>
+ <td class="casa-med">${l.item ? `${esc(String(l.apuId))} · ${esc(l.apuNombre)} <button type="button" class="casa-link" data-casa="apu:${l.taskId}">Revisar</button>` : esc(l.motivo)}</td>
  <td class="nw" style="text-align:right">${l.item ? money(l.unit) : '—'}</td>
  <td class="nw" style="text-align:right">${l.item ? money(l.total) : '—'}</td>
  </tr>`).join('')}
