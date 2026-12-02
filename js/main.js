@@ -25,7 +25,7 @@ function actualizarNavAdmin() {
 // para cuando existen esos botones, el módulo ya está cargado.
 const adm = (fn) => (...args) => (adminMod ? adminMod[fn](...args) : cargarAdmin().then(m => m[fn](...args)));
 function loadCasaView() {
- if (!esAdmin()) { const r = document.getElementById('casa-root'); if (r) { r.hidden = true; r.innerHTML = ''; } return; }
+ // (02/12) Costo por m² abierto a todos (precios estimativos)
  return import('./casa.js').then(m => m.loadCasaView()).catch(err => console.error('No se pudo cargar Armá tu casa', err));
 }
 import * as CostoM2 from './costo-m2.js';
@@ -126,7 +126,7 @@ import * as ST from './state.js';
  guide: 'Guía de uso | NEXOBRA',
  contact: 'Contacto | NEXOBRA',
  'providers-directory': 'Proveedores de materiales de construcción | NEXOBRA',
- 'costo-m2': 'Costo por m² de construcción (próximamente) | NEXOBRA',
+ 'costo-m2': 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA',
  trabajos: 'Pedí presupuesto (prueba cerrada) | NEXOBRA',
  cuenta: 'Mi perfil | NEXOBRA',
  };

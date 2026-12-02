@@ -6,12 +6,14 @@
 // la fachada, se verifica la aislación con IRAM 11605 y el costo sale de un
 // cómputo paramétrico (medido sobre la misma planta) contra las APU reales.
 //
-// Mientras Costo por m² siga en "Próximamente" esto lo ven solo los
-// administradores: es la herramienta para revisar las APU con una casa real.
+// (02/12) Abierto a todos, con precios estimativos: arriba las viviendas tipo
+// (para el usuario común, ya armadas) y abajo el configurador completo. Lo que es
+// para revisar las APU (botón Revisar, recargar APU) sigue siendo solo del admin.
 // Datos climáticos y máximos de K: material de la cátedra CI 455 (UNaM, Oberá)
 // con las tablas de IRAM 11603 y 11605.
 // ============================================================================
-import * as Admin from './admin.js';
+// (02/12) Sin importar admin.js (es pesado y los visitantes no lo necesitan)
+const esAdmin = () => ST.authState.profile?.role === 'admin';
 import * as Apu from './apu.js';
 import * as ST from './state.js';
 
@@ -116,9 +118,12 @@ const eps = (cm) => ({ n: 'Poliestireno expandido 20 kg/m³', e: `${cm} cm`, l: 
 const BASES_MURO = {
  lch18: { n: 'Ladrillo hueco 18', d: 'Como el prototipo', esp: 18, capa: CAPA.ladrillo, apu: 10, enc: 18 },
  lch12: { n: 'Ladrillo hueco 12', d: 'Muy usado, más frío', esp: 12, capa: { n: 'Ladrillo cerámico hueco 12×18×33', e: '12 cm', l: 'tabla', r: 0.32, aValidar: true }, apu: 19, enc: 20 },
- lc15: { n: 'Ladrillo común 15', d: 'Macizo, el más frío', esp: 15, capa: { n: 'Ladrillo común macizo', e: '15 cm', l: '0,81', r: 0.15 / 0.81, aValidar: true }, apu: 9, enc: 20 }
+ lc15: { n: 'Ladrillo común 15', d: 'Macizo, el más frío', esp: 15, capa: { n: 'Ladrillo común macizo', e: '15 cm', l: '0,81', r: 0.15 / 0.81, aValidar: true }, apu: 9, enc: 20 },
+ // (02/12) Muro de 30 de ladrillo común macizo: APU 8 (a la vista de 30, m²) y encadenado 35 (maciza de 30)
+ lc30: { n: 'Ladrillo común 30', d: 'Macizo, muro portante', esp: 30, capa: { n: 'Ladrillo común macizo', e: '30 cm', l: '0,81', r: 0.30 / 0.81, aValidar: true }, apu: 8, enc: 35, refuerzo: 76 }
 };
-const ORDEN_BASE = ['lch18', 'lch12', 'lc15'];
+const ORDEN_BASE = ['lch18', 'lch12', 'lc15', 'lc30'];
+const MACIZO = (b = S.muroBase) => b === 'lc15' || b === 'lc30';
 const AIS_MURO = { base: { n: 'Sin aislación', cm: 0 }, eps2: { n: 'EPS 2 cm + placa de yeso', cm: 2 }, eps5: { n: 'EPS 5 cm + placa de yeso', cm: 5 }, eps8: { n: 'EPS 8 cm + placa de yeso', cm: 8 } };
 function capasMuro(ais = S.muro, base = S.muroBase) {
  const b = (BASES_MURO[base] || BASES_MURO.lch18).capa;
@@ -1024,7 +1029,7 @@ function computo(o, T, M, fach) {
  const revest = M.baniosPerim * hBano + Math.max(mlCocina, 1.8) * hCocina;
  const pisoNeto = M.m2Cub * 0.92;
  const aislaMuro = S.muro !== 'base';
- const vistoMacizo = S.fachada === 'ladrillo' && S.muroBase === 'lc15';
+ const vistoMacizo = S.fachada === 'ladrillo' && MACIZO();
  const fPend = Math.sqrt(1 + pend * pend);
 
  add('Tareas preliminares', 12, 'Limpieza del terreno', (L + 2 + (S.galeria ? 1.8 : 0)) * (W + 2), 'm²', 'Huella de la casa + 1 m alrededor');
@@ -1045,12 +1050,12 @@ function computo(o, T, M, fach) {
 
  // Muros
  const nomExt = `${B.n.toLowerCase()}${vistoMacizo ? ' a la vista' : ''}`;
- add('Mampostería', B.apu, `Mampostería de ${nomExt} (exterior)`, murExt, 'm²', `${f(M.ext)} ml × ${f(HM, 2)} m${hastial ? ' + hastiales' : ''}${parapeto ? ' + parapeto' : ''} − aberturas ${f(aberturasExt)} m²`, S.muroBase === 'lc15' && !vistoMacizo ? 'El APU es de ladrillo común a la vista: para revocar, confirmar.' : '');
+ add('Mampostería', B.apu, `Mampostería de ${nomExt} (exterior)`, murExt, 'm²', `${f(M.ext)} ml × ${f(HM, 2)} m${hastial ? ' + hastiales' : ''}${parapeto ? ' + parapeto' : ''} − aberturas ${f(aberturasExt)} m²`, MACIZO() && !vistoMacizo ? 'El APU es de ladrillo común a la vista: para revocar, confirmar.' : '');
  add('Mampostería', 19, 'Mampostería de ladrillo hueco 12 (medianera)', murMed, 'm²', `${f(M.medianera)} ml × ${f(HM, 2)} m${medExtra ? ' + subida del techo' : ''}`);
  if (S.tabique === 'ladrillo') add('Mampostería', 19, 'Tabiques de ladrillo hueco 12', murInt, 'm²', `${f(M.int)} ml × ${f(HM, 2)} m − ${pl(M.puertasInt, 'puerta')}`);
  else if (S.tabique === 'madera') add('Tabiques', 21, 'Tabiques de madera', murInt, 'm²', `${f(M.int)} ml × ${f(HM, 2)} m − ${pl(M.puertasInt, 'puerta')}`);
  else add('Tabiques', 'BR-01', 'Tabiques de placa de yeso (perfiles y 2 placas, con masillado)', murInt, 'm²', `${f(M.int)} ml × ${f(HM, 2)} m − ${pl(M.puertasInt, 'puerta')}`, 'En baños y cocina, placa verde (resistente a la humedad).');
- add('Mampostería', 17, 'Refuerzos verticales', (M.tramosExt + 4) * (HM + 0.2), 'ml', `${M.tramosExt + 4} refuerzos × ${f(HM + 0.2, 2)} m (esquinas y encuentros, aprox.)`, B.esp !== 18 ? `El APU es de 18×18: para muro de ${B.esp}, confirmar.` : '');
+ add('Mampostería', B.refuerzo || 17, 'Refuerzos verticales', (M.tramosExt + 4) * (HM + 0.2), 'ml', `${M.tramosExt + 4} refuerzos × ${f(HM + 0.2, 2)} m (esquinas y encuentros, aprox.)`, B.refuerzo ? `El APU es de 18×25: para muro de ${B.esp}, confirmar.` : B.esp !== 18 ? `El APU es de 18×18: para muro de ${B.esp}, confirmar.` : '');
  add('Mampostería', B.enc, `Encadenado en muros de ${B.esp}`, M.ext, 'ml', 'Muros exteriores', B.enc === 20 && B.esp !== 12 ? `Se usa el APU del encadenado de 12: para muro de ${B.esp}, confirmar.` : '');
  add('Mampostería', 20, 'Encadenado en muros de 12', M.medianera + (tabLadrillo ? M.int : 0), 'ml', tabLadrillo ? 'Medianera + tabiques' : 'Medianera');
 
@@ -1257,13 +1262,103 @@ function costear(lineas) {
 const normUnidad = (u) => String(u).toLowerCase().replace('²', '2').replace('³', '3').replace(/\s/g, '');
 
 // ---------------------------------------------------------------------------
+// (02/12) Viviendas tipo para el usuario común: casas ya armadas que muestran
+// el $/m² y el total, calculadas con el mismo motor y las APU del mes.
+// ---------------------------------------------------------------------------
+const TIPOS = [
+ { id: 'compacta2', nombre: 'Compacta de 2 dormitorios', desc: 'Casi cuadrada: es la que menos pared exterior tiene por m². Un baño y sin galería.', S: { tipo: 'compacta', dorm: 2, galeria: false, cochera: false, bano2: 'no' } },
+ { id: 'lineal2', nombre: '2 dormitorios con galería', desc: 'Como el Prototipo A de IPRODHA: sobre la medianera, techo de chapa a un agua.', S: { tipo: 'lineal', dorm: 2, galeria: true, cochera: false, bano2: 'no' } },
+ { id: 'lineal3', nombre: '3 dormitorios', desc: 'Lineal, con galería y segundo baño al pasillo.', S: { tipo: 'lineal', dorm: 3, galeria: true, cochera: false, bano2: 'pasillo', loteFondo: 30 } },
+ { id: 'L3', nombre: '3 dormitorios en L con suite', desc: 'Con cochera, porcelanato, cocina con alacena y placards.', S: { tipo: 'L', dorm: 3, galeria: true, cochera: true, bano2: 'suite', piso: 'porcelanato', revMat: 'porcelanato', revBano: 'h210', mueblesCocina: 'completo', placard: 'frente', loteAncho: 15, loteFondo: 30 } }
+];
+let tiposCache = null;
+function estadoTipo(t) { return { ...DEFAULTS, dims: {}, vent: {}, artef: {}, aa: {}, k: { ...DEFAULTS.k }, ...t.S }; }
+function calcularTipo(t) {
+ const guard = S;
+ S = estadoTipo(t);
+ try {
+ const o = orientacion(), T = tipologia(o);
+ if (problemaLote(T)) return null;
+ const P = plano(o, T, 20), fach = fachada(o, T, 400);
+ const lineas = computo(o, T, P.med, fach), c = costear(lineas), K = kFactor();
+ const m2Eq = P.med.m2Cub + P.med.semi * 0.5;
+ const rubros = {};
+ lineas.filter(l => l.item).forEach(l => { rubros[l.rubro] = (rubros[l.rubro] || 0) + (l.total || 0); });
+ return { t, T, m2Cub: P.med.m2Cub, semi: P.med.semi, m2Eq, total: c.total * K, porM2: c.total * K / m2Eq, K, sinPrecio: lineas.filter(l => !l.item).length, rubros: Object.entries(rubros).sort((a, b) => b[1] - a[1]) };
+ } catch (err) {
+ console.warn('[NEXOBRA] vivienda tipo', t.id, err);
+ return null;
+ } finally { S = guard; }
+}
+// Geometría de una vivienda tipo (locales, puertas, ventanas, techo) para las láminas de presentación
+export function geometriaTipo(id) {
+ const t = TIPOS.find(x => x.id === id);
+ if (!t) return null;
+ const guard = S;
+ S = estadoTipo(t);
+ try {
+ const o = orientacion(), T = tipologia(o), P = plano(o, T, 20), fach = fachada(o, T, 400);
+ const cp = (x) => JSON.parse(JSON.stringify(x));
+ return { id: t.id, nombre: t.nombre, rooms: cp(T.rooms), doors: cp(T.doors), wins: cp(T.wins), L: T.L, Wf: T.Wf, med: cp(P.med),
+ techo: S.techo, pend: fach.pend, sube: fach.sube, AL: fach.AL, HM: S.altura, muroBase: S.muroBase, fachada: S.fachada, piso: S.piso, galeria: S.galeria, cochera: S.cochera,
+ loteAncho: S.loteAncho, loteFondo: S.loteFondo, ret: (S.cochera && S.tipo !== 'lineal') ? 5.5 : 4, mueblesCocina: S.mueblesCocina, placard: S.placard };
+ } finally { S = guard; }
+}
+export const TIPOS_IDS = TIPOS.map(t => t.id);
+function tiposCalculados() {
+ const clave = `${(ST.apuCatalogState.tasks || []).length}|${ST.state.priceMonth || ''}|${ST.state.pricingMode || ''}`;
+ if (!tiposCache || tiposCache.clave !== clave) tiposCache = { clave, lista: TIPOS.map(calcularTipo).filter(Boolean) };
+ return tiposCache.lista;
+}
+// Planta esquemática de la ficha (solo los locales, sin muros)
+function miniPlanta(T) {
+ const R = T.rooms;
+ if (!R || !R.length) return '';
+ const u0 = Math.min(...R.map(r => r.u0)), u1 = Math.max(...R.map(r => r.u1)), v0 = Math.min(...R.map(r => r.v0)), v1 = Math.max(...R.map(r => r.v1));
+ const W = u1 - u0, H = v1 - v0;
+ return `<svg class="casa-tipo-planta" viewBox="${(u0 - 0.3).toFixed(2)} ${(v0 - 0.3).toFixed(2)} ${(W + 0.6).toFixed(2)} ${(H + 0.6).toFixed(2)}" role="img" aria-label="Planta esquemática">${R.map(r => `<rect x="${r.u0}" y="${r.v0}" width="${(r.u1 - r.u0).toFixed(2)}" height="${(r.v1 - r.v0).toFixed(2)}" class="${r.semi ? 'semi' : r.banio ? 'humedo' : r.cocina ? 'humedo' : ''}"/>`).join('')}</svg>`;
+}
+function tiposHtml() {
+ const lista = tiposCalculados();
+ if (!lista.length) return '';
+ return `
+ <section class="casa-tipos" aria-labelledby="casa-tipos-tit">
+ <div class="casa-tipos-head">
+ <div>
+ <h3 id="casa-tipos-tit">Viviendas tipo</h3>
+ <p class="casa-muted">Casas ya armadas, con lo que sale construirlas este mes en Oberá. Tocá una para ver el detalle o cambiarle cosas.</p>
+ </div>
+ </div>
+ <div class="casa-tipos-grid">
+ ${lista.map(r => `
+ <article class="casa-tipo">
+ <button type="button" class="casa-tipo-foto" data-casa="laminas:${r.t.id}|3d" aria-label="Ver las imágenes de ${esc(r.t.nombre)}"><img src="/assets/casas/${r.t.id}-3d-chico.webp" alt="Vista en perspectiva: ${esc(r.t.nombre)}" width="640" height="400" loading="lazy"><span class="casa-tipo-planta-alt" hidden>${miniPlanta(r.T)}</span></button>
+ <h4>${esc(r.t.nombre)}</h4>
+ <p class="casa-muted">${esc(r.t.desc)}</p>
+ <p class="casa-tipo-sup">${f(r.m2Cub)} m² cubiertos${r.semi ? ` + ${f(r.semi)} m² de galería${r.t.S.cochera ? ' y cochera' : ''}` : ''}</p>
+ <div class="casa-tipo-precio"><span>Por m²</span><strong>${money(r.porM2)}</strong></div>
+ <div class="casa-tipo-total"><span>Total</span><strong>${money(r.total)}</strong></div>
+ ${r.sinPrecio ? `<p class="casa-tipo-nota">${r.sinPrecio} ítem${r.sinPrecio === 1 ? '' : 's'} todavía sin precio: no ${r.sinPrecio === 1 ? 'suma' : 'suman'} al total.</p>` : ''}
+ <div class="casa-tipo-acciones">
+ <button type="button" class="btn-action-drawer btn-copy" data-casa="laminas:${r.t.id}|planta">Planos y fachadas</button>
+ <button type="button" class="btn-action-drawer btn-copy" data-casa="verTipo:${r.t.id}">Ver detalle y cambiarla</button>
+ </div>
+ </article>`).join('')}
+ </div>
+ <div class="casa-aviso-estimativo" role="note">
+ <strong>Precios estimativos, en prueba.</strong> Incluyen materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (Factor K ${f(lista[0].K, 3)}).
+ No incluyen terreno, proyecto, dirección de obra, permisos ni conexiones de servicios. Sirven para tener una idea: no reemplazan el presupuesto de un profesional.
+ </div>
+ </section>`;
+}
+
+// ---------------------------------------------------------------------------
 // Vista
 // ---------------------------------------------------------------------------
 export async function loadCasaView() {
  const root = document.getElementById('casa-root');
  if (!root) return;
- if (!Admin.isAdmin()) { root.hidden = true; root.innerHTML = ''; return; }
- root.hidden = false;
+ root.hidden = false; // (02/12) abierto a todos, con precios estimativos
  cargarEstado();
  if (!catalogoListo) {
  root.innerHTML = '<p class="casa-muted">Cargando las APU…</p>';
@@ -1367,8 +1462,10 @@ function onClick(e) {
  if (Date.now() - finArrastre < 350) return; // el click que sigue a soltar un tirador
  const [accion, valor] = b.dataset.casa.split(':');
  if (b.getAttribute('aria-disabled') === 'true') { if (b.title && !['mínimo', 'máximo'].includes(b.title)) ST.showToast(b.title); return; }
- if (accion === 'apu') { window.nexoBraApp?.editAdminApuTask?.(Number(valor)); return; }
+ if (accion === 'apu') { if (esAdmin()) window.nexoBraApp?.editAdminApuTask?.(Number(valor)); return; }
  if (accion === 'recalcular') { recargarApus(); return; }
+ if (accion === 'verTipo') { verTipo(valor); return; }
+ if (accion === 'laminas') { const [id, vista] = valor.split('|'); abrirLaminas(id, vista); return; }
  if (accion === 'calculadora') { abrirEnCalculadora(); return; }
  // (22/11-b) Mis casas
  if (accion === 'modelos') { S.verModelos = !S.verModelos; guardarEstado(); if (S.verModelos && modelos === null) cargarModelos(); else render(); return; }
@@ -1438,6 +1535,7 @@ function onClick(e) {
 async function recargarApus() {
  const root = document.getElementById('casa-root');
  try {
+ const Admin = await import('./admin.js');
  if (typeof Admin.refreshApuCatalogCache === 'function') await Admin.refreshApuCatalogCache();
  else { ST.apuCatalogState.loaded = false; await Apu.loadApuCatalog(); }
  } catch (err) { ST.showToast('No se pudieron recargar las APU.'); }
@@ -1445,8 +1543,65 @@ async function recargarApus() {
  ST.showToast('Recalculado con las APU actuales.');
 }
 
+// (02/12) Láminas de las viviendas tipo (perspectiva, planta amueblada y fachadas). Son imágenes fijas
+// generadas con la misma geometría (scripts/laminas-casas): ilustrativas, no son planos de obra.
+const LAMINAS = [['3d', 'Perspectiva', 'webp'], ['planta', 'Planta', 'svg'], ['fachadas', 'Fachadas', 'svg']];
+function abrirLaminas(id, vista = '3d') {
+ const t = TIPOS.find(x => x.id === id);
+ if (!t) return;
+ let dlg = document.getElementById('casa-laminas');
+ if (!dlg) {
+ dlg = document.createElement('dialog');
+ dlg.id = 'casa-laminas'; dlg.className = 'casa-laminas-dlg';
+ dlg.setAttribute('aria-labelledby', 'casa-laminas-tit');
+ document.body.appendChild(dlg);
+ dlg.addEventListener('click', (e) => {
+ if (e.target === dlg) { dlg.close(); return; }
+ const b = e.target.closest('[data-lam]');
+ if (!b) return;
+ const [accion, valor] = b.dataset.lam.split(':');
+ if (accion === 'cerrar') dlg.close();
+ else if (accion === 'vista') pintarLamina(dlg, dlg.dataset.tipo, valor);
+ else if (accion === 'abrir') { verTipo(dlg.dataset.tipo); dlg.close(); }
+ });
+ }
+ dlg.dataset.tipo = id;
+ pintarLamina(dlg, id, vista);
+ if (!dlg.open) dlg.showModal();
+}
+function pintarLamina(dlg, id, vista) {
+ const t = TIPOS.find(x => x.id === id);
+ const L = LAMINAS.find(x => x[0] === vista) || LAMINAS[0];
+ const src = `/assets/casas/${id}-${L[0]}.${L[2]}`;
+ dlg.innerHTML = `
+ <div class="casa-laminas-head">
+ <h3 id="casa-laminas-tit">${esc(t.nombre)}</h3>
+ <button type="button" class="modal-close-btn" data-lam="cerrar:1" aria-label="Cerrar">&times;</button>
+ </div>
+ <div class="casa-laminas-tabs" role="tablist">${LAMINAS.map(([k, n]) => `<button type="button" role="tab" aria-selected="${k === L[0]}" class="${k === L[0] ? 'on' : ''}" data-lam="vista:${k}">${n}</button>`).join('')}</div>
+ <div class="casa-laminas-img"><img src="${src}" alt="${esc(L[1])}: ${esc(t.nombre)}"></div>
+ <div class="casa-laminas-pie">
+ <span>Imágenes ilustrativas: no son planos de obra. Los muebles son orientativos.</span>
+ <span class="casa-laminas-links"><a href="${src}" target="_blank" rel="noopener">Abrir en tamaño completo</a><button type="button" class="btn-computo" data-lam="abrir:1">Ver el presupuesto y cambiarla</button></span>
+ </div>`;
+ dlg.querySelector(`[data-lam="vista:${L[0]}"]`)?.focus();
+}
+
+// (02/12) Carga una vivienda tipo en el configurador (conserva el Factor K del usuario)
+function verTipo(id) {
+ const t = TIPOS.find(x => x.id === id);
+ if (!t) return;
+ const k = S.k;
+ S = { ...estadoTipo(t), k, paso: 5 };
+ guardarEstado(); render();
+ document.querySelector('#casa-root .casa-head')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+ ST.showToast(`Cargamos "${t.nombre}". Cambiá lo que quieras en los pasos.`);
+}
+
 function abrirEnCalculadora() {
  if (!ultimo) return;
+ // (02/12) La Calculadora es para cuentas registradas
+ if (!ST.authState.user) { import('./modo.js').then(M => M.pedirCuenta('abrir tu casa en la Calculadora de Obra', 'costo-m2')).catch(() => ST.showToast('Para abrir la casa en la Calculadora necesitás una cuenta.')); return; }
  const conApu = ultimo.lineas.filter(l => l.item);
  if (ST.state.apuBudgetItems.length && !confirm('Esto reemplaza el presupuesto que tenés abierto en la Calculadora. ¿Seguimos?')) return;
  Apu.newApuBudget();
@@ -1503,7 +1658,7 @@ function capaVertical(t, x, w, y0, y1, p, PX) {
  // (22/11-g) Ladrillos como en los detalles de la cátedra: los huecos, naranjas con
  // borde negro y los tubos cortados en gris oscuro; los comunes, con sus juntas
  // (una hilada entera y la siguiente partida al medio).
- const hil = { lch18: [18, 3, 3], lch12: [18, 2, 3], lc15: [5.5, 0, 0], comun: [5.5, 0, 0], plaqueta: [5.5, 0, 0] }[t] || [18, 0, 0];
+ const hil = { lch18: [18, 3, 3], lch12: [18, 2, 3], lc15: [5.5, 0, 0], lc30: [5.5, 0, 0], comun: [5.5, 0, 0], plaqueta: [5.5, 0, 0] }[t] || [18, 0, 0];
  const cols = hil[1], filas = hil[2], hc = hil[0] * PX, j = (cols ? 1.5 : 1.2) * PX;
  let s = rct(x, y0, w, H, COL.junta);
  let k = 0;
@@ -1536,7 +1691,7 @@ function hormigonArmado(x, y, w, h, p, rec = 3) {
  s += lin(x + w - r - 1, y + r + 1, x + w - r - 6, y + r + 6, COL.hierro, 1.4); // gancho del estribo
  return s;
 }
-const SWATCH = { rev: COL.rev, yeso: COL.yeso, eps: '#E8EEF4', lch18: COL.lch, lch12: COL.lch, lc15: COL.comun, comun: COL.comun, plaqueta: COL.comun, mach: COL.madera, bastidor: COL.madera, cavidad: '#EDF0F3' };
+const SWATCH = { rev: COL.rev, yeso: COL.yeso, eps: '#E8EEF4', lch18: COL.lch, lch12: COL.lch, lc15: COL.comun, lc30: COL.comun, comun: COL.comun, plaqueta: COL.comun, mach: COL.madera, bastidor: COL.madera, cavidad: '#EDF0F3' };
 const leyenda = (items) => `<ul class="casa-corte-ley">${items.map(it => `<li><i style="background:${it.c}"></i><span>${esc(it.n)}${it.e ? ` <em>${esc(it.e)}</em>` : ''}</span></li>`).join('')}</ul>`;
 const ficha = (svg, items, pie = '') => `<figure class="casa-corte">${svg}<figcaption>${leyenda(items)}${pie ? `<p>${pie}</p>` : ''}</figcaption></figure>`;
 
@@ -1639,7 +1794,7 @@ function capasMuroDibujo() {
  if (ais.cm) { c.push({ t: 'yeso', cm: 1.25, n: 'Placa de yeso', e: '1,25 cm' }); c.push({ t: 'eps', cm: ais.cm, n: 'Poliestireno expandido', e: `${ais.cm} cm` }); }
  else c.push({ t: 'rev', cm: 2, n: 'Revoque interior', e: '2 cm' });
  c.push({ t: S.muroBase, cm: B.esp, n: B.capa.n, e: `${B.esp} cm` });
- if (S.fachada === 'ladrillo') { if (S.muroBase !== 'lc15') c.push({ t: 'plaqueta', cm: 2, n: 'Revestimiento de ladrillo visto', e: '2 cm' }); }
+ if (S.fachada === 'ladrillo') { if (!MACIZO()) c.push({ t: 'plaqueta', cm: 2, n: 'Revestimiento de ladrillo visto', e: '2 cm' }); }
  else c.push({ t: 'rev', cm: 2.5, n: 'Revoque exterior con hidrófugo', e: '2,5 cm' });
  return c;
 }
@@ -2125,6 +2280,7 @@ function render() {
  const P = plano(o, T, SC);
  const E = instalElec(T, P.med);
  const K = kFactor();
+ const admin = esAdmin(); // (02/12) lo de revisar APU es solo del admin
  const fach = fachada(o, T, ancho >= 900 ? Math.max(260, Math.min(colDer - 260, 460)) : Math.min(colDer - 10, 420));
  const lineas = computo(o, T, P.med, fach);
  const c = costear(lineas);
@@ -2290,7 +2446,7 @@ function render() {
  <div class="casa-grid3">${[['platea', 'Platea', 'Como IPRODHA'], ['zapataH', 'Zapata corrida', 'De hormigón'], ['zapataL', 'Cimiento', 'De ladrillo común']].map(([k, n, d]) => btn('fundacion', k, S.fundacion === k, `<b>${n}</b><small>${d}</small>`)).join('')}</div>
  <p class="casa-muted">El piso se elige en el paso Terminaciones.</p>`, corteFundacion],
  muro: ['Muro exterior', `
- <div class="casa-grid3">${ORDEN_BASE.map(k => { const kb = kMuro('base', k), ok = kb <= Math.min(kmax('muro', 'C').inv, kmax('muro', 'C').ver); return btn('muroBase', k, S.muroBase === k, `<b>${esc(BASES_MURO[k].n.replace('Ladrillo ', '').replace(/^./, ch => ch.toUpperCase()))}</b><small>Ladrillo · K ${f(kb, 2)}${ok ? '' : ' · no llega a C'}</small>`); }).join('')}</div>
+ <div class="casa-grid2">${ORDEN_BASE.map(k => { const kb = kMuro('base', k), ok = kb <= Math.min(kmax('muro', 'C').inv, kmax('muro', 'C').ver); return btn('muroBase', k, S.muroBase === k, `<b>${esc(BASES_MURO[k].n.replace('Ladrillo ', '').replace(/^./, ch => ch.toUpperCase()))}</b><small>Ladrillo · K ${f(kb, 2)}${ok ? '' : ' · no llega a C'}</small>`); }).join('')}</div>
  <label class="casa-label">Aislación</label>
  <div class="casa-grid2">${ORDEN_MURO.map(id => btn('muro', id, S.muro === id, `<b>${esc(AIS_MURO[id].n)}</b><small>K ${f(kMuro(id), 2)} · ${nivelDe('muro', kMuro(id)) ? 'nivel ' + nivelDe('muro', kMuro(id)) : 'no llega a C'}${BASES_MURO[S.muroBase].capa.aValidar ? ' (a validar)' : ''}</small>`)).join('')}</div>
  <p class="casa-muted">Muros, IRAM 11605 nivel ${S.nivel}: <b class="${km <= Math.min(mxM.inv, mxM.ver) ? 'ok' : 'no'}">${km <= Math.min(mxM.inv, mxM.ver) ? 'cumple' : 'no cumple'}</b> (K ${f(km, 2)}).</p>`, corteMuro],
@@ -2505,14 +2661,14 @@ ${verifHtml}
  <div><div class="casa-total">${money(c.total)}</div><div>${money(c.total / m2Eq)} por m² · ${f(m2Eq)} m² (semicubiertos al 50 %)</div></div>
  <div class="casa-costo-split">Materiales <b>${money(c.mat)}</b><br>Mano de obra <b>${money(c.mo)}</b><br>Equipos <b>${money(c.eq)}</b></div>
  </div>
- ${sinApu.length ? `<p class="casa-aviso">Incompleto: ${sinApu.length} línea${sinApu.length === 1 ? '' : 's'} sin APU no entra${sinApu.length === 1 ? '' : 'n'} en el costo.</p>` : ''}
- ${enCero.length ? `<p class="casa-aviso">${enCero.length} APU da${enCero.length === 1 ? '' : 'n'} $ 0: revisá sus componentes.</p>` : ''}
+ ${sinApu.length ? `<p class="casa-aviso">Incompleto: ${sinApu.length} ${admin ? `línea${sinApu.length === 1 ? '' : 's'} sin APU` : `ítem${sinApu.length === 1 ? '' : 's'} todavía sin precio`} no entra${sinApu.length === 1 ? '' : 'n'} en el costo.</p>` : ''}
+ ${enCero.length && admin ? `<p class="casa-aviso">${enCero.length} APU da${enCero.length === 1 ? '' : 'n'} $ 0: revisá sus componentes.</p>` : ''}
  <div class="casa-rubros">${rubrosOrden.map(([r, v]) => `<div class="casa-rubro"><span>${esc(r)}</span><i><em style="width:${(v / c.total * 100).toFixed(1)}%"></em></i><b>${f(v / c.total * 100)} %</b></div>`).join('')}</div>
  <button type="button" class="btn-computo" data-casa="calculadora:1">Abrir en la Calculadora</button>
  </section>
 
  <section class="casa-card">
- <div class="casa-card-head"><h3>Cómputo para revisar las APU</h3><span class="casa-muted">${lineas.length} líneas · tocá "Revisar" para editar la APU y después "Recalcular"</span></div>
+ <div class="casa-card-head">${admin ? `<h3>Cómputo para revisar las APU</h3><span class="casa-muted">${lineas.length} líneas · tocá "Revisar" para editar la APU y después "Recalcular"</span>` : `<h3>Detalle del cómputo</h3><span class="casa-muted">${lineas.length} ítems medidos sobre tu casa</span>`}</div>
  <div class="table-view-container casa-tabla-box">
  <table class="materials-table casa-tabla">
  <thead><tr><th>Rubro / tarea</th><th>Cantidad</th><th>Cómo se midió</th><th>APU</th><th style="text-align:right">$ unitario</th><th style="text-align:right">Subtotal</th></tr></thead>
@@ -2522,7 +2678,7 @@ ${verifHtml}
  <td><small>${esc(l.rubro)}</small><br><b>${esc(l.tarea)}</b>${l.nota ? `<div class="casa-nota">${esc(l.nota)}</div>` : ''}${l.unidadDistinta ? `<div class="casa-nota">Unidad del APU: ${esc(l.apuUnidad)}</div>` : ''}${l.faltan ? `<div class="casa-nota">${l.faltan} componente${l.faltan === 1 ? '' : 's'} sin precio</div>` : ''}${l.vacia ? '<div class="casa-nota">El APU no tiene componentes</div>' : ''}</td>
  <td class="nw">${f(l.cantidad, 2)} ${esc(l.unidad)}</td>
  <td class="casa-med">${esc(l.medicion)}</td>
- <td class="casa-med">${l.item ? `${esc(String(l.apuId))} · ${esc(l.apuNombre)} <button type="button" class="casa-link" data-casa="apu:${l.taskId}">Revisar</button>` : esc(l.motivo)}</td>
+ <td class="casa-med">${l.item ? `${esc(String(l.apuId))} · ${esc(l.apuNombre)}${admin ? ` <button type="button" class="casa-link" data-casa="apu:${l.taskId}">Revisar</button>` : ''}` : (admin ? esc(l.motivo) : 'Todavía sin precio')}</td>
  <td class="nw" style="text-align:right">${l.item ? money(l.unit) : '—'}</td>
  <td class="nw" style="text-align:right">${l.item ? money(l.total) : '—'}</td>
  </tr>`).join('')}
@@ -2532,15 +2688,16 @@ ${verifHtml}
  </section>
  </div>`;
  root.innerHTML = `
+ ${tiposHtml()}
  <div class="casa-head">
  <div>
- <span class="soon-badge">Vista previa · solo administradores</span>
+ <span class="soon-badge">Precio estimativo · en prueba</span>
  <h2>Armá tu casa</h2>
- <p class="casa-muted">Aproximación del precio por m² con las APU y precios del mes. No reemplaza el trabajo de un profesional. Sin terreno ni honorarios.</p>
+ <p class="casa-muted">Elegí la forma, cómo se construye, las instalaciones y las terminaciones. El precio sale de los análisis de precios (APU) y los precios del mes. Es una aproximación: no reemplaza el trabajo de un profesional. Sin terreno ni honorarios.</p>
  </div>
  <div class="casa-head-acciones">
  <button type="button" class="btn-action-drawer btn-copy${S.verModelos ? ' on' : ''}" data-casa="modelos:1" aria-expanded="${S.verModelos ? 'true' : 'false'}">Mis casas${S.modelo ? ` · ${esc(S.modelo.nombre)}` : ''}</button>
- <button type="button" class="btn-action-drawer btn-copy" data-casa="recalcular:1">Recalcular con las APU actuales</button>
+ ${admin ? '<button type="button" class="btn-action-drawer btn-copy" data-casa="recalcular:1">Recalcular con las APU actuales</button>' : ''}
  <button type="button" class="btn-action-drawer btn-copy" data-casa="reset:1">Volver a la casa base</button>
  </div>
  </div>
@@ -2548,4 +2705,6 @@ ${verifHtml}
  ${stepper}
  ${cuerpo}
  ${navPie}`;
+ // (02/12) si la perspectiva de una vivienda tipo no carga, se muestra la planta esquemática
+ root.querySelectorAll('.casa-tipo-foto img').forEach(img => img.addEventListener('error', () => { img.hidden = true; const alt = img.nextElementSibling; if (alt) alt.hidden = false; }, { once: true }));
 }
