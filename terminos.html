@@ -9,6 +9,12 @@
       var saved = localStorage.getItem('nexobra-theme');
       if (saved === 'dark' || saved === 'light') {
         document.documentElement.setAttribute('data-theme', saved);
+      } else if (window.matchMedia) {
+        // (02/12) W02: sin elección guardada se sigue al sistema, pero con el atributo puesto para que
+        // apliquen también las reglas [data-theme=dark] de cada componente. Si el sistema cambia, se actualiza.
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var sys = function () { try { if (localStorage.getItem('nexobra-theme')) return; } catch (e) {} document.documentElement.setAttribute('data-theme', mq.matches ? 'dark' : 'light'); };
+        sys(); if (mq.addEventListener) mq.addEventListener('change', sys);
       }
     })();
   </script>
@@ -60,7 +66,7 @@
 
   <main class="container" style="padding: 2.5rem 1.5rem 4rem;">
     <h1 style="font-size: 1.8rem; font-weight: 800; margin-bottom: 4px;">Términos y Condiciones de Uso</h1>
-    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 2rem;">Última actualización: noviembre de 2026</p>
+    <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 2rem;">Última actualización: diciembre de 2026</p>
 
     <div class="legal-content">
       <p>Al registrarte o usar NEXOBRA, aceptás estos Términos y Condiciones. NEXOBRA es un producto del ecosistema <a href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener">HIDEARCONSTRUCCIONES</a>. Si no estás de acuerdo, por favor no uses la plataforma.</p>
@@ -105,6 +111,16 @@
         <li>Un proveedor puede responder públicamente a una reseña que recibió, pero no puede editarla ni eliminarla.</li>
       </ul>
       <p>NEXOBRA se reserva el derecho, aunque no la obligación, de eliminar cualquier contenido que incumpla estos términos, ya sea a partir de un reporte de un usuario o por decisión propia, sin necesidad de aviso previo.</p>
+
+      <h2 id="foto-perfil">6 bis. Foto de perfil</h2>
+      <p>Podés subir una foto para tu perfil. Se ve junto a tu apodo en las reseñas que publicás. Al subirla aceptás que:</p>
+      <ul>
+        <li>Es una foto tuya o de tu negocio, y tenés derecho a usarla.</li>
+        <li>No muestra logos o marcas de terceros, ni a otras personas (en especial menores de edad), ni contenido ofensivo, violento, sexual o discriminatorio.</li>
+        <li>Cualquier usuario puede denunciar una foto. NEXOBRA la revisa y puede quitarla sin aviso previo; en ese caso tu perfil vuelve a mostrar tus iniciales y te avisamos la próxima vez que entres.</li>
+        <li>Podés cambiarla o quitarla cuando quieras desde Mi cuenta. Al quitarla, el archivo se borra.</li>
+      </ul>
+      <p>Tu foto es un dato personal: se trata según la Ley 25.326 de Protección de Datos Personales y nuestra <a href="/privacidad">política de privacidad</a>.</p>
 
       <h2>7. Propiedad intelectual</h2>
       <p>El nombre NEXOBRA, su diseño, estructura de datos y el catálogo base de materiales y mano de obra son propiedad de NEXOBRA / HIDEARCONSTRUCCIONES. Los precios y datos que cada corralón carga son de su responsabilidad y siguen siendo información comercial propia de ese proveedor.</p>

@@ -9,6 +9,12 @@
       var saved = localStorage.getItem('nexobra-theme');
       if (saved === 'dark' || saved === 'light') {
         document.documentElement.setAttribute('data-theme', saved);
+      } else if (window.matchMedia) {
+        // (02/12) W02: sin elección guardada se sigue al sistema, pero con el atributo puesto para que
+        // apliquen también las reglas [data-theme=dark] de cada componente. Si el sistema cambia, se actualiza.
+        var mq = window.matchMedia('(prefers-color-scheme: dark)');
+        var sys = function () { try { if (localStorage.getItem('nexobra-theme')) return; } catch (e) {} document.documentElement.setAttribute('data-theme', mq.matches ? 'dark' : 'light'); };
+        sys(); if (mq.addEventListener) mq.addEventListener('change', sys);
       }
     })();
   </script>
@@ -87,7 +93,7 @@
         <li>Permitir que un usuario Normal te contacte directamente (WhatsApp/mail) si sos Corralón, para pedir una cotización formal.</li>
         <li>Avisarte del lanzamiento de NEXOBRA o de cuando llegue a tu zona, si nos lo pediste. Para dejar de estar en esa lista, escribinos y te borramos.</li>
         <li>Calcular precios de referencia representativos por zona.</li>
-        <li>Armar estadísticas anónimas de rendimientos de mano de obra para revisar los valores de referencia.</li>
+        <li>Armar estadísticas anónimas de rendimientos (mano de obra, materiales y equipos) para revisar los valores de referencia. Cuando guardás un presupuesto, registramos si dejaste el rendimiento sugerido o lo cambiaste, el valor y, si lo indicás, el motivo. Ese registro se guarda aparte, <strong>sin tu nombre, tu mail ni la dirección de la obra</strong>: solo el mes, la región (departamento), el tipo de perfil y la tarea. Estas estadísticas agregadas también pueden usarse con fines académicos o de investigación (por ejemplo, para estudiar los rendimientos de la región), siempre sin datos que permitan identificarte.</li>
         <li>Verificar matrículas profesionales y habilitar las herramientas que correspondan a cada perfil.</li>
         <li>Comunicarnos con vos ante consultas, cambios importantes del servicio, o para responder a lo que nos escribas a nexobra.info@gmail.com.</li>
       </ul>

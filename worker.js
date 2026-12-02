@@ -165,6 +165,17 @@ const VIVIENDAS_TIPO = {
   '3-dormitorios-en-l-con-suite': { id: 'L3', nombre: 'Vivienda de 3 dormitorios en L con suite', desc: 'Con cochera, porcelanato, cocina con alacena y placards' }
 };
 function serveViviendaTipo(request, env, slug) {
+  // (02/12) Armá tu casa tiene su propia página (para técnicos y oficios)
+  if (slug === 'arma-tu-casa') {
+    const origin = new URL(request.url).origin;
+    return servePage(request, env, {
+      title: 'Armá tu casa: configurador y presupuesto por m² | NEXOBRA',
+      description: 'Para técnicos y oficios: configurá una vivienda a medida (terreno, forma, cómo se construye, instalaciones y terminaciones) y mirá la planta, el 3D y el presupuesto con los precios del mes.',
+      image: `${origin}/assets/casas/lineal2-3d.webp`,
+      index: false,
+      canonical: '/costo-m2/arma-tu-casa'
+    });
+  }
   const v = VIVIENDAS_TIPO[slug];
   if (!v) return servePage(request, env, NOT_FOUND_META, 404);
   const origin = new URL(request.url).origin;

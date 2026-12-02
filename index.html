@@ -34,7 +34,13 @@
  (function () {
  var saved = localStorage.getItem('nexobra-theme');
  if (saved === 'dark' || saved === 'light') {
- document.documentElement.setAttribute('data-theme', saved);
+   document.documentElement.setAttribute('data-theme', saved);
+ } else if (window.matchMedia) {
+   // (02/12) W02: sin elección guardada se sigue al sistema, pero con el atributo puesto para que
+   // apliquen también las reglas [data-theme=dark] de cada componente. Si el sistema cambia, se actualiza.
+   var mq = window.matchMedia('(prefers-color-scheme: dark)');
+   var sys = function () { try { if (localStorage.getItem('nexobra-theme')) return; } catch (e) {} document.documentElement.setAttribute('data-theme', mq.matches ? 'dark' : 'light'); };
+   sys(); if (mq.addEventListener) mq.addEventListener('change', sys);
  }
  // (24/11-f) Modo según el perfil de la cuenta (lo confirma js/modo.js al cargar la sesión)
  try { var m = localStorage.getItem('nexobra_modo'); if (m === 'usuario' || m === 'oficio' || m === 'profesional' || m === 'materiales') document.documentElement.setAttribute('data-modo', m); } catch (e) {}
@@ -1984,6 +1990,7 @@
  <button type="button" role="tab" id="apu-step-tab-agregar" data-apu-step="agregar" aria-controls="apu-step-agregar" aria-selected="true"><span class="apu-step-num">1</span> Agregar</button>
  <button type="button" role="tab" id="apu-step-tab-presupuesto" data-apu-step="presupuesto" aria-controls="apu-step-presupuesto" aria-selected="false" tabindex="-1"><span class="apu-step-num">2</span> Mi presupuesto <span class="apu-step-badge" id="apu-step-count">0</span></button>
  <button type="button" role="tab" id="apu-step-tab-pedir" data-apu-step="pedir" aria-controls="apu-step-pedir" aria-selected="false" tabindex="-1"><span class="apu-step-num">3</span> Pedir y compartir</button>
+ <button type="button" role="tab" id="apu-step-tab-plan" data-apu-step="plan" aria-controls="apu-step-plan" aria-selected="false" tabindex="-1"><span class="apu-step-num">4</span> Plan de obra</button>
  </div>
  <div class="apu-steps-total"><span>Total estimado</span><strong id="apu-steps-total">$ 0,00</strong></div>
  </nav>
@@ -2084,9 +2091,12 @@
  <input type="text" id="apu-k-factor-display" readonly placeholder="—">
  </label>
  </div>
+ <!-- (02/12) Varios Factor K guardados (perfiles_k, 059) -->
  <div class="apu-k-mio">
- <button type="button" class="btn-action-drawer" onclick="window.nexoBraApp.usarMiK()">Usar mi Factor K</button>
- <button type="button" class="btn-action-drawer" onclick="window.nexoBraApp.guardarComoMiK()">Guardar como mi Factor K</button>
+ <label class="apu-k-elegir">Usar un Factor K guardado
+ <select id="apu-k-guardados" onchange="window.nexoBraApp.usarKGuardado(this.value)"><option value="">Elegí uno…</option></select>
+ </label>
+ <button type="button" class="btn-action-drawer" onclick="window.nexoBraApp.guardarKComo()">Guardar estos coeficientes como…</button>
  </div>
  <p style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">El factor K se calcula solo a partir de estos 4 coeficientes (igual que la planilla de referencia) y se aplica multiplicando el precio de cada material/mano de obra/equipo del presupuesto. Dejá los 4 vacíos para costo puro (sin K). ¿Qué es cada coeficiente? Mirá la sección "Factor K" en la Guía de Uso (menú de cuenta).</p>
  </details>
@@ -2120,6 +2130,18 @@
  <div id="apu-budget-items" class="apu-budget-items"><!-- Apu.renderBudgetItems() --></div>
 
  <button type="button" class="apu-add-more" data-apu-goto="agregar">+ Agregar más tareas o materiales</button>
+
+ <!-- (02/12) Resumen del plan por etapas (js/plan.js). El plan completo es el paso 4. -->
+ <section id="apu-plan-resumen-section" class="apu-plan-resumen-section" aria-labelledby="apu-plan-resumen-tit" hidden>
+ <h3 id="apu-plan-resumen-tit">Plan de obra por etapas</h3>
+ <div id="apu-plan-resumen"></div>
+ </section>
+
+ <!-- (02/12) Ayudas de gremio sugeridas (js/ayudas.js) -->
+ <section id="apu-ayudas-section" class="apu-plan-resumen-section" aria-labelledby="apu-ayudas-tit" hidden>
+ <h3 id="apu-ayudas-tit">Ayudas de gremio sugeridas</h3>
+ <div id="apu-ayudas"></div>
+ </section>
  </div>
  <aside class="apu-budget-side">
  <div id="apu-budget-footer" class="drawer-footer" style="position:static; border:none; padding:16px 0 0; display:none;">
@@ -2181,6 +2203,7 @@
  <div class="drawer-actions" id="apu-budget-drawer-actions">
  <button class="btn-action-drawer" id="btn-share-apu-budget" style="background: var(--color-accent, #3b82f6); color: #fff;">Compartir por link</button>
  <button class="btn-action-drawer" id="btn-export-apu-full" style="background: var(--color-success); color: #fff;">Presupuesto completo (Excel)</button>
+ <button type="button" class="btn-action-drawer" id="btn-pdf-comitente" onclick="window.nexoBraApp.abrirPdfComitente()" style="background: var(--brand-dark); color: #fff;">Presupuesto para el comitente (PDF)</button>
  <button class="btn-action-drawer btn-copy" id="btn-share-apu-provider">Compartir a un proveedor</button>
  </div>
  </div>
@@ -2208,6 +2231,11 @@
  <p id="apu-curva-inversion-note" style="font-size:.75rem; color:var(--text-subtle); margin-top:8px;"></p>
  </div>
  </details> </div>
+ </section>
+
+ <!-- PASO 4: PLAN DE OBRA (02/12, js/plan.js) -->
+ <section id="apu-step-plan" class="apu-step-panel" role="tabpanel" aria-labelledby="apu-step-tab-plan" hidden>
+ <div id="apu-plan-root" class="apu-plan-root"></div>
  </section>
 
  <!-- Barra fija del celular: total y siguiente paso. -->
@@ -3103,6 +3131,15 @@
  <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Reseñas que algún usuario marcó como inapropiadas. Podés eliminar la reseña (no se puede deshacer) o descartar el reporte si te parece que está bien como está.
  </p>
  <div id="admin-reported-reviews-list"></div>
+ </div>
+ </details>
+
+ <!-- (02/12) FOTOS DE PERFIL DENUNCIADAS (migración 060) -->
+ <details class="provider-section" open data-admin-page="pendientes">
+ <summary>Fotos de perfil denunciadas</summary>
+ <div class="provider-section-body">
+ <p style="font-size:.8125rem; color:var(--text-muted); margin-bottom:14px;">Fotos que algún usuario denunció. Si no cumple los términos (foto propia o del negocio, sin logos ajenos, sin otras personas ni contenido ofensivo), bajala: la persona vuelve a sus iniciales y le llega un aviso al entrar.</p>
+ <div id="admin-avatar-denuncias-list"></div>
  </div>
  </details>
 
