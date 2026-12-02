@@ -44,6 +44,7 @@ function edge(r, e) {
     v1: { su: r.u0, sv: r.v1, du: 1, dv: 0, iu: 0, iv: -1, ln: r.u1 - r.u0 }
   }[e];
 }
+const grupo = (r) => r.g || r.id;
 function muros(rooms) {
   const solid = rooms.filter(r => !r.semi);
   const at = (u, v) => solid.find(r => u > r.u0 && u < r.u1 && v > r.v0 && v < r.v1) || null;
@@ -62,7 +63,7 @@ function muros(rooms) {
       for (let k = 0; k < n; k++) {
         const m = (k + 0.5) * 0.1;
         const vec = at(g.su + g.du * m - g.iu * 0.05, g.sv + g.dv * m - g.iv * 0.05);
-        const t = !vec ? 'ext' : vec === r ? null : (solid.indexOf(vec) > ri ? 'int' : null);
+        const t = !vec ? 'ext' : grupo(vec) === grupo(r) ? null : (solid.indexOf(vec) > ri ? 'int' : null); // como plano() de casa.js: estar, cocina y pasillo sin muros entre sí
         if (run && run.t === t) run.b = (k + 1) * 0.1;
         else { flush(); if (t) run = { t, a: k * 0.1, b: (k + 1) * 0.1 }; }
       }
