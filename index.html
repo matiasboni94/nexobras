@@ -279,7 +279,7 @@
  <span class="pc-ir">Ver proveedores <span aria-hidden="true">→</span></span>
  </button>
  <button type="button" class="portada-card anim d5" data-goto-view="costo-m2">
- <span class="pc-cabeza"><span class="portada-icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-5h4v5"></path></svg></span><span class="pc-pronto">Próximamente</span></span>
+ <span class="pc-cabeza"><span class="portada-icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path><path d="M10 20v-5h4v5"></path></svg></span></span>
  <span class="pc-texto"><strong>¿Cuánto cuesta construir?</strong><span class="pc-desc">Viviendas tipo con su precio por m² del mes, explicadas sin tecnicismos.</span></span>
  <span class="pc-ir">Ver viviendas tipo <span aria-hidden="true">→</span></span>
  </button>
@@ -1264,30 +1264,13 @@
  <div class="container" style="padding-top: 1.5rem;">
  <div class="catalog-header-banner">
  <div>
- <span class="soon-badge">Próximamente</span>
+ <span class="soon-badge">Precios estimativos · en prueba</span>
  <h2 class="catalog-title">Costo por m² de construcción</h2>
- <p class="catalog-subtitle">Cuánto cuesta hoy construir una vivienda tipo en Misiones, actualizado todos los meses.</p>
+ <p class="catalog-subtitle">Cuánto cuesta hoy construir una vivienda en Misiones, con los precios del mes.</p>
  <button type="button" class="guia-link" data-guide-section="costo-m2">¿Cómo funciona?</button>
  </div>
  </div>
- <div class="costo-m2-grid">
- <div class="costo-m2-card">
- <h3>Qué vas a encontrar acá</h3>
- <ul>
- <li>El costo del m² de una vivienda tipo (planta baja, 2 dormitorios), calculado con los precios de referencia NEXOBRA y la mano de obra UOCRA del mes.</li>
- <li>El detalle por rubro: cuánto pesa cada etapa de la obra en el total.</li>
- <li>La evolución mes a mes, con fecha y fuente de cada precio.</li>
- <li>El presupuesto completo, para abrirlo en la Calculadora y adaptarlo a tu obra.</li>
- </ul>
- </div>
- <div class="costo-m2-card costo-m2-card-cta">
- <h3>Mientras tanto</h3>
- <p>Podés armar el presupuesto de tu obra tarea por tarea en la Calculadora: materiales, mano de obra y equipos, con tu propio Factor K.</p>
- <button type="button" class="btn-computo" data-goto-view="apu" data-cuenta="usar la Calculadora de Obra" data-cuenta-vista="apu">Ir a la Calculadora</button>
- <p class="costo-m2-note">¿Querés que te avisemos cuando esté? Escribinos desde <button type="button" class="link-button" data-goto-view="contact">Contacto</button>.</p>
- </div>
- </div>
- <!-- (21/11) "Armá tu casa": configurador con planta, fachada, verificación IRAM 11605 y cómputo contra las APU. Solo administradores hasta validar las APU. js/casa.js -->
+ <!-- (02/12) Abierto a todos: viviendas tipo arriba y el configurador "Armá tu casa" abajo (js/casa.js). Los precios son estimativos. -->
  <section id="casa-root" class="casa-root" hidden></section>
  </div>
  </div>
@@ -1718,19 +1701,19 @@
  <!-- ===== COSTO POR M² ===== -->
  <section class="guia-seccion" id="guia-costo-m2" role="tabpanel" aria-labelledby="guia-tab-costo-m2" data-para="usuario tecnico proveedor" hidden>
  <div class="guia-head">
- <span class="soon-badge">Próximamente</span>
+ <span class="soon-badge">Precios estimativos · en prueba</span>
  <h2 class="section-title">Costo por m²: cuánto cuesta construir tu casa</h2>
- <p class="section-desc">Estamos terminando de validar las cantidades y los análisis de precios. Así va a funcionar:</p>
+ <p class="section-desc">Los precios son estimativos: todavía estamos validando cantidades y análisis de precios. Así funciona:</p>
  </div>
 
  <div class="pilares-grid" data-para="usuario">
  <article class="pilar-card">
  <h3 class="pilar-title">Casas tipo, ya armadas</h3>
- <p class="pilar-text">Vas a ver casas de 1, 2 y 3 dormitorios con lo que sale el m² este mes y qué tiene cada una (pisos, baños, techo). No hace falta configurar nada.</p>
+ <p class="pilar-text">Ves casas de 2 y 3 dormitorios con lo que sale el m² este mes y qué tiene cada una. No hace falta configurar nada; si querés, le cambiás cosas.</p>
  </article>
  <article class="pilar-card">
  <h3 class="pilar-title">Qué incluye y qué no</h3>
- <p class="pilar-text">Materiales y mano de obra de toda la casa. No incluye el terreno, el proyecto ni los permisos. Es un precio estimativo para darte una idea.</p>
+ <p class="pilar-text">Materiales, mano de obra, gastos de la empresa e impuestos. No incluye el terreno, el proyecto, los permisos ni las conexiones. Es un precio estimativo para darte una idea.</p>
  </article>
  <article class="pilar-card">
  <h3 class="pilar-title">¿Querés tu casa a medida?</h3>
