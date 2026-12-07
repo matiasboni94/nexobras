@@ -14,6 +14,25 @@ import * as ST from './state.js';
  if (ST.btnOpenMyProvider) ST.btnOpenMyProvider.style.display = isProvider() ? 'block' : 'none';
  }
 
+ // (07/12) Pedí presupuesto: "¿Qué trabajos hacés?" (migración 065). Si todavía no marcó nada,
+ // se sugiere según el rubro de su perfil (Albañil, Pintor, Techista…).
+ const SERVICIO_DE_RUBRO = { 'albañil': 'albanileria', 'pintor': 'pintura', 'techista': 'techos', 'carpintero': 'carpinteria',
+ 'construcción en seco': 'seco', 'plomero / gasista': 'plomeria_gas', 'electricista': 'electricidad', 'herrero': 'herreria',
+ 'maestro mayor de obras': 'general', 'técnico/a constructor': 'general' };
+ function pintarServicios(guardados) {
+ const box = document.getElementById('prov-servicios'); if (!box) return;
+ let lista = Array.isArray(guardados) ? guardados : [];
+ if (!lista.length) { const s = SERVICIO_DE_RUBRO[String(ST.authState.profile?.rubro_habitual || '').toLowerCase()]; if (s) lista = [s]; }
+ box.querySelectorAll('input[type=checkbox]').forEach(c => { c.checked = lista.includes(c.value); });
+ }
+ // Solo se manda si la columna existe (sin la 065, el guardado sigue como antes)
+ function serviciosElegidos() {
+ const box = document.getElementById('prov-servicios'); if (!box) return {};
+ if (ST.providerState.provider && !('servicios' in ST.providerState.provider)) return {};
+ const v = [...box.querySelectorAll('input[type=checkbox]:checked')].map(c => c.value);
+ return { servicios: v.length ? v : null };
+ }
+
  // (02/12) S01 · El CUIT vive en providers_fiscal (migración 061): solo lo ven el
  // dueño y el admin. Sin la 061, se usa providers.tax_id como antes.
  export async function leerCuit(providerId, respaldo = null) {
@@ -88,10 +107,12 @@ import * as ST from './state.js';
  }
 
  await loadProviderCategoryOptions();
+ pintarServicios([]);
 
  if (provider) {
  document.getElementById('prov-business-name').value = provider.business_name || '';
  document.getElementById('prov-category').value = provider.category_id || '';
+ pintarServicios(provider.servicios);
  document.getElementById('prov-tax-id').value = await leerCuit(provider.id, provider.tax_id);
  document.getElementById('prov-matricula').value = provider.matricula || '';
  document.getElementById('prov-website').value = provider.website_url || '';
@@ -462,6 +483,7 @@ import * as ST from './state.js';
  owner_id: ST.authState.user.id,
  business_name: document.getElementById('prov-business-name').value.trim(),
  category_id: document.getElementById('prov-category').value || null,
+ ...serviciosElegidos(),
  tax_id: normalizarCuit(document.getElementById('prov-tax-id').value),
  matricula: document.getElementById('prov-matricula').value.trim() || null,
  website_url: document.getElementById('prov-website').value.trim() || null,
@@ -483,7 +505,11 @@ import * as ST from './state.js';
  } else {
  // Los proveedores nuevos entran en estado "pending": no aparecen en el
  // mapa ni en las búsquedas públicas hasta que un admin los apruebe.
- const { data, error } = await ST.supabaseClient.from('providers').insert({ ...providerPayload, verification_status: 'pending' }).select('*').single();
+ let { data, error } = await ST.supabaseClient.from('providers').insert({ ...providerPayload, verification_status: 'pending' }).select('*').single();
+ if (error && 'servicios' in providerPayload && ['PGRST204', '42703'].includes(error.code)) { // sin la 065
+ const { servicios, ...sinServicios } = providerPayload; void servicios;
+ ({ data, error } = await ST.supabaseClient.from('providers').insert({ ...sinServicios, verification_status: 'pending' }).select('*').single());
+ }
  if (error) throw error;
  provider = data;
  ST.providerState.provider = provider;
@@ -575,7 +601,7 @@ import * as ST from './state.js';
  ST.providerAddResults.innerHTML = `<p style="font-size:.875rem; color:var(--text-muted);">Sin resultados.</p>${proponerBtn}`;
  return;
  }
- ST.providerAddResults.innerHTML = results.map(item => `
+ ST.providerAddResults.innerHTML = results.map(item => item.rubro === 'Alquiler' ? filaAlquiler(item) : `
  <div class="provider-search-row">
  <div class="provider-search-row-info">
  <strong>${ST.escapeHtml(item.denominacion)}</strong><br>
@@ -696,12 +722,56 @@ import * as ST from './state.js';
  }
  }
 
+ // (07/12, migración 069) Equipos en alquiler: período, horas por día y condiciones con checks
+ const PERIODOS_ALQ = [['hora', 'Por hora'], ['dia', 'Por día'], ['semana', 'Por semana'], ['mes', 'Por mes']];
+ const CONDICIONES_ALQ = [['puesto_en_obra', 'Puesto en obra (con flete)', true], ['operador', 'Con operador', false], ['combustible', 'Con combustible', false], ['deposito', 'Pide depósito o garantía', false]];
+ function periodoDeUnidad(u) { u = String(u || '').toLowerCase(); return u.startsWith('h') ? 'hora' : u.startsWith('sem') ? 'semana' : u.startsWith('mes') ? 'mes' : 'dia'; }
+ function filaAlquiler(item) {
+ const id = item.id, per = periodoDeUnidad(item.unidadVenta);
+ return `
+ <div class="provider-search-row prov-alq">
+ <div class="provider-search-row-info">
+ <strong>${ST.escapeHtml(item.denominacion)}</strong><br>
+ <span style="color:var(--text-muted); font-size:0.75rem;">${ST.escapeHtml(item.id)} · Alquiler de equipos</span>
+ </div>
+ <div class="provider-search-row-controls">
+ <select id="prov-alq-per-${id}" aria-label="Período">${PERIODOS_ALQ.map(([k, n]) => `<option value="${k}"${k === per ? ' selected' : ''}>${n}</option>`).join('')}</select>
+ <input type="number" id="prov-price-${id}" placeholder="Precio" min="0" step="0.01" aria-label="Precio">
+ <label class="prov-alq-horas">Un día son <input type="number" id="prov-alq-horas-${id}" value="8" min="1" max="24" step="1" aria-label="Horas por día"> h</label>
+ <button class="btn-computo" style="padding: 6px 12px; font-size: .8125rem;" onclick="window.nexoBraApp.addOfferFromSearch('${id}')">Agregar</button>
+ </div>
+ <div class="prov-alq-checks">${CONDICIONES_ALQ.map(([k, n, def]) => `<label><input type="checkbox" id="prov-alq-${k}-${id}"${def ? ' checked' : ''}> ${n}</label>`).join('')}</div>
+ <p class="prov-alq-nota">Te recomendamos cargar el precio <b>puesto en obra</b>; el resto (traslado lejos, horas extra, depósito) se coordina con cada cliente. Para nosotros un día son 8 h; si tu día es otro (por ejemplo un volquete, 24 h), cambialo.</p>
+ </div>`;
+ }
+ async function addOfferAlquiler(material) {
+ const id = material.id;
+ const price = parseFloat(document.getElementById(`prov-price-${id}`).value);
+ if (!price || price <= 0) { ST.showToast('Ingresá un precio válido.'); return; }
+ const periodo = document.getElementById(`prov-alq-per-${id}`).value;
+ const horas = Math.round(Number(document.getElementById(`prov-alq-horas-${id}`).value) || 8);
+ if (periodo !== 'hora' && (horas < 1 || horas > 24)) { ST.showToast('Las horas por día van de 1 a 24.'); return; }
+ const condiciones = CONDICIONES_ALQ.map(([k]) => k).filter(k => document.getElementById(`prov-alq-${k}-${id}`)?.checked);
+ const base = {
+ branch_id: ST.providerState.branch.id, material_id: id, price_kind: 'sale', amount: price,
+ unit: { hora: 'hs', dia: 'día', semana: 'semana', mes: 'mes' }[periodo], status: 'pending', reported_at: new Date().toISOString()
+ };
+ let { error } = await ST.supabaseClient.from('provider_offers').insert({ ...base, alq_periodo: periodo, alq_horas_dia: periodo === 'hora' ? null : horas, alq_condiciones: condiciones });
+ if (error && (error.code === 'PGRST204' || error.code === '42703')) ({ error } = await ST.supabaseClient.from('provider_offers').insert(base)); // sin la migración 069
+ if (error) { ST.showToast('No se pudo agregar: ' + error.message); return; }
+ ST.showToast(`Agregado: ${material.denominacion.substring(0, 30)} (pendiente de aprobación)`);
+ ST.providerAddSearch.value = '';
+ ST.providerAddResults.innerHTML = '';
+ loadProviderCatalog();
+ }
+
  export async function addOfferFromSearch(materialId) {
  if (!ST.providerState.branch) {
  ST.showToast('Primero guardá tus datos comerciales (sucursal) arriba.');
  return;
  }
  const material = NEXOBRA_DATA.find(m => m.id === materialId);
+ if (material && material.rubro === 'Alquiler') { await addOfferAlquiler(material); return; }
  const price = parseFloat(document.getElementById(`prov-price-${materialId}`).value);
  if (!price || price <= 0) {
  ST.showToast('Ingresá un precio válido.');

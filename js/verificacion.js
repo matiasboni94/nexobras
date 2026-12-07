@@ -23,7 +23,7 @@ const diasHasta = (iso) => Math.max(0, Math.ceil((new Date(iso) - Date.now()) / 
 let estado = null;        // respuesta de mi_cuenta_estado()
 let cargadoPara = null;   // id del usuario de ese estado
 let cargando = null;
-let ui = { metodo: null, telefono: null, enviando: false };
+let ui = { metodo: null, telefono: null, enviando: false, archivos: null, foto: null, constancia: null };
 
 /** Trae el estado de la cuenta (verificación y plan). Devuelve null sin sesión. */
 export async function cargarEstado(forzar = false) {
@@ -164,9 +164,75 @@ export async function pintarEnPerfil() {
     await cargarEstado();
   }
   if (!estado || estado.sinMigracion) { root.innerHTML = ''; const pr = document.getElementById('plan-root'); if (pr) pr.innerHTML = ''; return; }
+  if (estado.pendiente?.metodo === 'documento' && ui.archivos == null) {
+    try { const { data, error } = await ST.supabaseClient.rpc('mi_verificacion_archivos'); ui.archivos = error ? 0 : (Number(data) || 0); } catch (err) { ui.archivos = 0; }
+  }
   root.innerHTML = htmlVerificacion();
   const pr = document.getElementById('plan-root');
   if (pr) pr.innerHTML = htmlPlan();
+}
+
+// (02/12) S02: verificación con documentos (constancia de CUIT y foto con el código escrito a mano)
+const TXT_PRIVADO = 'Estos archivos los usamos solo para confirmar tu identidad: no se publican, no se comparten y los borramos apenas revisamos tu pedido.';
+const esComercio = () => ST.authState.profile?.perfil === 'materiales' || ST.authState.profile?.role === 'provider' || !!ST.providerState?.provider;
+function htmlDocumentos(p) {
+  if (ui.archivos > 0) {
+    return `<p><b>Recibimos tus archivos.</b> Los revisamos a mano y te queda verificado acá.</p>
+      <p class="trb-muted trb-chico">Código de referencia: ${esc(p.codigo)} · vence el ${esc(fecha(p.vence_at))}. ${TXT_PRIVADO}</p>`;
+  }
+  const req = esComercio();
+  return `<p>Escribí a mano en un papel <b>tu código y la fecha de hoy</b>, y sacale una foto donde se vea el papel junto al frente de tu local (o con vos en tu lugar de trabajo).</p>
+    <p class="ver-codigo" aria-label="Tu código">${esc(p.codigo)}</p>
+    <label class="trb-campo" for="ver-foto"><span>Foto con el código</span><input id="ver-foto" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label>
+    <label class="trb-campo" for="ver-constancia"><span>Constancia de inscripción de CUIT (ARCA)${req ? '' : ' <small>(si tenés)</small>'}</span><input id="ver-constancia" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"></label>
+    <div class="ver-botones"><button type="button" class="btn-computo" data-ver="doc-enviar"${ui.enviando ? ' disabled' : ''}>${ui.enviando ? 'Enviando…' : 'Enviar para revisar'}</button>
+    <button type="button" class="casa-link" data-ver="volver-otro">Usar otro método</button></div>
+    <p class="trb-muted trb-chico">${TXT_PRIVADO} La constancia la sacás gratis en la web de ARCA con tu clave fiscal (a validar el nombre exacto del trámite).</p>`;
+}
+async function enviarDocumentos() {
+  const foto = document.getElementById('ver-foto')?.files?.[0];
+  const cons = document.getElementById('ver-constancia')?.files?.[0];
+  if (!foto) { ST.showToast('Falta la foto con el código.'); return; }
+  if (!cons && esComercio()) { ST.showToast('Falta la constancia de CUIT.'); return; }
+  if (cons && cons.size > 5 * 1024 * 1024) { ST.showToast('La constancia pesa más de 5 MB.'); return; }
+  ui.enviando = true; pintarEnPerfil();
+  const uid = ST.authState.user.id, base = `${uid}/${Date.now()}`;
+  const rutas = [];
+  try {
+    const blob = await achicar(foto);
+    const r1 = `${base}-foto.jpg`;
+    const { error: e1 } = await ST.supabaseClient.storage.from('verificaciones').upload(r1, blob, { contentType: 'image/jpeg', upsert: false });
+    if (e1) throw e1;
+    rutas.push(r1);
+    if (cons) {
+      const pdf = cons.type === 'application/pdf';
+      const b2 = pdf ? cons : await achicar(cons);
+      const r2 = `${base}-constancia.${pdf ? 'pdf' : 'jpg'}`;
+      const { error: e2 } = await ST.supabaseClient.storage.from('verificaciones').upload(r2, b2, { contentType: pdf ? 'application/pdf' : 'image/jpeg', upsert: false });
+      if (e2) throw e2;
+      rutas.push(r2);
+    }
+    const { error } = await ST.supabaseClient.rpc('verificacion_adjuntar', { p_archivos: rutas });
+    if (error) throw error;
+    ui.archivos = rutas.length;
+    ST.logEvent('verificacion_pedida', 'documento');
+    ST.showToast('Listo: lo revisamos y te avisamos acá.');
+  } catch (err) {
+    if (rutas.length) ST.supabaseClient.storage.from('verificaciones').remove(rutas).catch(() => {});
+    ST.showToast('No se pudo enviar: ' + (err?.message || 'probá de nuevo'));
+  }
+  ui.enviando = false; pintarEnPerfil();
+}
+// Achica una imagen a JPEG (lado mayor 1600 px): pesa menos y se le borran los datos de ubicación (EXIF)
+async function achicar(file) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const b = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
+  if (!b) throw new Error('No se pudo leer la imagen.');
+  return b;
 }
 
 function waLink(num, codigo) {
@@ -183,7 +249,9 @@ function htmlVerificacion() {
       <p class="trb-muted">Podés escribir reseñas, publicar y responder pedidos de presupuesto, y tu foto se ve en público.</p>`;
   } else if (e.pendiente) {
     const p = e.pendiente;
-    if (p.metodo === 'whatsapp' && e.whatsapp) {
+    if (p.metodo === 'documento') {
+      cuerpo = htmlDocumentos(p);
+    } else if (p.metodo === 'whatsapp' && e.whatsapp) {
       cuerpo = `<p>Mandá este código por WhatsApp al número de NEXOBRA:</p>
         <p class="ver-codigo" aria-label="Tu código">${esc(p.codigo)}</p>
         <div class="ver-botones"><a class="btn-computo ver-wa" href="${esc(waLink(e.whatsapp, p.codigo))}" target="_blank" rel="noopener">Abrir WhatsApp con el código</a>
@@ -206,6 +274,7 @@ function htmlVerificacion() {
       <div class="ver-botones">
         ${e.whatsapp ? `<button type="button" class="btn-computo" data-ver="wa"${ui.enviando ? ' disabled' : ''}>Verificar por WhatsApp</button>` : ''}
         <button type="button" class="${e.whatsapp ? 'casa-link' : 'btn-computo'}" data-ver="manual">${e.whatsapp ? 'Prefiero que me llamen' : 'Pedir verificación'}</button>
+        <button type="button" class="casa-link" data-ver="doc">${esComercio() ? 'Con la constancia de CUIT y una foto del local' : 'Con una foto y documentos'}</button>
       </div>`;
   }
   return `<section class="cta-card ver-card" aria-labelledby="ver-titulo">
@@ -255,7 +324,10 @@ async function onClick(e) {
   if (a === 'manual' || a === 'cambiar') { ui.metodo = 'manual'; if (a === 'cambiar') await iniciar('manual-form'); else pintarEnPerfil(); return; }
   if (a === 'volver') { ui.metodo = null; pintarEnPerfil(); return; }
   if (a === 'wa') { await iniciar('whatsapp'); return; }
-  if (a === 'manual-enviar') { await iniciar('manual'); }
+  if (a === 'manual-enviar') { await iniciar('manual'); return; }
+  if (a === 'doc') { await iniciar('documento'); return; }
+  if (a === 'doc-enviar') { await enviarDocumentos(); return; }
+  if (a === 'volver-otro') { estado.pendiente = null; ui.metodo = null; pintarEnPerfil(); }
 }
 
 async function iniciar(metodo) {
@@ -264,7 +336,7 @@ async function iniciar(metodo) {
   }
   const tel = (document.getElementById('ver-telefono')?.value || ui.telefono || ST.authState.profile?.phone || '').trim();
   if (metodo === 'manual' && tel.replace(/\D/g, '').length < 8) { ST.showToast('Dejá un teléfono con característica, por ejemplo 3755 412345.'); return; }
-  ui.enviando = true; pintarEnPerfil();
+  ui.enviando = true; ui.archivos = null; pintarEnPerfil();
   const { data, error } = await ST.supabaseClient.rpc('verificacion_iniciar', { p_metodo: metodo, p_telefono: metodo === 'manual' ? tel : null });
   ui.enviando = false;
   if (error) { ST.showToast(error.message || 'No se pudo pedir la verificación.'); pintarEnPerfil(); return; }

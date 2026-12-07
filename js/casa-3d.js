@@ -83,6 +83,124 @@ function aberturas(geo) {
   geo.wins.forEach(w => { const r = rooms.find(x => x.id === w.r); if (!r) return; const h = w.h || 1.1; out.push({ ...pos(r, w.e, w.c - w.w / 2, w.w), y0: 2.1 - h, y1: 2.1, tipo: 'ventana' }); });
   return out;
 }
+// (07/12, Ronda D) Muebles orientativos en el piso del 3D de Armá tu casa (vista de arriba), como en
+// las láminas de las viviendas tipo: cama y mesas de luz en los dormitorios, sillón y mesa con sillas
+// en el estar, mesada con pileta y anafe en la cocina, y ducha, inodoro y lavatorio en el baño.
+// Se apoyan contra la pared que no tiene puertas (y, si se puede, tampoco ventanas).
+function amueblar(cx, geo, X, Y, px) {
+  const abs = aberturas(geo);
+  const lineas = '#6B7280', blanco = '#FFFFFF';
+  const caja = (u0, v0, u1, v1, fill = blanco, rad = 4) => {
+    const x = X(Math.min(u0, u1)), y = Y(Math.min(v0, v1)), w = Math.abs(u1 - u0) * px, h = Math.abs(v1 - v0) * px;
+    cx.beginPath(); if (cx.roundRect) cx.roundRect(x, y, w, h, rad); else cx.rect(x, y, w, h);
+    cx.fillStyle = fill; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = lineas; cx.stroke();
+  };
+  const circulo = (u, v, rM, fill = blanco) => { cx.beginPath(); cx.arc(X(u), Y(v), rM * px, 0, Math.PI * 2); cx.fillStyle = fill; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = lineas; cx.stroke(); };
+  // Paredes del ambiente: largo, profundidad y si tienen puertas o ventanas
+  const paredes = (r) => ['u0', 'u1', 'v0', 'v1'].map(e => {
+    const g = edge(r, e), eje = g.du === 0 ? 'v' : 'u', c = g.du === 0 ? g.su : g.sv;
+    const a0 = eje === 'v' ? r.v0 : r.u0, a1 = eje === 'v' ? r.v1 : r.u1;
+    const en = abs.filter(o => o.eje === eje && Math.abs(o.c - c) < 0.2 && o.b > a0 + 0.05 && o.a < a1 - 0.05);
+    // pared que no existe: el ambiente sigue en otro del mismo grupo (estar y cocina integrados, pasillo)
+    const abierta = geo.rooms.some(x => x !== r && !x.semi && grupo(x) === grupo(r) && (eje === 'v'
+      ? (Math.abs(x.u1 - c) < 0.05 || Math.abs(x.u0 - c) < 0.05) && x.v1 > a0 + 0.05 && x.v0 < a1 - 0.05
+      : (Math.abs(x.v1 - c) < 0.05 || Math.abs(x.v0 - c) < 0.05) && x.u1 > a0 + 0.05 && x.u0 < a1 - 0.05));
+    return { e, ln: g.ln, prof: eje === 'v' ? r.u1 - r.u0 : r.v1 - r.v0, puerta: abierta || en.some(o => o.tipo === 'puerta'), ventana: en.some(o => o.tipo === 'ventana') };
+  });
+  // Rectángulo de un mueble de ancho W (a lo largo de la pared) y fondo F, centrado en "c" (desde el inicio de la pared)
+  const contra = (r, e, W, F, c) => {
+    if (e === 'u0') return [r.u0, r.v0 + c - W / 2, r.u0 + F, r.v0 + c + W / 2];
+    if (e === 'u1') return [r.u1 - F, r.v0 + c - W / 2, r.u1, r.v0 + c + W / 2];
+    if (e === 'v0') return [r.u0 + c - W / 2, r.v0, r.u0 + c + W / 2, r.v0 + F];
+    return [r.u0 + c - W / 2, r.v1 - F, r.u0 + c + W / 2, r.v1];
+  };
+  // Punto a "d" metros de la pared e, a "c" metros desde su inicio
+  const punto = (r, e, c, d) => e === 'u0' ? [r.u0 + d, r.v0 + c] : e === 'u1' ? [r.u1 - d, r.v0 + c] : e === 'v0' ? [r.u0 + c, r.v0 + d] : [r.u0 + c, r.v1 - d];
+  const elegir = (r, W, F, sinVentana = true) => {
+    const ok = paredes(r).filter(p => !p.puerta && p.ln >= W && p.prof >= F + 0.5);
+    ok.sort((a, b) => (sinVentana ? (a.ventana - b.ventana) : 0) || b.ln - a.ln);
+    return ok[0] || null;
+  };
+  const opuesta = { u0: 'u1', u1: 'u0', v0: 'v1', v1: 'v0' };
+  geo.rooms.forEach(r => {
+    if (r.semi || r.noLabel) return;
+    const nombre = String(r.n || '').toLowerCase();
+    if (/^d|dormitorio/.test(r.id) || nombre.startsWith('dormitorio')) {
+      const doble = r.id === 'd1' || /dormitorio 1|principal/.test(nombre);
+      const BW = doble ? 1.4 : 0.9, BL = 1.9;
+      const p = elegir(r, BW + (doble ? 0.9 : 0.5), BL) || elegir(r, BW, BL, false);
+      if (!p) return;
+      const c = p.ln / 2;
+      const [u0, v0, u1, v1] = contra(r, p.e, BW, BL, c);
+      caja(u0, v0, u1, v1);
+      // almohadas contra la pared y el doblez de la frazada
+      const n = doble ? 2 : 1;
+      for (let i = 0; i < n; i++) {
+        const w = (BW - 0.15) / n;
+        const sub = contra(r, p.e, w - 0.08, 0.3, c - (BW - 0.15) / 2 + w * (i + 0.5));
+        const k = 0.05; const dd = p.e === 'u0' ? [k, 0] : p.e === 'u1' ? [-k, 0] : p.e === 'v0' ? [0, k] : [0, -k];
+        caja(sub[0] + dd[0], sub[1] + dd[1], sub[2] + dd[0], sub[3] + dd[1], '#F3F4F6', 6);
+      }
+      const [fa, fb] = punto(r, p.e, c - BW / 2, 0.75), [fc, fd] = punto(r, p.e, c + BW / 2, 0.75);
+      cx.beginPath(); cx.moveTo(X(fa), Y(fb)); cx.lineTo(X(fc), Y(fd)); cx.lineWidth = 2; cx.strokeStyle = lineas; cx.stroke();
+      // mesas de luz
+      if (p.ln >= BW + 1.0) [-1, 1].forEach(sg => { const m = contra(r, p.e, 0.45, 0.4, c + sg * (BW / 2 + 0.3)); caja(...m); });
+      return;
+    }
+    if (r.banio) {
+      const pd = paredes(r).find(x => x.puerta);
+      const p = pd ? paredes(r).find(x => x.e === opuesta[pd.e]) : paredes(r).sort((a, b) => b.ln - a.ln)[0];
+      if (!p) return;
+      const L = p.ln;
+      // ducha en una punta, inodoro al medio, lavatorio en la otra punta
+      const du = Math.min(0.85, L * 0.42);
+      const d = contra(r, p.e, du, Math.min(0.85, p.prof - 0.3), du / 2 + 0.02); caja(...d, '#EEF4FA', 2);
+      const [dc, dv] = punto(r, p.e, du / 2, Math.min(0.85, p.prof - 0.3) / 2); circulo(dc, dv, 0.04, '#9CA3AF');
+      if (L >= du + 0.55) {
+        const ci = du + Math.min(0.45, (L - du) / 2);
+        const t = contra(r, p.e, 0.4, 0.18, ci); caja(...t, blanco, 3);
+        const [iu, iv] = punto(r, p.e, ci, 0.42); cx.beginPath(); cx.ellipse(X(iu), Y(iv), (p.e[0] === 'u' ? 0.24 : 0.18) * px, (p.e[0] === 'u' ? 0.18 : 0.24) * px, 0, 0, Math.PI * 2); cx.fillStyle = blanco; cx.fill(); cx.lineWidth = 2; cx.strokeStyle = lineas; cx.stroke();
+      }
+      if (L >= du + 1.05) { const l = contra(r, p.e, 0.5, 0.4, L - 0.32); caja(...l, blanco, 10); const [lu, lv] = punto(r, p.e, L - 0.32, 0.22); circulo(lu, lv, 0.1, '#F3F4F6'); }
+      return;
+    }
+    if (r.cocina) {
+      if (geo.mueblesCocina === 'no') return;
+      const p = paredes(r).filter(x => !x.puerta && x.prof >= 1.4).sort((a, b) => (a.ventana - b.ventana) * 0 || b.ln - a.ln)[0];
+      if (!p) return;
+      const largo = Math.min(p.ln - 0.1, 3.0);
+      const ini = 0.05;
+      const m = contra(r, p.e, largo, 0.6, ini + largo / 2); caja(...m, '#F9FAFB', 2);
+      // pileta y anafe
+      const pi = contra(r, p.e, 0.55, 0.4, ini + largo * 0.3); const k = 0.08, dd = p.e === 'u0' ? [k, 0] : p.e === 'u1' ? [-k, 0] : p.e === 'v0' ? [0, k] : [0, -k];
+      caja(pi[0] + dd[0], pi[1] + dd[1], pi[2] + dd[0], pi[3] + dd[1], '#E5EEF6', 6);
+      if (largo >= 1.5) { const ca = ini + largo * 0.72; [[-0.12, 0.18], [0.12, 0.18], [-0.12, 0.42], [0.12, 0.42]].forEach(([a, b]) => { const [qu, qv] = punto(r, p.e, ca + a, b); circulo(qu, qv, 0.08); }); }
+      // heladera en la otra pared, si entra
+      const q = paredes(r).find(x => x.e !== p.e && !x.puerta && x.e !== opuesta[p.e] && x.ln >= 1.4);
+      if (q) { const h = contra(r, q.e, 0.7, 0.7, q.ln - 0.4); caja(...h, blanco, 3); }
+      return;
+    }
+    if (/estar|comedor/.test(nombre)) {
+      const ancho = r.u1 - r.u0, alto = r.v1 - r.v0;
+      const sof = elegir(r, 2.4, 3.0);
+      if (sof) { const s2 = contra(r, sof.e, 2.0, 0.85, sof.ln / 2); caja(...s2, '#F3F4F6', 8); const b = contra(r, sof.e, 1.8, 0.22, sof.ln / 2); caja(...b, '#E5E7EB', 6); }
+      // mesa de comedor con 6 sillas, en la otra mitad
+      const largaU = ancho >= alto;
+      let cu = (r.u0 + r.u1) / 2, cv = (r.v0 + r.v1) / 2;
+      if (sof) { const lejos = sof.e === 'u0' ? [1, 0] : sof.e === 'u1' ? [-1, 0] : sof.e === 'v0' ? [0, 1] : [0, -1]; const dist = (sof.e[0] === 'u' ? ancho : alto) * 0.22; cu += lejos[0] * dist; cv += lejos[1] * dist; }
+      const TL = Math.min(1.6, (largaU ? ancho : alto) - 1.4), TW = 0.9;
+      if (TL < 0.8) return;
+      const [hu, hv] = largaU ? [TL / 2, TW / 2] : [TW / 2, TL / 2];
+      [-1, 0, 1].forEach(i => [-1, 1].forEach(sg => {
+        const su = largaU ? cu + i * TL / 3 : cu + sg * (hu + 0.22), sv = largaU ? cv + sg * (hv + 0.22) : cv + i * TL / 3;
+        if (TL < 1.2 && i !== 0 && i !== -1) return;
+        caja(su - 0.2, sv - 0.2, su + 0.2, sv + 0.2, blanco, 4);
+      }));
+      caja(cu - hu, cv - hv, cu + hu, cv + hv, '#F9FAFB', 4);
+    }
+  });
+}
+
 // Función de altura del techo (cara superior) según el tipo
 function funcionTecho(geo, rects) {
   const HM = geo.HM, pend = geo.pend, AL = geo.techo === 'plana' ? 0 : geo.AL;
@@ -736,10 +854,17 @@ class Visor {
       rooms.forEach(r => {
         const x = (r.u0 - bu0) * px, y = (r.v0 - bv0) * px, w = (r.u1 - r.u0) * px, hh = (r.v1 - r.v0) * px;
         cx.fillStyle = r.semi ? '#E9DCC6' : (r.banio || r.cocina) ? '#DDE8F2' : '#F3ECE0'; cx.fillRect(x, y, w, hh);
+      });
+      // (07/12, Ronda D) muebles orientativos, debajo de los nombres
+      try { amueblar(cx, geo, (u) => (u - bu0) * px, (v) => (v - bv0) * px, px); } catch (e) { /* sin muebles */ }
+      rooms.forEach(r => {
+        const x = (r.u0 - bu0) * px, y = (r.v0 - bv0) * px, w = (r.u1 - r.u0) * px, hh = (r.v1 - r.v0) * px;
         if (r.n && !r.noLabel) {
           // (02/12) si la casa está espejada por la orientación, las letras se dan vuelta para que se lean
           cx.save(); cx.translate(x + w / 2, y + hh / 2); cx.scale(this.inv ? -1 : 1, this.sz < 0 ? -1 : 1);
-          cx.fillStyle = '#1F2937'; cx.font = `700 ${Math.max(14, Math.min(26, w / 7))}px Inter, Arial, sans-serif`; cx.textAlign = 'center';
+          cx.font = `700 ${Math.max(14, Math.min(26, w / 7))}px Inter, Arial, sans-serif`; cx.textAlign = 'center';
+          { const tw = cx.measureText(r.n).width + 16, fs = Math.max(14, Math.min(26, w / 7)); cx.fillStyle = 'rgba(255,255,255,0.78)'; cx.beginPath(); if (cx.roundRect) cx.roundRect(-tw / 2, -fs - 2, tw, fs + 34, 6); else cx.rect(-tw / 2, -fs - 2, tw, fs + 34); cx.fill(); }
+          cx.fillStyle = '#18181B';
           cx.fillText(r.n, 0, 0); cx.font = `400 ${Math.max(12, Math.min(20, w / 9))}px Inter, Arial, sans-serif`; cx.fillStyle = '#4B5563';
           cx.fillText(`${((r.u1 - r.u0) * (r.v1 - r.v0)).toFixed(1).replace('.', ',')} m²`, 0, 24);
           cx.restore();

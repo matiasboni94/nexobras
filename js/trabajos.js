@@ -1,22 +1,41 @@
 // NEXOBRA - trabajos.js
 // ============================================================================
-// (24/11) "PEDÍ PRESUPUESTO" (prueba cerrada). Un vecino publica un trabajo
+// (24/11) "PEDÍ PRESUPUESTO". Un vecino publica un trabajo
 // cerrado (vereda, contrapiso, revoque, pintura...) con sus medidas. El precio
 // de referencia sale de las APU del mes. Los prestadores de servicios aprobados
 // ofertan un % por encima o por debajo de esa referencia. El vecino compara
 // precio, plazo, reseñas y sellos, y elige.
 // Base de datos: migración 045 (tablas trabajos / trabajo_ofertas y sus RPC).
+// (07/12, migración 064) El vecino ya no ve la referencia: la ve el prestador como
+// guía y oferta el precio que quiera, entre un piso y un techo (40 % y 400 % de la
+// referencia, configurables). El vecino puede sumar hasta 5 fotos. Abierto a todos.
 // La composición de cada trabajo con APU es un borrador: a validar por Matías.
+// (07/12, migración 066) Más flexible: la persona escribe qué necesita y le
+// sugerimos el trabajo; si no está en la lista, lo pide como "otro trabajo" del
+// rubro (sin referencia). Cómo se mide y qué foto sirve, por trabajo. Si compra
+// los materiales, ve la lista aproximada (APU) y la pasa a la Calculadora para
+// pedir precio a comercios. El vecino compara más barata, promedio y más cara.
 // ============================================================================
 import * as Apu from './apu.js';
 import * as Auth from './auth.js';
 import * as ST from './state.js';
-import * as Ver from './verificacion.js'; // (01/12) publicar y ofertar piden perfil verificado (migración 054)
+import * as Ver from './verificacion.js';
+import * as Push from './push.js'; // (07/12) notificaciones push (migración 068) // (01/12) publicar y ofertar piden perfil verificado (migración 054)
 
 const esc = (t) => ST.escapeHtml(String(t ?? ''));
 const f = (n, d = 1) => Number(n).toLocaleString('es-AR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const money = (n) => '$ ' + Math.round(Number(n) || 0).toLocaleString('es-AR');
-const PCT_MIN = -30, PCT_MAX = 50;
+const MAX_FOTOS = 5;
+const SERVICIO_TXT = { general: 'obra general', albanileria: 'albañilería', colocador: 'pisos y revestimientos', pintura: 'pintura', techos: 'techos',
+ carpinteria: 'carpintería', seco: 'construcción en seco', plomeria_gas: 'plomería y gas', electricidad: 'electricidad', herreria: 'herrería' };
+// (07/12) Calificación de las dos partes, atada al pedido (migración 065)
+function formCalif(trabajoId, aQuien, ejemplo) {
+ const c = S.calif[trabajoId] || { r: 0, txt: '' };
+ return `<div class="trb-calif"><p><b>Calificá ${esc(aQuien)}</b> <small class="trb-muted">(queda como trabajo concretado por NEXOBRA)</small></p>
+ <div class="trb-estrellas" role="radiogroup" aria-label="Calificación">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="${c.r === n}" aria-label="${n} ${n === 1 ? 'estrella' : 'estrellas'}" class="${n <= c.r ? 'on' : ''}" data-trb="estrella:${trabajoId}|${n}">★</button>`).join('')}</div>
+ <textarea rows="2" maxlength="500" data-trb-calif="${trabajoId}" placeholder="${esc(ejemplo)} (opcional)">${esc(c.txt)}</textarea>
+ <button type="button" class="btn-computo" data-trb="calificar:${trabajoId}"${c.r ? '' : ' disabled'}>Enviar calificación</button></div>`;
+}
 
 // Trabajos cerrados. apus: [id de APU, cantidad de APU por unidad del trabajo
 // (o función de las medidas)]. oficio: palabras para reconocer el rubro del
@@ -67,10 +86,56 @@ const TRABAJOS = [
  apus: [[25, 1]], incluye: 'Machimbre colocado bajo la estructura.', noIncluye: 'Barniz (se pide aparte) ni aislación.' }
 ];
 const tipoDe = (id) => TRABAJOS.find(t => t.id === id);
+
+// (07/12, Q02) Pedido más flexible: la persona escribe con sus palabras y le
+// sugerimos el trabajo (o "otro trabajo" del rubro). Por cada trabajo: cómo se
+// mide, qué foto sirve y qué detalle le ayuda al prestador.
+const GUIA = {
+ vereda: { claves: ['vereda', 'acera', 'entrada del auto', 'entrada de auto', 'camino', 'patio de hormigon'], medir: 'Largo del frente por el ancho de la vereda. Si tiene partes de distinto ancho, medí cada rectángulo y sumalos.', foto: 'Una foto de la vereda de lejos, que se vea todo el frente, y una del estado del suelo.', detalle: 'Ej: la vereda vieja ya está sacada, hay que dejar entrada para el auto…' },
+ contrapiso: { claves: ['contrapiso', 'contra piso', 'base del piso', 'hormigon pobre', 'nivelar el piso', 'piso de tierra'], medir: 'Largo por ancho del ambiente, de pared a pared. Si tiene forma de L, dividilo en dos rectángulos y sumalos.', foto: 'Una foto del ambiente como está hoy (tierra, escombro, piso viejo).', detalle: 'Ej: es para un dormitorio, el suelo ya está compactado…' },
+ carpeta: { claves: ['carpeta', 'alisado', 'hidrofug', 'nivelacion'], medir: 'Largo por ancho del ambiente, de pared a pared.', foto: 'Una foto del contrapiso como está hoy.', detalle: 'Ej: va abajo de un piso cerámico, el contrapiso ya está hecho…' },
+ 'piso-ceramico': { claves: ['piso', 'ceramic', 'porcelanat', 'baldosa', 'zocalo', 'embaldos', 'colocar piso', 'poner piso'], medir: 'Largo por ancho del ambiente, de pared a pared. Los zócalos los calculamos solos con el perímetro.', foto: 'Una foto del piso como está hoy y, si ya lo compraste, una de la caja del piso.', detalle: 'Ej: porcelanato 60×60 que ya compré, hay que sacar el piso viejo…' },
+ 'revoque-int': { claves: ['revoc', 'revoque', 'reboc', 'grueso y fino', 'enlucid', 'interior', 'adentro', 'pieza', 'habitacion'], medir: 'Largo por alto de cada pared y sumalas. Descontá las puertas y ventanas (ancho por alto de cada una).', foto: 'Una foto de la pared de lejos y una de cerca: que se vea si hay grietas, humedad o ladrillo a la vista.', detalle: 'Ej: pared nueva de ladrillo hueco, sin revocar; tiene una mancha de humedad abajo…' },
+ 'revoque-ext': { claves: ['revoque exterior', 'revocar el frente', 'frente', 'fachada', 'afuera', 'exterior', 'medianera'], medir: 'Largo por alto de cada pared de afuera y sumalas. Descontá puertas y ventanas.', foto: 'Una foto de la pared de afuera de lejos y una de cerca. Contanos si hay que trabajar en altura.', detalle: 'Ej: es el frente de la casa, hay que hacer andamio porque es alto…' },
+ 'pared-18': { claves: ['pared', 'muro', 'levantar', 'ladrillo', 'mamposter', 'tabique', 'cerrar'], medir: 'Largo por alto de la pared nueva. Descontá los huecos de puertas y ventanas.', foto: 'Una foto del lugar donde va la pared.', detalle: 'Ej: cerrar la galería para hacer una pieza, ya hay contrapiso…' },
+ 'revest-bano': { claves: ['azulejo', 'revestimiento', 'revestir', 'bano', 'cocina', 'pared del bano'], medir: 'Ancho por alto de cada pared que lleva revestimiento (hasta donde llega) y sumalas, sin la puerta ni la ventana.', foto: 'Una foto de cada pared del baño o la cocina como está hoy.', detalle: 'Ej: azulejo 30×60 hasta el techo en la ducha y a 1,20 m en el resto…' },
+ 'pintura-int': { claves: ['pint', 'latex', 'interior', 'adentro', 'pieza', 'habitacion', 'cielorraso pintado'], medir: 'Paredes: largo por alto de cada una; techo: largo por ancho. Sumá todo y descontá puertas y ventanas grandes.', foto: 'Una foto de las paredes con buena luz: que se vea si hay humedad, manchas o pintura que se sale.', detalle: 'Ej: 2 piezas y el living, paredes y techo, colores claros…' },
+ 'pintura-ext': { claves: ['pintura exterior', 'pintar el frente', 'pintar afuera', 'frente', 'fachada', 'exterior', 'afuera', 'rejas'], medir: 'Largo por alto de cada pared de afuera y sumalas, sin puertas ni ventanas.', foto: 'Una foto del frente de lejos y una de cerca de la pintura vieja.', detalle: 'Ej: frente y una medianera, la pintura vieja se está saliendo…' },
+ 'techo-chapa': { claves: ['chapa', 'techo', 'gotera', 'cubierta', 'zinc', 'se llueve'], medir: 'Largo por ancho del techo, con los aleros. Si no podés subir, medí la casa desde abajo y sumale lo que sobresalen los aleros.', foto: 'Una foto del techo desde afuera y, si hay goteras, una de adentro donde gotea.', detalle: 'Ej: chapa sinusoidal oxidada, la estructura de madera está bien…' },
+ canaletas: { claves: ['canaleta', 'bajada', 'cano de lluvia', 'desague pluvial', 'agua de lluvia', 'rebalsa'], medir: 'El largo del borde del techo donde va la canaleta, y cuántas bajadas querés.', foto: 'Una foto del borde del techo donde va la canaleta.', detalle: 'Ej: la canaleta vieja está rota y rebalsa cuando llueve fuerte…' },
+ cielorraso: { claves: ['cielorraso', 'cielo raso', 'machimbre', 'techo de adentro', 'forrar el techo'], medir: 'Largo por ancho de cada ambiente y sumalos.', foto: 'Una foto del techo de adentro como está hoy.', detalle: 'Ej: machimbre de pino en 2 piezas, la estructura ya está…' }
+};
+// "Otro trabajo": rubros y palabras que los delatan
+const SERV_OTRO = ['albanileria', 'colocador', 'pintura', 'techos', 'carpinteria', 'seco', 'plomeria_gas', 'electricidad', 'herreria', 'general'];
+const RUBRO_CLAVES = {
+ electricidad: ['enchufe', 'toma', 'luz', 'electric', 'cable', 'tablero', 'disyuntor', 'termica', 'lampara', 'ventilador de techo', 'corto'],
+ plomeria_gas: ['cano', 'perdida', 'agua', 'canilla', 'griferia', 'inodoro', 'sanitario', 'calefon', 'termotanque', 'gas', 'cloaca', 'destap', 'pileta', 'tanque', 'ducha', 'pozo'],
+ herreria: ['reja', 'porton', 'herrer', 'soldar', 'baranda', 'metalic', 'escalera de hierro'],
+ carpinteria: ['puerta', 'ventana', 'mueble', 'placard', 'madera', 'carpinter', 'alacena', 'deck', 'pergola'],
+ seco: ['durlock', 'placa de yeso', 'construccion en seco', 'steel', 'tabique de placa'],
+ pintura: ['pint', 'latex', 'barniz', 'impermeabiliz'],
+ techos: ['techo', 'chapa', 'gotera', 'membrana', 'teja', 'zingu', 'se llueve'],
+ colocador: ['porcelanato', 'ceramic', 'piso', 'revestimiento', 'azulejo'],
+ albanileria: ['albanil', 'pared', 'revoque', 'revoc', 'contrapiso', 'vereda', 'hormigon', 'ladrillo', 'fisura', 'grieta', 'humedad', 'demoler', 'romper', 'ampliar', 'pieza nueva', 'obra']
+};
+const normaliza = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ñ/g, 'n');
+/** Qué trabajo (o rubro) parece ser lo que escribió: { trabajos: [mejores primero], servicio } */
+function detectar(texto) {
+ const q = ' ' + normaliza(texto).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+ const pesa = (claves) => claves.reduce((n, c) => n + (q.includes(normaliza(c)) ? (c.includes(' ') ? 3 : 2) : 0), 0);
+ const trabajos = TRABAJOS.map(t => ({ t, n: pesa(GUIA[t.id].claves) + (q.includes(normaliza(t.nombre)) ? 4 : 0) }))
+ .filter(x => x.n > 0).sort((a, b) => b.n - a.n).map(x => x.t);
+ let servicio = null, mejor = 0;
+ for (const [sv, claves] of Object.entries(RUBRO_CLAVES)) { const n = pesa(claves); if (n > mejor) { mejor = n; servicio = sv; } }
+ return { trabajos, servicio };
+}
+const OTRO_UNIDADES = [['gl', 'Trabajo completo'], ['m²', 'Metros cuadrados (m²)'], ['ml', 'Metros lineales (m)'], ['un', 'Unidades']];
 const LOCALIDADES = ['Oberá', 'Posadas', 'Leandro N. Alem', 'Campo Viera', 'Aristóbulo del Valle', 'Otra'];
 
 const S = {
- tab: 'pedir', tipo: 'vereda', medidas: {}, materiales: 'prestador', localidad: 'Oberá', barrio: '', descripcion: '', publicando: false,
+ tab: 'pedir', tipo: 'vereda', medidas: {}, q: '', verTodos: false, servicio: 'albanileria', otroCant: '1', otroUnidad: 'gl', materiales: 'prestador', localidad: 'Oberá', barrio: '', descripcion: '', publicando: false,
+ fotos: [], urls: {},
+ servicios: null, resenas: {}, calif: {}, avisoMail: null, pushEstado: null, pushPrefs: { pedidos: false, mis_trabajos: false }, pushExplica: '', pushMotivo: '', pushActivando: false, // (07/12) servicios del prestador, reseñas ya hechas por mí (por pedido) y borradores de calificación // (07/12) fotos elegidas para el pedido (File + vista previa) y links firmados de las fotos guardadas
  mios: null, abierto: '', ofertas: {}, nOfertas: {},
  paraOfertar: null, misOfertas: null, prestador: undefined, rubroPrestador: '', filtro: 'mio', borradores: {}, errorOfertar: ''
 };
@@ -112,6 +177,7 @@ export async function loadTrabajosView() {
  root.addEventListener('click', onClick);
  root.addEventListener('input', onInput);
  root.addEventListener('change', onChange);
+ root.addEventListener('click', (e) => { const sm = e.target.closest('details[data-trb-todos] > summary'); if (sm) S.verTodos = !sm.parentElement.open; });
  }
  if (!ST.apuCatalogState.loaded) {
  root.innerHTML = '<p class="trb-muted">Cargando los precios de referencia…</p>';
@@ -119,7 +185,7 @@ export async function loadTrabajosView() {
  }
  listo = true;
  render();
- if (ST.authState.user) { cargarMios(); cargarPrestador(); }
+ if (ST.authState.user) { cargarMios(); cargarPrestador(); cargarPrefsPush(); }
 }
 
 function render() {
@@ -135,58 +201,148 @@ function render() {
  else cuerpo = vistaOfertar();
  root.innerHTML = `
  <div class="trb-head">
- <div><span class="trb-beta">Prueba cerrada</span><h2 class="catalog-title">Pedí presupuesto</h2>
- <p class="catalog-subtitle">Publicá un trabajo con sus medidas y los prestadores de tu zona te ofertan. Todos parten del mismo precio de referencia, calculado con las APU del mes.</p></div>
+ <div><h2 class="catalog-title">Pedí presupuesto</h2>
+ <p class="catalog-subtitle">Publicá el trabajo que necesitás con sus medidas y fotos, y los prestadores de tu zona te mandan su precio. Comparás precio, plazo y reseñas, y elegís.</p></div>
  </div>
  ${tabs}
  ${cuerpo}`;
 }
 
-function vistaPedir() {
+const ICO_INFO = '<svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.3v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const avisoInfo = (html) => `<div class="nx-aviso nx-aviso-info nx-aviso-chico" role="note">${ICO_INFO}<div>${html}</div></div>`;
+const esOtro = () => S.tipo === 'otro';
+/** Datos del pedido según lo elegido: un trabajo de la lista o "otro trabajo" del rubro. */
+function pedidoActual() {
+ if (esOtro()) {
+ const cant = Number(String(S.otroCant).replace(',', '.'));
+ const u = OTRO_UNIDADES.find(x => x[0] === S.otroUnidad) ? S.otroUnidad : 'gl';
+ return { otro: true, nombre: `Otro trabajo de ${SERVICIO_TXT[S.servicio] || 'obra'}`, unidad: u, cant: Number.isFinite(cant) && cant > 0 ? cant : 1 };
+ }
  const T = tipoDe(S.tipo) || TRABAJOS[0], m = medidasDe(T), R = referencia(T, m);
+ return { otro: false, T, m, R, nombre: T.nombre, unidad: T.unidad, cant: R.cant };
+}
+function sugerencias() {
+ const q = S.q.trim();
+ if (q.length < 3) return '<p class="trb-muted trb-chico">Escribilo con tus palabras y te decimos qué trabajo es. También podés elegirlo de la lista.</p>';
+ const { trabajos, servicio } = detectar(q);
+ const chips = trabajos.slice(0, 3).map(t => `<button type="button" class="trb-sug${t.id === S.tipo ? ' on' : ''}" data-trb="tipo:${t.id}" aria-pressed="${t.id === S.tipo}"><b>${esc(t.nombre)}</b><small>${esc(t.grupo)} · por ${esc(t.unidad)}</small></button>`).join('');
+ const sv = servicio || (trabajos.length ? null : 'general');
+ const otro = sv ? `<button type="button" class="trb-sug trb-sug-otro${esOtro() && S.servicio === sv ? ' on' : ''}" data-trb="otro:${sv}" aria-pressed="${esOtro() && S.servicio === sv}"><b>${trabajos.length ? 'Otra cosa' : 'Otro trabajo'} de ${esc(SERVICIO_TXT[sv])}</b><small>Lo contás con tus palabras</small></button>` : '';
+ return `<p class="trb-chico">${trabajos.length ? '<b>Te entendimos.</b> Tocá el que corresponde:' : 'No está entre los trabajos de la lista, pero lo podés pedir igual:'}</p><div class="trb-sugs">${chips}${otro}</div>`;
+}
+function materialesPara(T, m) {
+ const cant = T.cant(m), items = [];
+ for (const [apuId, fac] of T.apus) {
+ const q = cant * (typeof fac === 'function' ? fac(m) : fac);
+ if (q > 0) { try { items.push(Apu.buildBudgetItem(apuId, q)); } catch (e) { /* sin esa APU */ } }
+ }
+ if (!items.length) return [];
+ try { return Apu.calcBudgetBreakdown(items, { kFactor: null }).materialesConsolidados.filter(x => x.cantidadAPedir > 0); } catch (e) { return []; }
+}
+function listaMateriales(P) {
+ const mats = materialesPara(P.T, P.m);
+ if (!mats.length) return '';
+ return `<div class="trb-mats">
+ <p><b>Materiales aproximados para ${f(P.cant, 2)} ${esc(P.unidad)}</b></p>
+ <ul>${mats.map(x => `<li><span>${esc(x.denominacion)}</span><b>${f(x.cantidadAPedir, 0)} ${esc(x.unidadCompra || x.unidad)}</b></li>`).join('')}</ul>
+ <p class="trb-chico trb-muted">Salen de los análisis de NEXOBRA, con el desperdicio incluido. Confirmalos con el que haga el trabajo antes de comprar.</p>
+ <button type="button" class="btn-computo btn-sec" data-trb="materiales:1">Pedir precio de estos materiales a comercios</button>
+ </div>`;
+}
+function vistaPedir() {
+ const P = pedidoActual(), T = P.T;
+ const G = P.otro ? null : GUIA[T.id];
  const grupos = [...new Set(TRABAJOS.map(t => t.grupo))];
  const tarjetas = grupos.map(g => `<div class="trb-grupo"><h4>${esc(g)}</h4><div class="trb-tipos">${TRABAJOS.filter(t => t.grupo === g).map(t => {
  const sinApu = referencia(t, medidasDe(t)).falta;
- return `<button type="button" class="trb-tipo${t.id === T.id ? ' on' : ''}" data-trb="tipo:${t.id}" aria-pressed="${t.id === T.id}"${sinApu ? ' aria-disabled="true" title="Todavía no tiene precio de referencia"' : ''}><b>${esc(t.nombre)}</b><small>por ${esc(t.unidad)}</small></button>`;
- }).join('')}</div></div>`).join('');
- const campos = T.medidas.map(([k, n, u, def]) => `<label class="trb-campo"><span>${esc(n)}</span><span class="trb-num"><input type="text" inputmode="decimal" data-trb-m="${T.id}.${k}" value="${f(m[k], u === 'un' ? 0 : 2)}" aria-label="${esc(n)} en ${esc(u)}"><em>${esc(u)}</em></span></label>`).join('');
- const refHtml = R.falta ? `<p class="trb-aviso">Este trabajo todavía no tiene precio de referencia (falta la APU ${R.falta}).</p>` : `
+ return `<button type="button" class="trb-tipo${!P.otro && t.id === T.id ? ' on' : ''}" data-trb="tipo:${t.id}" aria-pressed="${!P.otro && t.id === T.id}"${sinApu ? ' aria-disabled="true" title="Todavía no disponible"' : ''}><b>${esc(t.nombre)}</b><small>por ${esc(t.unidad)}</small></button>`;
+ }).join('')}</div></div>`).join('') + `<div class="trb-grupo"><h4>Otro trabajo</h4><div class="trb-tipos">${SERV_OTRO.map(sv => `<button type="button" class="trb-tipo${P.otro && S.servicio === sv ? ' on' : ''}" data-trb="otro:${sv}" aria-pressed="${P.otro && S.servicio === sv}"><b>${esc(SERVICIO_TXT[sv][0].toUpperCase() + SERVICIO_TXT[sv].slice(1))}</b><small>lo contás vos</small></button>`).join('')}</div></div>`;
+ const abrirLista = S.verTodos || !S.q.trim();
+ const campos = P.otro ? `
+ <label class="trb-campo"><span>Rubro</span><select data-trb-f="servicio">${SERV_OTRO.map(sv => `<option value="${sv}"${sv === S.servicio ? ' selected' : ''}>${esc(SERVICIO_TXT[sv])}</option>`).join('')}</select></label>
+ <label class="trb-campo"><span>Cantidad</span><span class="trb-num"><input type="text" inputmode="decimal" data-trb-f="otroCant" value="${esc(S.otroCant)}" aria-label="Cantidad"></span></label>
+ <label class="trb-campo"><span>Se mide en</span><select data-trb-f="otroUnidad">${OTRO_UNIDADES.map(([u, n]) => `<option value="${esc(u)}"${u === S.otroUnidad ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
+ : T.medidas.map(([k, n, u, def]) => `<label class="trb-campo"><span>${esc(n)}</span><span class="trb-num"><input type="text" inputmode="decimal" data-trb-m="${T.id}.${k}" value="${f(P.m[k], u === 'un' ? 0 : 2)}" aria-label="${esc(n)} en ${esc(u)}"><em>${esc(u)}</em></span></label>`).join('');
+ const medir = P.otro
+ ? avisoInfo('<b>Cómo se mide.</b> Si se puede medir, poné los m² o los metros; si no, dejalo como "trabajo completo" y contalo abajo. Las fotos ayudan mucho a que te pasen un precio justo.')
+ : avisoInfo(`<b>Cómo se mide.</b> ${esc(G.medir)}`);
+ const fotoTip = P.otro ? 'Sacá una foto de lo que hay que arreglar o hacer, de lejos y de cerca.' : G.foto;
+ const fotosHtml = `<p class="trb-chico trb-foto-tip">${esc(fotoTip)}</p><div class="trb-fotos-sel">${S.fotos.map((ft, i) => `<figure><img src="${esc(ft.url)}" alt="Foto ${i + 1} del trabajo"><button type="button" class="trb-foto-x" data-trb="quitarfoto:${i}" aria-label="Quitar la foto ${i + 1}">×</button></figure>`).join('')}
+ ${S.fotos.length < MAX_FOTOS ? `<label class="trb-foto-mas"><input type="file" accept="image/*" multiple data-trb-fotos="1" hidden><span>+ Sumar fotos</span><small>${S.fotos.length}/${MAX_FOTOS}</small></label>` : ''}</div>
+ <p class="trb-muted trb-chico">Evitá que se vea la numeración de la casa o personas.</p>`;
+ const falta = !P.otro && P.R.falta;
+ const resumen = falta ? `<p class="trb-aviso">Este trabajo todavía no está disponible.</p>` : `
  <div class="trb-ref" aria-live="polite">
- <span class="trb-ref-tit">Precio de referencia</span>
- <strong id="trb-ref-total">${money(R.total)}</strong>
- <span class="trb-muted" id="trb-ref-cant">${f(R.cant, 2)} ${esc(T.unidad)} · ${money(R.total / R.cant)} por ${esc(T.unidad)}</span>
- <ul class="trb-ref-partes">
- <li><span>Materiales</span><b id="trb-ref-mat">${S.materiales === 'vecino' ? 'los comprás vos' : money(R.materialesCost)}</b></li>
- <li><span>Mano de obra y herramientas</span><b id="trb-ref-mo">${money(R.manoObra)}</b></li>
- </ul>
- <details class="trb-detalle"><summary>Cómo se calcula</summary><ul>${R.detalle.map(d => `<li>APU ${d.apu_id} · ${esc(d.nombre.charAt(0) + d.nombre.slice(1).toLowerCase())}: ${f(d.cantidad, 2)} ${esc(d.unidad)}</li>`).join('')}</ul><p>Sin gastos generales, beneficio ni impuestos: eso lo suma cada prestador con su porcentaje. Composición del trabajo: <b>a validar</b>.</p></details>
+ <span class="trb-ref-tit">Tu pedido</span>
+ <strong id="trb-ref-cant">${P.otro && P.unidad === 'gl' ? 'Trabajo completo' : `${f(P.cant, 2)} ${esc(P.unidad)}`}</strong>
+ <span class="trb-muted">${esc(P.nombre)} · materiales: ${S.materiales === 'vecino' ? 'los comprás vos' : 'los pone el que hace el trabajo'}</span>
  </div>`;
+ const descLabel = P.otro ? '¿Qué hay que hacer? (obligatorio)' : 'Contale algo más (opcional)';
+ const descPh = P.otro ? 'Ej: cambiar 3 enchufes y agregar una luz en el patio; la casa es de 1980…' : G.detalle;
  return `
  <div class="trb-pedir">
  <section class="trb-card">
- <h3><span>1</span> ¿Qué trabajo necesitás?</h3>
- ${tarjetas}
+ <h3><span>1</span> ¿Qué necesitás hacer?</h3>
+ <input type="search" class="trb-q" data-trb-q="1" value="${esc(S.q)}" placeholder="Ej: revocar una pared, hacer un piso, cambiar las chapas" aria-label="Contá qué necesitás hacer" autocomplete="off" enterkeyhint="search">
+ <div id="trb-sug" aria-live="polite">${sugerencias()}</div>
+ <details class="trb-todos" data-trb-todos="1"${abrirLista ? ' open' : ''}><summary>Ver todos los trabajos</summary>${tarjetas}</details>
  </section>
  <section class="trb-card">
- <h3><span>2</span> ${esc(T.nombre)}: medidas y detalles</h3>
+ <h3><span>2</span> ${esc(P.nombre)}: medidas y detalles</h3>
+ ${medir}
  <div class="trb-campos">${campos}</div>
+ ${P.otro ? `<label class="trb-campo trb-ancho"><span>${esc(descLabel)}</span><textarea maxlength="1000" rows="3" data-trb-f="descripcion" placeholder="${esc(descPh)}">${esc(S.descripcion)}</textarea></label>` : ''}
  <fieldset class="trb-radio"><legend>¿Quién compra los materiales?</legend>
  <label><input type="radio" name="trb-mat" value="prestador" data-trb-mat="1"${S.materiales !== 'vecino' ? ' checked' : ''}> El que hace el trabajo</label>
  <label><input type="radio" name="trb-mat" value="vecino" data-trb-mat="1"${S.materiales === 'vecino' ? ' checked' : ''}> Yo</label>
  </fieldset>
+ ${S.materiales === 'vecino' && !P.otro && !falta ? listaMateriales(P) : ''}
  <div class="trb-campos">
  <label class="trb-campo"><span>Localidad</span><select data-trb-f="localidad">${LOCALIDADES.map(l => `<option${l === S.localidad ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
  <label class="trb-campo"><span>Barrio (opcional)</span><input type="text" maxlength="60" data-trb-f="barrio" value="${esc(S.barrio)}" placeholder="Ej: Villa Svea"></label>
  </div>
- <label class="trb-campo trb-ancho"><span>Contale algo más (opcional)</span><textarea maxlength="1000" rows="3" data-trb-f="descripcion" placeholder="Ej: la vereda vieja ya está sacada, hay que hacer una rampa para el auto…">${esc(S.descripcion)}</textarea></label>
- <div class="trb-incluye"><p><b>Incluye:</b> ${esc(T.incluye)}</p><p><b>No incluye:</b> ${esc(T.noIncluye)}</p></div>
+ ${P.otro ? '' : `<label class="trb-campo trb-ancho"><span>${esc(descLabel)}</span><textarea maxlength="1000" rows="3" data-trb-f="descripcion" placeholder="${esc(descPh)}">${esc(S.descripcion)}</textarea></label>
+ <div class="trb-incluye"><p><b>Incluye:</b> ${esc(T.incluye)}</p><p><b>No incluye:</b> ${esc(T.noIncluye)}</p></div>`}
  </section>
  <aside class="trb-card trb-lado">
- ${refHtml}
- <button type="button" class="btn-computo trb-publicar" data-trb="publicar:1"${R.falta || S.publicando ? ' disabled' : ''}>${S.publicando ? 'Publicando…' : ST.authState.user ? 'Publicar pedido' : 'Ingresá para publicar'}</button>
- <p class="trb-muted trb-chico">Lo ven los prestadores aprobados de la zona, sin tu nombre ni tu dirección. Recibís hasta 5 ofertas y el pedido vence a los 14 días. Tu contacto lo ve solo el que elijas.</p>
+ ${resumen}
+ <h4 class="trb-sub-chico">Fotos (recomendado)</h4>
+ ${fotosHtml}
+ <button type="button" class="btn-computo trb-publicar" data-trb="publicar:1"${falta || S.publicando ? ' disabled' : ''}>${S.publicando ? 'Publicando…' : ST.authState.user ? 'Publicar pedido' : 'Ingresá para publicar'}</button>
+ <p class="trb-muted trb-chico">Le avisamos a los prestadores aprobados de ese rubro (por ejemplo, albañiles para un revoque), sin tu nombre ni tu dirección. Cada uno te manda su precio y vos comparás: el más barato, el más caro y el promedio de las ofertas. Recibís hasta 5 ofertas y el pedido vence a los 14 días. Tu contacto lo ve solo el que elijas.</p>
+ <p class="trb-muted trb-chico">NEXOBRA te conecta con el prestador pero no garantiza el trabajo. El precio es sin ver el lugar: conviene confirmarlo con una visita. Para gas, electricidad o estructura, pedí un matriculado.</p>
  </aside>
  </div>`;
+}
+
+// (07/12) Avisos: mail y notificaciones push. El permiso del navegador se pide recién
+// después de explicar para qué es.
+const PUSH_PARA = {
+ pedidos: { titulo: 'Enterate de los pedidos de tu rubro sin tener que entrar a mirar.', explica: 'Te vamos a pedir permiso para mandarte notificaciones a este celular o compu. Las usamos solo para avisarte cuando un vecino de tu zona publica un pedido de tu rubro, así podés ofertar a tiempo. Nada de publicidad, y las podés apagar cuando quieras.' },
+ mis_trabajos: { titulo: 'Enterate apenas te llegue una oferta.', explica: 'Te vamos a pedir permiso para mandarte notificaciones a este celular o compu. Las usamos solo para avisarte cuando un prestador le pone precio a tu pedido. Nada de publicidad, y las podés apagar cuando quieras.' }
+};
+function bloqueAvisos(para) {
+ if (!ST.authState.user) return '';
+ const conf = PUSH_PARA[para];
+ const mailOn = para === 'pedidos' ? S.avisoMail : null;
+ const pushOn = S.pushEstado === 'activo' && S.pushPrefs[para];
+ let push = '';
+ if (S.pushEstado === 'no') push = `<small class="trb-muted">Notificaciones: ${esc(Push.motivoNoSoportado())}</small>`;
+ else if (S.pushEstado === 'bloqueado') push = '<small class="trb-muted">Bloqueaste las notificaciones de NEXOBRA en este navegador: habilitalas en su configuración.</small>';
+ else if (pushOn) push = `<span class="trb-ok-txt">✓ Notificaciones en este dispositivo</span> <button type="button" class="casa-link" data-trb="pushoff:${para}">Apagar</button>`;
+ else if (S.pushEstado) push = `<button type="button" class="btn-computo" data-trb="pushexplica:${para}">Avisame en el celular</button>`;
+ const mail = para !== 'pedidos' ? '' : mailOn ? '<span class="trb-ok-txt">✓ Te avisamos por mail</span>' : mailOn === false ? '<button type="button" class="btn-computo btn-sec" data-trb="avisame:1">Avisame por mail</button>' : '';
+ if (pushOn && (para !== 'pedidos' || mailOn)) return `<p class="trb-chico">${mail} ${push}</p>`;
+ const explica = S.pushExplica === para ? `<div class="trb-push-explica" role="dialog" aria-label="Para qué son las notificaciones"><p>${esc(conf.explica)}</p><div class="trb-acciones"><button type="button" class="btn-computo" data-trb="pushactivar:${para}"${S.pushActivando ? ' disabled' : ''}>${S.pushActivando ? 'Activando…' : 'Entendido, activar'}</button><button type="button" class="casa-link" data-trb="pushexplica:">Ahora no</button></div></div>` : '';
+ return `<div class="trb-avisame"><p><b>${esc(conf.titulo)}</b></p><div class="trb-avisame-btns">${push}${mail}</div>${explica}${S.pushMotivo ? `<p class="trb-chico trb-aviso-chico">${esc(S.pushMotivo)}</p>` : ''}</div>`;
+}
+async function cargarPrefsPush() {
+ S.pushEstado = await Push.estado();
+ if (ST.authState.user) {
+ const { data, error } = await ST.supabaseClient.from('avisos_prefs').select('push_pedidos, push_mis_trabajos').eq('user_id', ST.authState.user.id).maybeSingle();
+ if (!error && data) S.pushPrefs = { pedidos: !!data.push_pedidos, mis_trabajos: !!data.push_mis_trabajos };
+ }
+ render();
 }
 
 const ESTADO_TXT = { abierto: 'Recibiendo ofertas', adjudicado: 'Elegiste a alguien', terminado: 'Terminado', cancelado: 'Cancelado', vencido: 'Venció' };
@@ -194,39 +350,48 @@ const estadoDe = (t) => t.estado === 'abierto' && new Date(t.vence_at) <= new Da
 const diasPara = (fecha) => Math.max(0, Math.ceil((new Date(fecha) - new Date()) / 86400000));
 const telWa = (tel) => { let d = String(tel || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('0')) d = d.slice(1); if (!d.startsWith('54')) d = '549' + d; return d; };
 
+/** (07/12, Q02) El vecino no ve una referencia: compara entre las ofertas que recibió. */
+function resumenOfertas(ofs) {
+ const p = ofs.filter(o => o.estado !== 'retirada').map(o => Number(o.precio)).filter(x => x > 0);
+ if (p.length < 2) return '';
+ const min = Math.min(...p), max = Math.max(...p), prom = p.reduce((a, b) => a + b, 0) / p.length;
+ return `<div class="trb-resumen-of" aria-label="Resumen de las ofertas"><div><span>Más barata</span><b>${money(min)}</b></div><div><span>Promedio</span><b>${money(prom)}</b></div><div><span>Más cara</span><b>${money(max)}</b></div>
+ <p class="trb-chico trb-muted">Entre las ${p.length} ofertas que recibiste. Mirá también el plazo, lo que incluye cada una y las reseñas.</p></div>`;
+}
 function vistaMios() {
  if (S.mios === null) return '<p class="trb-muted">Cargando tus pedidos…</p>';
  if (!S.mios.length) return '<div class="trb-vacio"><p>Todavía no publicaste ningún pedido.</p><button type="button" class="btn-computo" data-trb="tab:pedir">Pedir un presupuesto</button></div>';
- return `<div class="trb-lista">${S.mios.map(t => {
+ return `${bloqueAvisos('mis_trabajos')}<div class="trb-lista">${S.mios.map(t => {
  const est = estadoDe(t), abierto = S.abierto === t.id, n = S.nOfertas[t.id] || 0;
  const ofs = S.ofertas[t.id];
  let ofertasHtml = '';
  if (abierto) {
  if (!ofs) ofertasHtml = '<p class="trb-muted">Cargando ofertas…</p>';
  else if (!ofs.length) ofertasHtml = `<p class="trb-muted">Todavía no hay ofertas. ${est === 'abierto' ? `Le quedan ${diasPara(t.vence_at)} días.` : ''}</p>`;
- else ofertasHtml = `<div class="trb-ofertas">${ofs.map(o => {
- const signo = o.pct > 0 ? '+' : '', cls = o.pct < 0 ? 'baja' : o.pct > 0 ? 'sube' : '';
+ else ofertasHtml = resumenOfertas(ofs) + `<div class="trb-ofertas">${ofs.map(o => {
  const elegida = o.estado === 'elegida';
  return `<article class="trb-oferta${elegida ? ' elegida' : ''}${o.estado === 'no_elegida' ? ' apagada' : ''}">
  <div class="trb-of-quien"><b>${esc(o.business_name)}</b>
  <span class="trb-sellos">${o.matriculado ? '<span class="trb-sello">Matrícula</span>' : ''}${o.verificado ? '<span class="trb-sello">Verificado</span>' : ''}</span>
  <span class="trb-muted">${o.n_resenas ? `★ ${f(o.rating, 1)} · ${o.n_resenas} ${o.n_resenas === 1 ? 'reseña' : 'reseñas'}` : 'Sin reseñas todavía'}${o.plazo_dias ? ` · ${o.plazo_dias} ${o.plazo_dias === 1 ? 'día' : 'días'}` : ''}</span>
+ ${Number(o.trabajos_nexobra) ? `<span class="trb-chico trb-rep">${o.trabajos_nexobra} ${Number(o.trabajos_nexobra) === 1 ? 'trabajo concretado' : 'trabajos concretados'} por NEXOBRA${o.rating_trabajos ? ` · ★ ${f(o.rating_trabajos, 1)}` : ''}</span>` : ''}
  ${o.mensaje ? `<p class="trb-msj">“${esc(o.mensaje)}”</p>` : ''}</div>
- <div class="trb-of-precio"><strong>${money(o.precio)}</strong><span class="trb-pct ${cls}">${signo}${f(o.pct, 1)} % de la referencia</span></div>
+ <div class="trb-of-precio"><strong>${money(o.precio)}</strong></div>
  <div class="trb-of-acc">${elegida
  ? `<span class="trb-ok">Elegido</span>${o.contacto ? `<a class="btn-computo trb-wa" href="https://wa.me/${telWa(o.contacto)}?text=${encodeURIComponent(`Hola, te elegí en NEXOBRA para: ${t.titulo}`)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}`
  : (est === 'abierto' && o.estado === 'enviada' ? `<button type="button" class="btn-computo" data-trb="elegir:${o.id}">Elegir</button>` : `<span class="trb-muted">${o.estado === 'no_elegida' ? 'No elegida' : ''}</span>`)}</div>
  </article>`;
  }).join('')}</div>`;
  }
- const acciones = abierto ? `<div class="trb-acciones">${est === 'adjudicado' ? `<button type="button" class="btn-computo" data-trb="cerrar:${t.id}|terminado">El trabajo está terminado</button>` : ''}${['abierto', 'adjudicado'].includes(est) ? `<button type="button" class="casa-link" data-trb="cerrar:${t.id}|cancelado">Cancelar pedido</button>` : ''}</div>` : '';
+ const calif = abierto && est === 'terminado' && t.oferta_elegida ? (S.resenas[t.id] ? '<p class="trb-ok-txt">Ya calificaste este trabajo. ¡Gracias!</p>' : formCalif(t.id, 'al que hizo el trabajo', 'Ej: cumplió el plazo, prolijo, buen trato…')) : '';
+ const acciones = abierto ? `${calif}<div class="trb-acciones">${est === 'adjudicado' ? `<button type="button" class="btn-computo" data-trb="cerrar:${t.id}|terminado">El trabajo está terminado</button>` : ''}${['abierto', 'adjudicado'].includes(est) ? `<button type="button" class="casa-link" data-trb="cerrar:${t.id}|cancelado">Cancelar pedido</button>` : ''}</div>` : '';
  return `<section class="trb-card trb-pedido${abierto ? ' abierto' : ''}">
  <button type="button" class="trb-pedido-head" data-trb="abrir:${t.id}" aria-expanded="${abierto}">
- <span><b>${esc(t.titulo)}</b><small>${f(t.cantidad, 2)} ${esc(t.unidad)} · ${esc(t.localidad)}${t.barrio ? ', ' + esc(t.barrio) : ''} · referencia ${money(t.precio_ref)}</small></span>
+ <span><b>${esc(t.titulo)}</b><small>${f(t.cantidad, 2)} ${esc(t.unidad)} · ${esc(t.localidad)}${t.barrio ? ', ' + esc(t.barrio) : ''}${t.fotos && t.fotos.length ? ` · ${t.fotos.length} ${t.fotos.length === 1 ? 'foto' : 'fotos'}` : ''}</small></span>
  <span class="trb-est trb-est-${est}">${esc(ESTADO_TXT[est])}</span>
  <span class="trb-cuenta-of">${n} ${n === 1 ? 'oferta' : 'ofertas'}</span>
  </button>
- ${ofertasHtml}${acciones}
+ ${abierto && t.fotos && t.fotos.length ? fotosGuardadas(t.fotos) : ''}${ofertasHtml}${acciones}
  </section>`;
  }).join('')}</div>`;
 }
@@ -237,40 +402,49 @@ function vistaOfertar() {
  if (S.prestador.verification_status !== 'approved') return `<div class="trb-vacio"><p>Tu ficha todavía está en revisión. Cuando la aprobemos vas a ver los pedidos de tu zona.</p></div>`;
  if (S.errorOfertar) return `<p class="trb-aviso">${esc(S.errorOfertar)}</p>`;
  if (S.paraOfertar === null) return '<p class="trb-muted">Cargando pedidos…</p>';
- const delRubro = (t) => { const T = tipoDe(t.tipo); const r = (S.rubroPrestador || '').toLowerCase(); return !T || !r ? true : T.oficio.some(w => r.includes(w)); };
- const lista = S.paraOfertar.filter(t => S.filtro === 'todos' || delRubro(t));
- const filtros = `<div class="trb-filtro" role="group" aria-label="Qué pedidos ver">${[['mio', `De mi rubro${S.rubroPrestador ? ` (${S.rubroPrestador})` : ''}`], ['todos', 'Todos']].map(([k, n]) => `<button type="button" class="casa-opt${S.filtro === k ? ' on' : ''}" aria-pressed="${S.filtro === k}" data-trb="filtro:${k}">${esc(n)}</button>`).join('')}</div>`;
- const pedidos = !lista.length ? `<div class="trb-vacio"><p>No hay pedidos ${S.filtro === 'mio' ? 'de tu rubro ' : ''}abiertos en este momento.</p></div>` : `<div class="trb-lista">${lista.map(t => {
- const T = tipoDe(t.tipo), b = S.borradores[t.id] || { pct: t.mi_pct ?? 0, plazo: t.mi_plazo || '', msj: t.mi_mensaje || '' };
- const precio = Math.round(t.precio_ref * (1 + Number(b.pct || 0) / 100));
+ // (07/12, migración 065) la base ya manda solo los pedidos de tu rubro
+ const lista = S.paraOfertar;
+ const sinServ = Array.isArray(S.servicios) && !S.servicios.length;
+ const filtros = `<div class="trb-rubro-nota">${sinServ
+ ? '<p class="trb-aviso">Todavía no marcaste qué trabajos hacés, así que no te llegan pedidos. <button type="button" class="casa-link" data-trb="ficha:1">Marcalos en Mi proveedor</button>.</p>'
+ : `${bloqueAvisos('pedidos')}<p class="trb-muted">Te mostramos los pedidos de tu rubro${S.servicios && S.servicios.length ? `: <b>${esc(S.servicios.map(x => SERVICIO_TXT[x] || x).join(', '))}</b>` : ''}. <button type="button" class="casa-link" data-trb="ficha:1">Cambiar</button></p>`}</div>`;
+ const pedidos = !lista.length ? `<div class="trb-vacio"><p>No hay pedidos de tu rubro abiertos en este momento.</p></div>` : `<div class="trb-lista">${lista.map(t => {
+ const T = tipoDe(t.tipo), b = borrador(t.id);
+ const precio = precioNum(b.precio);
  const lleno = Number(t.n_ofertas) >= 5 && !t.mi_oferta_id;
  const yaOferte = t.mi_oferta_id && t.mi_estado === 'enviada';
  return `<section class="trb-card trb-paraof">
  <div class="trb-paraof-info">
- <span class="trb-grupo-chip">${esc(T ? T.grupo : t.tipo)}</span>
+ <span class="trb-grupo-chip">${esc(T ? T.grupo : (String(t.tipo).startsWith('otro-') ? `Otro trabajo · ${SERVICIO_TXT[String(t.tipo).slice(5)] || ''}` : t.tipo))}</span>
  <h4>${esc(t.titulo)}</h4>
  <p class="trb-muted">${f(t.cantidad, 2)} ${esc(t.unidad)} · ${esc(t.localidad)}${t.barrio ? ', ' + esc(t.barrio) : ''} · materiales: ${t.materiales === 'vecino' ? 'los pone el vecino' : 'los ponés vos'} · vence en ${diasPara(t.vence_at)} días · ${t.n_ofertas}/5 ofertas</p>
+ <p class="trb-chico trb-rep">${Number(t.vecino_trabajos) ? `Vecino con ${t.vecino_trabajos} ${Number(t.vecino_trabajos) === 1 ? 'trabajo concretado' : 'trabajos concretados'} por NEXOBRA${t.vecino_rating ? ` · ★ ${f(t.vecino_rating, 1)} de los prestadores` : ''}` : 'Vecino nuevo en NEXOBRA'}</p>
  ${t.descripcion ? `<p class="trb-msj">“${esc(t.descripcion)}”</p>` : ''}
+ ${t.fotos && t.fotos.length ? fotosGuardadas(t.fotos) : ''}
  ${T ? `<p class="trb-chico"><b>Incluye:</b> ${esc(T.incluye)} <b>No incluye:</b> ${esc(T.noIncluye)}</p>` : ''}
- <ul class="trb-ref-partes"><li><span>Referencia</span><b>${money(t.precio_ref)}</b></li>${t.materiales !== 'vecino' ? `<li><span>Materiales</span><b>${money(t.ref_materiales)}</b></li>` : ''}<li><span>Mano de obra</span><b>${money(t.ref_mano_obra)}</b></li></ul>
+ ${!(Number(t.precio_ref) > 0) ? `<div class="trb-guia"><span class="trb-ref-tit">Trabajo a medida</span><p class="trb-chico trb-muted">No tiene referencia NEXOBRA: leé lo que pide, mirá las fotos y pasá tu precio. Si necesitás ver el lugar, decilo en el mensaje.</p></div>` : `<div class="trb-guia"><span class="trb-ref-tit">Referencia NEXOBRA <small>(orientativa, solo la ves vos)</small></span>
+ <ul class="trb-ref-partes"><li><span>Total</span><b>${money(t.precio_ref)}</b></li>${t.materiales !== 'vecino' ? `<li><span>Materiales</span><b>${money(t.ref_materiales)}</b></li>` : ''}<li><span>Mano de obra</span><b>${money(t.ref_mano_obra)}</b></li></ul>
+ <p class="trb-chico trb-muted">Sale de las APU del mes, sin gastos generales, beneficio ni impuestos. Usala como guía: tu precio lo ponés vos.</p></div>`}
  </div>
  <div class="trb-paraof-form">
  ${lleno ? '<p class="trb-aviso">Este pedido ya tiene 5 ofertas.</p>' : `
- <label class="trb-campo"><span>Tu precio respecto de la referencia</span>
- <span class="trb-pct-fila"><input type="range" min="${PCT_MIN}" max="${PCT_MAX}" step="1" value="${Number(b.pct) || 0}" data-trb-pct="${t.id}" aria-label="Porcentaje sobre la referencia"><span class="trb-num"><input type="text" inputmode="decimal" value="${Number(b.pct) || 0}" data-trb-pctn="${t.id}" aria-label="Porcentaje"><em>%</em></span></span></label>
- <p class="trb-precio-of">Tu oferta: <strong id="trb-of-${t.id}">${money(precio)}</strong></p>
+ <label class="trb-campo"><span>Tu precio total${t.materiales === 'vecino' ? ' (solo mano de obra)' : ' (con materiales)'}</span>
+ <span class="trb-num trb-num-precio"><em>$</em><input type="text" inputmode="numeric" value="${esc(b.precio)}" data-trb-precio="${t.id}" placeholder="${Number(t.precio_ref) > 0 ? esc(Math.round(t.precio_ref).toLocaleString('es-AR')) : 'Ej: 150.000'}" aria-label="Tu precio en pesos"></span></label>
+ <p class="trb-precio-of" id="trb-of-${t.id}">${comparaRef(precio, t)}</p>
  <div class="trb-campos">
  <label class="trb-campo"><span>Plazo (días)</span><input type="text" inputmode="numeric" data-trb-plazo="${t.id}" value="${esc(b.plazo)}" placeholder="Ej: 5"></label>
  </div>
  <label class="trb-campo trb-ancho"><span>Mensaje (opcional)</span><textarea rows="2" maxlength="500" data-trb-msj="${t.id}" placeholder="Qué incluye tu precio, cuándo podés empezar…">${esc(b.msj)}</textarea></label>
  <div class="trb-acciones"><button type="button" class="btn-computo" data-trb="ofertar:${t.id}">${yaOferte ? 'Actualizar oferta' : 'Enviar oferta'}</button>${yaOferte ? `<button type="button" class="casa-link" data-trb="retirar:${t.id}">Retirar</button>` : ''}</div>
- ${yaOferte ? `<p class="trb-ok-txt">Ofertaste ${money(t.mi_precio)} (${t.mi_pct > 0 ? '+' : ''}${f(t.mi_pct, 1)} %).</p>` : ''}`}
+ ${yaOferte ? `<p class="trb-ok-txt">Ofertaste ${money(t.mi_precio)}.</p>` : ''}`}
  </div>
  </section>`;
  }).join('')}</div>`;
  const mis = S.misOfertas && S.misOfertas.length ? `<h3 class="trb-sub">Mis ofertas</h3><div class="trb-lista">${S.misOfertas.map(o => `<div class="trb-card trb-miof trb-miof-${o.estado}">
- <span><b>${esc(o.titulo)}</b><small>${esc(o.localidad)}${o.barrio ? ', ' + esc(o.barrio) : ''} · ${money(o.precio)} (${o.pct > 0 ? '+' : ''}${f(o.pct, 1)} %)</small></span>
- <span class="trb-est">${esc({ enviada: o.trabajo_estado === 'abierto' ? 'Esperando respuesta' : 'Cerrado', elegida: '¡Te eligieron!', no_elegida: 'Eligieron otra oferta', retirada: 'La retiraste' }[o.estado] || o.estado)}</span>
+ <span><b>${esc(o.titulo)}</b><small>${esc(o.localidad)}${o.barrio ? ', ' + esc(o.barrio) : ''} · ${money(o.precio)}${o.pct != null ? ` (${o.pct > 0 ? '+' : ''}${f(o.pct, 1)} %)` : ''}</small></span>
+ <span class="trb-est">${esc(o.estado === 'elegida' && o.trabajo_estado === 'terminado' ? 'Trabajo terminado' : { enviada: o.trabajo_estado === 'abierto' ? 'Esperando respuesta' : 'Cerrado', elegida: '¡Te eligieron!', no_elegida: 'Eligieron otra oferta', retirada: 'La retiraste' }[o.estado] || o.estado)}</span>
+ ${o.estado === 'elegida' && o.trabajo_estado === 'adjudicado' ? `<button type="button" class="casa-link" data-trb="cerrar:${o.trabajo_id}|terminado">El trabajo está terminado</button>` : ''}
+ ${o.estado === 'elegida' && o.trabajo_estado === 'terminado' ? (o.ya_califique ? '<span class="trb-ok-txt">Ya calificaste al vecino. ¡Gracias!</span>' : formCalif(o.trabajo_id, 'al vecino', 'Ej: pagó lo acordado, buena comunicación…')) : ''}
  ${o.estado === 'elegida' && o.vecino_telefono ? `<a class="btn-computo trb-wa" href="https://wa.me/${telWa(o.vecino_telefono)}?text=${encodeURIComponent(`Hola ${o.vecino || ''}, te escribo por tu pedido en NEXOBRA: ${o.titulo}`)}" target="_blank" rel="noopener">WhatsApp a ${esc(o.vecino || 'el vecino')}</a>` : ''}
  </div>`).join('')}</div>` : '';
  return `${filtros}${pedidos}${mis}`;
@@ -286,10 +460,15 @@ async function cargarMios() {
  if (error) { S.mios = []; ST.showToast(errTxt(error, 'cargar tus pedidos')); render(); return; }
  S.mios = data || [];
  const ids = S.mios.map(t => t.id);
- S.nOfertas = {};
+ const n = {}; // (07/12) se arma aparte: si se llamaba dos veces a la vez, se sumaban de más
  if (ids.length) {
  const { data: ofs } = await ST.supabaseClient.from('trabajo_ofertas').select('trabajo_id, estado').in('trabajo_id', ids);
- (ofs || []).filter(o => o.estado !== 'retirada').forEach(o => { S.nOfertas[o.trabajo_id] = (S.nOfertas[o.trabajo_id] || 0) + 1; });
+ (ofs || []).filter(o => o.estado !== 'retirada').forEach(o => { n[o.trabajo_id] = (n[o.trabajo_id] || 0) + 1; });
+ }
+ S.nOfertas = n;
+ if (ids.length) { // calificaciones que ya hice como vecino
+ const { data: rs, error: er } = await ST.supabaseClient.from('trabajo_resenas').select('trabajo_id').eq('rol', 'vecino').in('trabajo_id', ids);
+ const m = {}; if (!er) (rs || []).forEach(r => { m[r.trabajo_id] = true; }); S.resenas = m;
  }
  render();
 }
@@ -307,6 +486,11 @@ async function cargarPrestador() {
  const { data: cat } = await ST.supabaseClient.from('provider_categories').select('name').eq('id', data.category_id).maybeSingle();
  S.rubroPrestador = cat ? cat.name : '';
  }
+ // (07/12) ¿Le llegan los pedidos de su rubro por mail?
+ if (data) {
+ const { data: pr } = await ST.supabaseClient.from('avisos_prefs').select('email_pedidos').eq('user_id', ST.authState.user.id).maybeSingle();
+ S.avisoMail = !!(pr && pr.email_pedidos);
+ }
  if (S.tab === 'ofertar') cargarParaOfertar(); else render();
 }
 async function cargarParaOfertar() {
@@ -316,43 +500,168 @@ async function cargarParaOfertar() {
  if (a.error) { S.errorOfertar = errTxt(a.error, 'cargar los pedidos'); S.paraOfertar = []; }
  else S.paraOfertar = a.data || [];
  S.misOfertas = b.error ? [] : (b.data || []);
+ try { const { data: sv, error: es } = await ST.supabaseClient.rpc('prestador_servicios', { p_provider: S.prestador.id }); S.servicios = es ? null : (sv || []); } catch (e) { S.servicios = null; }
  render();
 }
 
 async function publicar() {
  if (!ST.authState.user) { Auth.showAuthTab('login'); Auth.openAuthModal(); return; }
+ if (esOtro()) { publicarOtro(); return; }
  const T = tipoDe(S.tipo), m = medidasDe(T), R = referencia(T, m);
- if (R.falta || !(R.total > 0)) { ST.showToast('Este trabajo todavía no tiene precio de referencia.'); return; }
+ if (R.falta || !(R.total > 0)) { ST.showToast('Este trabajo todavía no está disponible.'); return; }
  if (!(await Ver.exigirVerificado('publicar un pedido de presupuesto'))) return;
  // "12 × 1,5 m", "85 m²" o "12 m · 2 bajadas"
  const dimsM = T.medidas.filter(([, , u]) => u !== 'un'), dimsU = T.medidas.filter(([, , u]) => u === 'un');
  const fm = (v) => f(v, Number.isInteger(v) ? 0 : 2);
  const dims = [dimsM.map(([k]) => fm(m[k])).join(' × ') + (dimsM.length ? ' ' + dimsM[0][2] : ''), ...dimsU.map(([k]) => `${fm(m[k])} ${k}`)].filter(Boolean).join(' · ');
  S.publicando = true; render();
+ let fotos = null;
+ if (S.fotos.length) {
+ try { fotos = await subirFotos(); }
+ catch (e) { S.publicando = false; ST.showToast('No se pudieron subir las fotos. Probá de nuevo o publicá sin fotos.'); render(); return; }
+ }
  const { error } = await ST.supabaseClient.from('trabajos').insert({
  tipo: T.id, titulo: `${T.nombre} · ${dims}`.slice(0, 120), cantidad: Math.round(R.cant * 100) / 100, unidad: T.unidad, medidas: m,
  descripcion: S.descripcion.trim() || null, localidad: S.localidad, barrio: S.barrio.trim() || null, materiales: S.materiales,
  precio_ref: Math.round(R.total), ref_materiales: Math.round(S.materiales === 'vecino' ? 0 : R.materialesCost), ref_mano_obra: Math.round(R.manoObra),
- apu_detalle: R.detalle.map(d => ({ apu_id: d.apu_id, cantidad: d.cantidad }))
+ apu_detalle: R.detalle.map(d => ({ apu_id: d.apu_id, cantidad: d.cantidad })),
+ ...(fotos ? { fotos } : {})
  });
  S.publicando = false;
- if (error) { if (!Ver.manejarError(error)) ST.showToast(errTxt(error, 'publicar el pedido')); render(); return; }
+ if (error) {
+ if (fotos) ST.supabaseClient.storage.from('trabajos').remove(fotos).catch(() => {});
+ if (!Ver.manejarError(error)) ST.showToast(errTxt(error, 'publicar el pedido')); render(); return;
+ }
+ S.fotos.forEach(ft => URL.revokeObjectURL(ft.url)); S.fotos = [];
  ST.showToast('¡Listo! Tu pedido ya lo ven los prestadores de la zona.');
  S.descripcion = ''; S.tab = 'mios'; S.mios = null; render();
  await cargarMios();
 }
+// (07/12, migración 066) "Otro trabajo": sin receta ni referencia; lo ven los prestadores del rubro elegido
+async function publicarOtro() {
+ const P = pedidoActual();
+ const desc = S.descripcion.trim();
+ if (desc.length < 10) { ST.showToast('Contá en unas palabras qué hay que hacer.'); document.querySelector('[data-trb-f="descripcion"]')?.focus(); return; }
+ if (!(await Ver.exigirVerificado('publicar un pedido de presupuesto'))) return;
+ S.publicando = true; render();
+ let fotos = null;
+ if (S.fotos.length) {
+ try { fotos = await subirFotos(); }
+ catch (e) { S.publicando = false; ST.showToast('No se pudieron subir las fotos. Probá de nuevo o publicá sin fotos.'); render(); return; }
+ }
+ const corto = desc.replace(/\s+/g, ' ').slice(0, 60);
+ const { error } = await ST.supabaseClient.from('trabajos').insert({
+ tipo: `otro-${S.servicio}`, titulo: `${SERVICIO_TXT[S.servicio][0].toUpperCase() + SERVICIO_TXT[S.servicio].slice(1)} · ${corto}`.slice(0, 120),
+ cantidad: Math.round(P.cant * 100) / 100, unidad: P.unidad, medidas: {},
+ descripcion: desc, localidad: S.localidad, barrio: S.barrio.trim() || null, materiales: S.materiales,
+ precio_ref: 0, ref_materiales: 0, ref_mano_obra: 0, apu_detalle: [],
+ ...(fotos ? { fotos } : {})
+ });
+ S.publicando = false;
+ if (error) {
+ if (fotos) ST.supabaseClient.storage.from('trabajos').remove(fotos).catch(() => {});
+ if (/precio_ref|Rubro inválido|otro/.test(error.message || '') && !/Contá/.test(error.message || '')) { ST.showToast('Falta correr la migración 066 para pedir otros trabajos.'); render(); return; }
+ if (!Ver.manejarError(error)) ST.showToast(errTxt(error, 'publicar el pedido')); render(); return;
+ }
+ S.fotos.forEach(ft => URL.revokeObjectURL(ft.url)); S.fotos = [];
+ ST.showToast('¡Listo! Les avisamos a los prestadores de ese rubro.');
+ S.descripcion = ''; S.q = ''; S.tab = 'mios'; S.mios = null; render();
+ await cargarMios();
+}
+// (07/12) "Yo compro los materiales": los suma a la Calculadora para pedir precio a comercios
+function pasarMateriales() {
+ const P = pedidoActual(); if (P.otro) return;
+ if (!ST.authState.user) { ST.showToast('Creá tu cuenta gratis (o ingresá) para pedirle precio a los comercios.'); Auth.showAuthTab('login'); Auth.openAuthModal(); return; }
+ const mats = materialesPara(P.T, P.m).filter(x => x.material_id);
+ if (!mats.length) { ST.showToast('No encontramos los materiales de este trabajo en el catálogo.'); return; }
+ let n = 0;
+ mats.forEach(x => { try { Apu.addMaterialDirectoToBudget(x.material_id, Math.round(x.cantidad * 1000) / 1000); n++; } catch (e) { /* material fuera del catálogo */ } });
+ if (!n) { ST.showToast('No se pudieron sumar los materiales.'); return; }
+ ST.showToast(`Sumamos ${n} ${n === 1 ? 'material' : 'materiales'} a tu presupuesto. Elegí los comercios y mandales el pedido.`);
+ Apu.requestApuStep('pedir');
+ window.nexoBraApp?.switchView?.('apu');
+}
 async function ofertar(id) {
  const t = (S.paraOfertar || []).find(x => x.id === id); if (!t) return;
- const b = S.borradores[id] || { pct: t.mi_pct ?? 0, plazo: t.mi_plazo || '', msj: t.mi_mensaje || '' };
- const pct = Number(String(b.pct).replace(',', '.'));
- if (!Number.isFinite(pct) || pct < PCT_MIN || pct > PCT_MAX) { ST.showToast(`El porcentaje tiene que estar entre ${PCT_MIN} % y +${PCT_MAX} %.`); return; }
+ const b = borrador(id);
+ const precio = precioNum(b.precio);
+ if (!(precio > 0)) { ST.showToast('Poné el precio de tu oferta.'); return; }
+ if (t.piso && precio < Number(t.piso)) { ST.showToast(`El precio es demasiado bajo para este trabajo: el mínimo es ${money(t.piso)}.`); return; }
+ if (t.techo && precio > Number(t.techo)) { ST.showToast(`El precio es demasiado alto: el máximo es ${money(t.techo)}. Revisá que no sobre un cero.`); return; }
  const plazo = parseInt(b.plazo, 10);
  if (!(await Ver.exigirVerificado('mandar ofertas'))) return;
- const { error } = await ST.supabaseClient.rpc('trabajo_ofertar', { p_trabajo: id, p_pct: pct, p_plazo: Number.isFinite(plazo) && plazo > 0 ? plazo : null, p_mensaje: (b.msj || '').trim() || null });
- if (error) { if (!Ver.manejarError(error)) ST.showToast(errTxt(error, 'enviar la oferta')); return; }
+ const { error } = await ST.supabaseClient.rpc('trabajo_ofertar_precio', { p_trabajo: id, p_precio: precio, p_plazo: Number.isFinite(plazo) && plazo > 0 ? plazo : null, p_mensaje: (b.msj || '').trim() || null });
+ if (error) {
+ if (/trabajo_ofertar_precio/.test(error.message || '')) { ST.showToast('Falta correr la migración 064 en Supabase.'); return; }
+ if (!Ver.manejarError(error)) ST.showToast(errTxt(error, 'enviar la oferta')); return;
+ }
  delete S.borradores[id];
  ST.showToast('Oferta enviada. Si te eligen lo vas a ver en "Mis ofertas".');
  cargarParaOfertar();
+}
+
+// (07/12) Precio de la oferta: "$ 1.234.567" → 1234567
+function precioNum(v) { const n = Number(String(v ?? '').replace(/\./g, '').replace(/\s/g, '').replace(',', '.').replace(/[^0-9.]/g, '')); return Number.isFinite(n) ? Math.round(n) : 0; }
+function comparaRef(precio, t) {
+ if (!(Number(t.precio_ref) > 0)) return precio > 0 ? `Tu oferta: <strong>${money(precio)}</strong>` : 'Poné tu precio total por el trabajo.';
+ if (!(precio > 0)) return `Podés ofertar entre ${money(t.piso || t.precio_ref * 0.4)} y ${money(t.techo || t.precio_ref * 4)}.`;
+ const pct = (precio / t.precio_ref - 1) * 100;
+ const fuera = (t.piso && precio < Number(t.piso)) || (t.techo && precio > Number(t.techo));
+ const txt = Math.abs(pct) < 0.5 ? 'igual a la referencia' : `${pct > 0 ? '+' : '−'}${f(Math.abs(pct), 0)} % respecto de la referencia`;
+ return `Tu oferta: <strong>${money(precio)}</strong> <span class="trb-pct ${pct < 0 ? 'baja' : pct > 0 ? 'sube' : ''}">${txt}</span>${fuera ? `<br><span class="trb-aviso-chico">Tiene que estar entre ${money(t.piso)} y ${money(t.techo)}.</span>` : ''}`;
+}
+
+// (07/12) Fotos: se achican en el navegador (JPEG, lado mayor 1600 px; así se borran los datos de ubicación)
+async function achicarFoto(file) {
+ const bmp = await createImageBitmap(file);
+ let lado = 1600, calidad = 0.82, blob;
+ for (let i = 0; i < 4; i++) {
+ const k = Math.min(1, lado / Math.max(bmp.width, bmp.height));
+ const c = document.createElement('canvas');
+ c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+ c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+ blob = await new Promise(res => c.toBlob(res, 'image/jpeg', calidad));
+ if (blob && blob.size < 1400000) break;
+ lado = Math.round(lado * 0.8); calidad -= 0.1;
+ }
+ if (!blob) throw new Error('No se pudo leer la foto.');
+ return blob;
+}
+async function sumarFotos(files) {
+ for (const file of [...files]) {
+ if (S.fotos.length >= MAX_FOTOS) { ST.showToast(`Podés subir hasta ${MAX_FOTOS} fotos.`); break; }
+ if (!/^image\//.test(file.type)) continue;
+ try { const blob = await achicarFoto(file); S.fotos.push({ blob, url: URL.createObjectURL(blob) }); }
+ catch (e) { ST.showToast('No se pudo leer una de las fotos.'); }
+ }
+ render();
+}
+async function subirFotos() {
+ const uid = ST.authState.user.id, rutas = [];
+ for (let i = 0; i < S.fotos.length; i++) {
+ const ruta = `${uid}/${Date.now()}-${i + 1}.jpg`;
+ const { error } = await ST.supabaseClient.storage.from('trabajos').upload(ruta, S.fotos[i].blob, { contentType: 'image/jpeg', upsert: false });
+ if (error) { if (rutas.length) ST.supabaseClient.storage.from('trabajos').remove(rutas).catch(() => {}); throw error; }
+ rutas.push(ruta);
+ }
+ return rutas;
+}
+// Fotos ya guardadas (bucket privado): links firmados que duran una hora
+function fotosGuardadas(rutas) {
+ const faltan = rutas.filter(r => !(r in S.urls));
+ if (faltan.length) firmar(faltan);
+ return `<div class="trb-fotos">${rutas.map((r, i) => S.urls[r] ? `<a href="${esc(S.urls[r])}" target="_blank" rel="noopener"><img src="${esc(S.urls[r])}" alt="Foto ${i + 1} del trabajo" loading="lazy"></a>` : '<span class="trb-foto-carga" aria-hidden="true"></span>').join('')}</div>`;
+}
+let firmando = false;
+async function firmar(rutas) {
+ if (firmando) return; firmando = true;
+ try {
+ const { data } = await ST.supabaseClient.storage.from('trabajos').createSignedUrls(rutas, 3600);
+ (data || []).forEach(d => { if (d.signedUrl) S.urls[d.path] = d.signedUrl; });
+ rutas.forEach(r => { if (!S.urls[r]) S.urls[r] = ''; });
+ } catch (e) { /* sin fotos */ }
+ firmando = false;
+ if (rutas.some(r => S.urls[r])) render();
 }
 
 // ---------------------------------------------------------------------------
@@ -364,6 +673,24 @@ async function onClick(e) {
  const [acc, val] = b.dataset.trb.split(':');
  if (acc === 'tab') { S.tab = val; render(); if (val === 'ofertar' && ST.authState.user && S.prestador) cargarParaOfertar(); if (val === 'mios' && ST.authState.user && S.mios === null) cargarMios(); return; }
  if (acc === 'tipo') { S.tipo = val; render(); return; }
+ if (acc === 'otro') { S.tipo = 'otro'; if (SERV_OTRO.includes(val)) S.servicio = val; render(); document.querySelector('[data-trb-f="descripcion"]')?.focus({ preventScroll: true }); return; }
+ if (acc === 'materiales') { pasarMateriales(); return; }
+ if (acc === 'pushexplica') { S.pushExplica = val || ''; S.pushMotivo = ''; render(); return; }
+ if (acc === 'pushactivar') {
+ S.pushActivando = true; render();
+ const r = await Push.activar(val);
+ S.pushActivando = false; S.pushExplica = '';
+ if (r.ok) { S.pushEstado = 'activo'; S.pushPrefs[val] = true; S.pushMotivo = ''; ST.showToast('Listo: te vamos a avisar en este dispositivo.'); }
+ else { S.pushMotivo = r.motivo || ''; S.pushEstado = await Push.estado(); }
+ render(); return;
+ }
+ if (acc === 'pushoff') { await Push.desactivar(val); S.pushPrefs[val] = false; ST.showToast('Apagamos esas notificaciones.'); render(); return; }
+ if (acc === 'avisame') {
+ const { error } = await ST.supabaseClient.from('avisos_prefs').upsert({ user_id: ST.authState.user.id, email_pedidos: true }, { onConflict: 'user_id' });
+ if (error) { ST.showToast(errTxt(error, 'activar los avisos')); return; }
+ S.avisoMail = true; ST.showToast('Listo: te avisamos por mail cuando haya un pedido de tu rubro.'); render(); return;
+ }
+ if (acc === 'quitarfoto') { const ft = S.fotos.splice(Number(val), 1)[0]; if (ft) URL.revokeObjectURL(ft.url); render(); return; }
  if (acc === 'login') { Auth.showAuthTab('login'); Auth.openAuthModal(); return; }
  if (acc === 'ficha') { window.nexoBraApp?.switchView?.('provider'); return; }
  if (acc === 'publicar') { publicar(); return; }
@@ -378,12 +705,15 @@ async function onClick(e) {
  if (acc === 'cerrar') {
  const [id, estado] = val.split('|');
  if (estado === 'cancelado' && !confirm('¿Cancelás el pedido?')) return;
+ if (estado === 'terminado' && !confirm('¿El trabajo está terminado? Después cada uno califica al otro.')) return;
  const { error } = await ST.supabaseClient.rpc('trabajo_cerrar', { p_trabajo: id, p_estado: estado });
  if (error) { ST.showToast(errTxt(error, 'cerrar el pedido')); return; }
- ST.showToast(estado === 'terminado' ? '¡Buenísimo! Contá cómo te fue con una reseña en la ficha del prestador.' : 'Pedido cancelado.');
- await cargarMios(); return;
+ ST.showToast(estado === 'terminado' ? '¡Buenísimo! Ahora calificá cómo te fue.' : 'Pedido cancelado.');
+ if (S.tab === 'ofertar') cargarParaOfertar(); else await cargarMios();
+ return;
  }
- if (acc === 'filtro') { S.filtro = val; render(); return; }
+ if (acc === 'estrella') { const [id, n] = val.split('|'); const c = S.calif[id] || (S.calif[id] = { r: 0, txt: '' }); c.r = Number(n); render(); return; }
+ if (acc === 'calificar') { calificar(val); return; }
  if (acc === 'ofertar') { ofertar(val); return; }
  if (acc === 'retirar') {
  const { error } = await ST.supabaseClient.rpc('trabajo_retirar_oferta', { p_trabajo: val });
@@ -393,46 +723,54 @@ async function onClick(e) {
 }
 function borrador(id) {
  const t = (S.paraOfertar || []).find(x => x.id === id) || {};
- return S.borradores[id] || (S.borradores[id] = { pct: t.mi_pct ?? 0, plazo: t.mi_plazo || '', msj: t.mi_mensaje || '' });
+ return S.borradores[id] || (S.borradores[id] = { precio: t.mi_precio ? Math.round(t.mi_precio).toLocaleString('es-AR') : '', plazo: t.mi_plazo || '', msj: t.mi_mensaje || '' });
 }
 function actualizarPrecioOferta(id) {
  const t = (S.paraOfertar || []).find(x => x.id === id); if (!t) return;
- const pct = Number(String(borrador(id).pct).replace(',', '.')) || 0;
  const el = document.getElementById(`trb-of-${id}`);
- if (el) el.textContent = money(t.precio_ref * (1 + pct / 100));
+ if (el) el.innerHTML = comparaRef(precioNum(borrador(id).precio), t);
+}
+async function calificar(id) {
+ const c = S.calif[id]; if (!c || !c.r) { ST.showToast('Elegí de 1 a 5 estrellas.'); return; }
+ const { error } = await ST.supabaseClient.rpc('trabajo_resenar', { p_trabajo: id, p_rating: c.r, p_comentario: (c.txt || '').trim() || null });
+ if (error) { ST.showToast(/trabajo_resenar/.test(error.message || '') ? 'Falta correr la migración 065.' : errTxt(error, 'enviar la calificación')); return; }
+ delete S.calif[id];
+ ST.showToast('¡Gracias por calificar!');
+ if (S.tab === 'ofertar') cargarParaOfertar(); else { S.resenas[id] = true; render(); }
 }
 function onInput(e) {
  const d = e.target.dataset || {};
+ if (d.trbCalif) { (S.calif[d.trbCalif] || (S.calif[d.trbCalif] = { r: 0, txt: '' })).txt = e.target.value; return; }
  if (d.trbM) {
  S.medidas[d.trbM] = String(e.target.value).replace(',', '.');
  const T = tipoDe(S.tipo), R = referencia(T, medidasDe(T));
- if (!R.falta) {
- const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
- set('trb-ref-total', money(R.total)); set('trb-ref-cant', `${f(R.cant, 2)} ${T.unidad} · ${money(R.total / R.cant)} por ${T.unidad}`);
- set('trb-ref-mat', S.materiales === 'vecino' ? 'los comprás vos' : money(R.materialesCost)); set('trb-ref-mo', money(R.manoObra));
+ const el = document.getElementById('trb-ref-cant');
+ if (!R.falta && el) el.textContent = `${f(R.cant, 2)} ${T.unidad}`;
+ return;
  }
+ if (d.trbQ) { S.q = e.target.value; const el = document.getElementById('trb-sug'); if (el) el.innerHTML = sugerencias(); return; }
+ if (d.trbF === 'otroCant') {
+ S.otroCant = e.target.value;
+ const P = pedidoActual(), el = document.getElementById('trb-ref-cant');
+ if (el) el.textContent = P.unidad === 'gl' ? 'Trabajo completo' : `${f(P.cant, 2)} ${P.unidad}`;
  return;
  }
  if (d.trbF) { S[d.trbF] = e.target.value; return; }
- if (d.trbPct || d.trbPctn) {
- const id = d.trbPct || d.trbPctn;
- borrador(id).pct = e.target.value;
- const otro = document.querySelector(d.trbPct ? `[data-trb-pctn="${id}"]` : `[data-trb-pct="${id}"]`);
- if (otro) otro.value = String(e.target.value).replace(',', '.');
- actualizarPrecioOferta(id); return;
- }
+ if (d.trbPrecio) { borrador(d.trbPrecio).precio = e.target.value; actualizarPrecioOferta(d.trbPrecio); return; }
  if (d.trbPlazo) { borrador(d.trbPlazo).plazo = e.target.value; return; }
  if (d.trbMsj) { borrador(d.trbMsj).msj = e.target.value; }
 }
 function onChange(e) {
  const d = e.target.dataset || {};
+ if (d.trbFotos) { sumarFotos(e.target.files || []); e.target.value = ''; return; }
  if (d.trbMat) { S.materiales = e.target.value; render(); return; }
  if (d.trbF === 'localidad') S.localidad = e.target.value;
+ if (d.trbF === 'servicio' || d.trbF === 'otroUnidad') { S[d.trbF] = e.target.value; render(); return; }
  if (d.trbM) render();
 }
 
 /** (24/11) Al cambiar la sesión: se vuelven a cargar pedidos y ficha. */
 export function onAuthChange() {
- S.mios = null; S.prestador = undefined; S.paraOfertar = null; S.misOfertas = null; S.ofertas = {};
+ S.mios = null; S.prestador = undefined; S.paraOfertar = null; S.misOfertas = null; S.ofertas = {}; S.pushPrefs = { pedidos: false, mis_trabajos: false }; S.pushExplica = '';
  if (ST.state.currentView === 'trabajos') loadTrabajosView();
 }

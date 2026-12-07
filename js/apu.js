@@ -2328,7 +2328,7 @@ async function renderApuCurvaInversion(breakdown) {
  type: 'line',
  label: 'Acumulado (curva de inversión)',
  data: acumulados,
- borderColor: '#1E2229',
+ borderColor: '#141416',
  backgroundColor: 'rgba(30,34,41,0.08)',
  tension: 0.2,
  fill: true,

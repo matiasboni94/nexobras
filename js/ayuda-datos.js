@@ -250,6 +250,18 @@ export const PREGUNTAS = [
     claves: 'contacto duda error problema falla consulta soporte ayuda escribir reclamo',
     ir: { vista: 'contact', sel: '#contact-view', texto: 'Desde acá nos escribís.' } },
 
+  // (07/12) Pedí presupuesto, abierto a todos
+  { id: 'pedi-como', tema: 'proveedores', para: 'todos',
+    p: '¿Cómo pido presupuesto a un albañil, pintor o techista?',
+    r: 'En **Proveedores** tocá **"Pedí presupuesto"**. Elegís el trabajo, ponés las medidas, si los materiales los comprás vos, tu barrio y fotos si querés. Lo ven los prestadores aprobados de la zona, **sin tu nombre ni tu dirección**, y cada uno te manda su precio. Comparás precio, plazo y reseñas, y elegís: recién ahí se pasan los contactos.',
+    claves: 'pedir presupuesto albañil pintor techista changarin trabajo vereda contrapiso cotizar licitar ofertas',
+    ir: { vista: 'trabajos', sel: '#trabajos-root .trb-tipos', alt: ['#trabajos-root'], texto: 'Elegí acá el trabajo que necesitás.' } },
+  { id: 'pedi-ofertar', tema: 'negocio', para: ['oficio', 'profesional', 'materiales', 'usuario'],
+    p: 'Soy prestador, ¿cómo recibo pedidos de trabajo?',
+    r: 'Necesitás una **ficha de prestador aprobada**, el perfil verificado y marcar en **Mi proveedor → ¿Qué trabajos hacés?** tus rubros (albañilería, pintura, techos…). En **Pedí presupuesto → Pedidos para ofertar** ves solo los trabajos de tu rubro con una **referencia orientativa** calculada con las APU del mes, y mandás **tu precio**, el plazo y un mensaje. Activá en Mi perfil el aviso por mail de pedidos nuevos.',
+    claves: 'ofertar recibir pedidos trabajos prestador oficio cotizar presupuesto clientes',
+    ir: { vista: 'trabajos', sel: '#trabajos-root [data-trb="tab:ofertar"]', alt: ['#trabajos-root'], texto: 'Acá están los pedidos para ofertar.' } },
+
   // ---------------- Mi negocio ----------------
   { id: 'neg-sumar', tema: 'negocio', para: ['visitante', 'usuario', 'materiales', 'oficio'],
     p: 'Tengo un comercio, ¿cómo aparezco en NEXOBRA?',

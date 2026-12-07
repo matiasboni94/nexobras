@@ -37,7 +37,7 @@ const limLote = (k, v) => Math.round(Math.min(LOTE_LIM[k][1], Math.max(LOTE_LIM[
 const DEFAULTS = {
  ciudad: 'Oberá', lote: 'a1', norte: 0, loteAncho: 10, loteFondo: 25, medLado: 'auto',
  tipo: 'lineal', dorm: 2, galeria: true, cochera: false, bano2: 'no',
- techo: '1', techoMat: 'chapa', fachada: 'revoque', techoSentido: 'lateral',
+ techo: '1', techoMat: 'chapa', fachada: 'revoque', techoSentido: 'lateral', pendTipo: 'recomendada',
  nivel: 'B', muro: 'eps2', aisTecho: 'lana5', piso: 'ceramico', abert: 'aluminio', dvh: false, solar: false,
  // (21/11-d) cómo se construye y medidas
  fundacion: 'platea', muroBase: 'lch18', tabique: 'ladrillo', estructTecho: 'metalica', cielo: 'pendiente', cieloMat: 'machimbre',
@@ -45,7 +45,7 @@ const DEFAULTS = {
  // (21/11-j) solapa abierta de cada paso y local que se está editando en el croquis
  grupo1: 'terreno', grupo2: 'fund', local: '',
  // (22/11) estructura del techo, ventanas, instalaciones y equipamiento
- sistTecho: 'tirantes', vent: {}, grupo3: 'agua',
+ sistTecho: 'tirantes', vent: {}, puertas: {}, grupo3: 'agua',
  agua: 'termo-elec', artef: {}, bomba: false, coccion: 'gas',
  elec: 'minimo', luminarias: 'plafon', aa: {}, ventTecho: false,
  // (22/11-b) terminaciones, muebles, exterior, pluviales/energía, ampliación, Factor K y cronograma
@@ -57,6 +57,11 @@ const DEFAULTS = {
 let S = { ...DEFAULTS };
 // (02/12) M04: techo a 1 o 2 aguas con las aguas hacia el frente y el fondo (cumbrera paralela a la
 // fachada) en lugar de hacia los costados. Solo en plantas rectangulares (compacta y lineal).
+// (07/12) Avisos con más peso visual (mismo componente en todo el sitio: .nx-aviso)
+const ICO_AVISO = '<svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3 2 20h20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const ICO_COMUNIDAD = '<svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 15c.9-.6 1.9-.9 3-.9 2.2 0 3.9 1.3 4.5 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const aviso = (html, clase = '') => `<div class="nx-aviso ${clase}" role="note">${ICO_AVISO}<div>${html}</div></div>`;
+const AVISO_COMUNIDAD = `<div class="nx-aviso nx-aviso-comunidad" role="note">${ICO_COMUNIDAD}<div><b>Estos números los vamos a afinar entre todos.</b> Hoy salen de nuestros análisis de precios. Con los precios que cargan los comercios, lo que cuentan los usuarios y los trabajos que se concretan en Pedí presupuesto, el costo por m² va a ser cada vez más real y de tu zona.</div></div>`;
 const aguasAlFrente = () => S.techoSentido === 'frente' && S.tipo !== 'L' && (S.techo === '1' || S.techo === '2');
 let ultimo = null; // último cálculo (para "Abrir en la Calculadora")
 let catalogoListo = false;
@@ -395,6 +400,14 @@ function tipologia(o) {
  }
  const solid = rooms.filter(r => !r.semi);
  const L = Math.max(...solid.map(r => r.u1));
+ // (07/12, M10) Ancho de cada puerta elegido por el usuario (sin pasarse del muro)
+ doors.forEach(d => {
+ const w = S.puertas && S.puertas[`${S.tipo}.${d.r}.${d.e}`];
+ if (typeof w !== 'number') return;
+ const r = rooms.find(z => z.id === d.r), len = r ? largoBorde(r, d.e) : 9;
+ d.w = r2(Math.min(w, Math.max(0.6, len - 0.1)));
+ d.p = r2(Math.max(0.05, Math.min(d.p, len - d.w - 0.05)));
+ });
  return ajustarVentanas({ rooms, doors, wins, Wf, L, texto });
 }
 
@@ -491,6 +504,23 @@ function ilumLocal(T, r) {
  return { A, nec, proy, kNec, kProy, X: ex.X, ok: proy >= nec - 1e-9 && kProy >= kNec - 1e-9, clase: r.cocina ? 'cocina' : 'primera', alargado: rr > 2 };
 }
 // Planilla de iluminación y ventilación (como la del legajo municipal)
+// (07/12, M10) Ancho de cada puerta
+const ANCHOS_PUERTA = [0.6, 0.7, 0.8, 0.9, 1.0, 1.2];
+function nombrePuerta(T, d) {
+ const r = T.rooms.find(z => z.id === d.r);
+ if (!r) return 'Puerta';
+ if (r.id === 'estar' && d.e === 'u0') return 'Entrada (estar)';
+ if (r.cocina) return 'Cocina (al patio)';
+ return r.n || 'Puerta';
+}
+function puertasHtml(T) {
+ return `<label class="casa-label">Ancho de las puertas</label>
+ <div class="casa-puertas">${T.doors.map(d => {
+ const k = `${S.tipo}.${d.r}.${d.e}`, lista = [...new Set([...ANCHOS_PUERTA, r2(d.w)])].sort((a, b) => a - b);
+ return `<label class="casa-puerta"><span>${esc(nombrePuerta(T, d))}</span><select data-casa-puerta="${esc(k)}" aria-label="Ancho de la puerta: ${esc(nombrePuerta(T, d))}">${lista.map(a => `<option value="${a}"${Math.abs(a - d.w) < 0.005 ? ' selected' : ''}>${f(a, 2)} m</option>`).join('')}</select></label>`;
+ }).join('')}</div>
+ <p class="casa-muted">Por defecto: baños 0,70 m, dormitorios 0,80 m y entrada 0,90 m. Para silla de ruedas conviene 0,90 m o más (a validar con la norma). El cómputo usa la medida comercial más cercana.</p>`;
+}
 function planillaHtml(T) {
  const filas = planillaIlum(T);
  const ok = filas.every(x => x.ok);
@@ -918,12 +948,30 @@ const SOL_SVG = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" str
 // ---------------------------------------------------------------------------
 // Fachada principal (vista desde la calle)
 // ---------------------------------------------------------------------------
+// (07/12, Ronda D) Pendiente elegible: mínima del fabricante, económica (la menor que pide el
+// fabricante para el largo de este faldón) o recomendada (la de siempre, más segura con lluvia fuerte).
+// Todos los valores son de referencia: A VALIDAR con la tabla del fabricante.
+const PEND = { chapa: { minima: 0.10, recom1: 0.15, recom: 0.22 }, teja: { minima: 0.30, recom: 0.35 } };
+const PEND_LARGO_CHAPA = [[4, 0.10], [7, 0.12], [Infinity, 0.15]]; // [faldón hasta (m), pendiente mínima] — a validar
+let faldonActual = 4; // largo horizontal del faldón, con el alero (lo actualiza fachada())
+function faldonDe(T) {
+ const AL = 0.5, ancho = aguasAlFrente() ? T.L : T.Wf;
+ if (S.tipo === 'L') return Math.max(D('fr', 4.0), D('ala', 4.3)) / 2 + AL;
+ return (S.techo === '1' ? ancho : ancho / 2) + AL;
+}
+function pendienteRecomendada() { return S.techoMat === 'teja' ? PEND.teja.recom : (S.techo === '1' ? PEND.chapa.recom1 : PEND.chapa.recom); }
+function pendienteMinimaFaldon() { return S.techoMat === 'teja' ? PEND.teja.minima : PEND_LARGO_CHAPA.find(([h]) => faldonActual <= h)[1]; }
+function pendienteDe(tipo) {
+ if (tipo === 'minima') return S.techoMat === 'teja' ? PEND.teja.minima : PEND.chapa.minima;
+ if (tipo === 'economica') return Math.min(pendienteRecomendada(), pendienteMinimaFaldon());
+ return pendienteRecomendada();
+}
 function pendienteTecho() {
  if (S.techo === 'plana') return 0.02;
- if (S.techoMat === 'teja') return 0.35;
- return S.techo === '1' ? 0.15 : 0.22;
+ return pendienteDe(S.pendTipo || 'recomendada');
 }
 function fachada(o, T, anchoDisp) {
+ faldonActual = faldonDe(T);
  const front = T.rooms.filter(r => !r.semi && r.u0 === 0);
  const Wf = T.Wf, AL = S.techo === 'plana' ? 0 : (o.oeste ? 0.8 : 0.5), HM = S.altura;
  const pend = pendienteTecho();
@@ -1145,8 +1193,11 @@ function computo(o, T, M, fach) {
  add('Cubierta', 37, 'Cenefas', 2 * (L + W) - (S.techo === '1' || alFrente ? L : 0), 'ml', alFrente ? 'Bordes del techo (sin el de la medianera)' : 'Bordes del techo');
  // (02/12) M04: limatesas y limahoyas medidas sobre el mismo techo del 3D (casa en L, 4 aguas)
  const LT = lineasTecho({ techo: S.techo, sentido: alFrente ? 'frente' : 'lateral', pend, AL: fach.AL, HM, sube: fach.sube, L, rooms: T.rooms });
- if (LT.limatesa > 0) add('Cubierta', null, `Limatesas de ${S.techoMat === 'teja' ? 'teja (caballete)' : 'chapa (cumbrera de arista)'}`, LT.limatesa, 'ml', 'Aristas que bajan desde la cumbrera, con la pendiente', 'Falta la APU de limatesa (a validar).');
- if (LT.limahoya > 0) add('Cubierta', null, 'Limahoyas de chapa galvanizada N° 25 (desarrollo 50 cm)', LT.limahoya, 'ml', 'Canales donde se juntan dos faldones, con la pendiente', 'Falta la APU de limahoya (a validar).');
+ // (02/12) APU del Excel: 100 limahoya, 101 limatesa/cumbrera de chapa, 102 caballete de teja (migración 062)
+ const teja = S.techoMat === 'teja', apuArista = teja ? '102' : '101';
+ if (LT.cumbrera > 0) add('Cubierta', apuArista, teja ? 'Cumbrera de teja (caballete)' : 'Cumbrera de chapa galvanizada N° 25', LT.cumbrera, 'ml', 'Línea alta donde se juntan los faldones');
+ if (LT.limatesa > 0) add('Cubierta', apuArista, teja ? 'Limatesas de teja (caballete)' : 'Limatesas de chapa galvanizada N° 25', LT.limatesa, 'ml', 'Aristas que bajan desde la cumbrera, con la pendiente');
+ if (LT.limahoya > 0) add('Cubierta', '100', 'Limahoyas de chapa galvanizada N° 25 (desarrollo 50 cm)', LT.limahoya, 'ml', 'Canales donde se juntan dos faldones, con la pendiente');
  // Cielorraso: siguiendo la pendiente (bajo la estructura) o suspendido (horizontal)
  const susp = S.cielo === 'suspendido';
  const cieloM2 = susp ? pisoNeto : pisoNeto * fPend;
@@ -1313,7 +1364,7 @@ const TIPOS = [
  { id: 'L3', slug: '3-dormitorios-en-l-con-suite', nombre: '3 dormitorios en L con suite', desc: 'Con cochera, porcelanato, cocina con alacena y placards.', S: { tipo: 'L', dorm: 3, galeria: true, cochera: true, bano2: 'suite', piso: 'porcelanato', revMat: 'porcelanato', revBano: 'h210', mueblesCocina: 'completo', placard: 'frente', loteAncho: 15, loteFondo: 30 } }
 ];
 let tiposCache = null;
-function estadoTipo(t) { return { ...DEFAULTS, dims: {}, vent: {}, artef: {}, aa: {}, k: { ...DEFAULTS.k }, ...t.S }; }
+function estadoTipo(t) { return { ...DEFAULTS, dims: {}, vent: {}, puertas: {}, artef: {}, aa: {}, k: { ...DEFAULTS.k }, ...t.S }; }
 function calcularTipo(t) {
  const guard = S;
  S = estadoTipo(t);
@@ -1387,6 +1438,7 @@ function tiposHtml() {
  <p class="casa-muted">Casas ya armadas, con lo que sale construirlas este mes en Oberá. Tocá una para ver sus planos, qué tiene y cuánto cuesta.</p>
  </div>
  </div>
+ ${aviso(`<b>Precios estimativos, en prueba.</b> Incluyen materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (Factor K ${f(lista[0].K, 3)}). No incluyen terreno, proyecto, dirección de obra, permisos ni conexiones de servicios. Sirven para tener una idea: <b>no reemplazan el proyecto ni el presupuesto de un profesional.</b>`)}
  <div class="casa-tipos-grid">
  ${lista.map(r => `
  <a class="casa-tipo" href="/costo-m2/${r.t.slug}" data-tipo-link="${r.t.id}">
@@ -1400,10 +1452,7 @@ function tiposHtml() {
  <span class="casa-tipo-ir">Ver la vivienda <span aria-hidden="true">→</span></span>
  </a>`).join('')}
  </div>
- <div class="casa-aviso-estimativo" role="note">
- <strong>Precios estimativos, en prueba.</strong> Incluyen materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (Factor K ${f(lista[0].K, 3)}).
- No incluyen terreno, proyecto, dirección de obra, permisos ni conexiones de servicios. Sirven para tener una idea: no reemplazan el presupuesto de un profesional.
- </div>
+ ${AVISO_COMUNIDAD}
  </section>`;
 }
 
@@ -1529,7 +1578,7 @@ function renderPaginaTipo(t) {
  <article class="vt-pagina">
  <nav class="vt-migas" aria-label="Estás en"><a href="/costo-m2" data-vt="volver">Costo por m²</a><span aria-hidden="true">›</span><span>Viviendas tipo</span><span aria-hidden="true">›</span><span aria-current="page">${esc(t.nombre)}</span></nav>
  <header class="vt-head">
- <span class="soon-badge">Precio estimativo · en prueba</span>
+ <span class="soon-badge soon-badge-grande">Precio estimativo · en prueba</span>
  <h2>${esc(t.nombre)}</h2>
  <p>${esc(t.desc)}</p>
  </header>
@@ -1582,7 +1631,7 @@ function renderPaginaTipo(t) {
  <div><h4>Incluye</h4><ul><li>Materiales de toda la casa, con los precios de referencia del mes.</li><li>Mano de obra con los valores UOCRA y los equipos.</li><li>Gastos generales, beneficio de quien construye e impuestos.</li></ul></div>
  <div><h4>No incluye</h4><ul><li>El terreno.</li><li>El proyecto, los planos y la dirección de obra.</li><li>Permisos municipales y conexiones de agua, luz, gas y cloaca.</li><li>Muebles sueltos y electrodomésticos.</li></ul></div>
  </div>
- <p class="casa-aviso-estimativo"><strong>Es una estimación para darte una idea.</strong> Los planos y las imágenes son ilustrativos: no son planos de obra. Para construir, un profesional tiene que hacer el proyecto y el presupuesto de tu casa.</p>
+ ${aviso('<b>Es una estimación para darte una idea.</b> Los planos y las imágenes son ilustrativos: no son planos de obra. <b>Para construir, un profesional tiene que hacer el proyecto y el presupuesto de tu casa.</b>')}
  </section>
 
  <section class="vt-sec" aria-labelledby="vt-tit-otras">
@@ -1840,7 +1889,7 @@ const btn = (accion, valor, on, contenido, extra = '') => `<button type="button"
 // Esquemas orientativos, no son detalles de obra. Dibujados en SVG.
 // ---------------------------------------------------------------------------
 const COL = {
- rev: '#E6DDCC', yeso: '#E4E6E8', eps: '#FFFFFF', lch: '#F39A2B', hueco: '#5B6067', comun: '#F6D9BE', junta: '#C4C2BC', borde: '#1E2229', hierro: '#E0201B',
+ rev: '#E6DDCC', yeso: '#E4E6E8', eps: '#FFFFFF', lch: '#F39A2B', hueco: '#5B6067', comun: '#F6D9BE', junta: '#C4C2BC', borde: '#141416', hierro: '#E0201B',
  horm: '#C9C9C4', tierra: '#E7DCC6', lana: '#F4D98B', madera: '#D9A86C', maderaOsc: '#B5834A', chapa: '#8A939E', teja: '#B0482A',
  membrana: '#2B3038', pvc: '#EEF0F2', aire: '#FBFBFA', linea: '#7A8492', piso: { ceramico: '#C98F67', porcelanato: '#CFC8BF' }
 };
@@ -2044,8 +2093,8 @@ function corteTabique() {
  return ficha(svgCorte(W, H, p, body, 'Corte del tabique'), capas.filter((c, i, a) => a.findIndex(d => d.n === c.n) === i).map(c => ({ c: SWATCH[c.t], n: c.n, e: c.e })), pie);
 }
 
-function corteTecho() {
- const W = 280, H = 170, p = 'cx', PX = 2.6;
+function corteTecho(sentido = 'pend') {
+ const W = 280, H = 170, p = sentido === 'trans' ? 'cxt' : 'cx', PX = 2.6;
  const items = [];
  let body = '';
  if (S.techo === 'plana') {
@@ -2068,40 +2117,74 @@ function corteTecho() {
  body += txt(4, 14, 'Exterior') + txt(4, H - 6, 'Interior');
  return ficha(svgCorte(W, H, p, body, 'Corte del techo plano'), items, `K ${f(aisP.k, 2)} W/m²K (a validar)`);
  }
- const pend = pendienteTecho(), ang = Math.atan(pend) * 180 / Math.PI;
+ const pend = pendienteTecho();
+ // (07/12, Ronda D) Dos cortes: en el sentido de la pendiente (por donde baja el agua: la chapa se ve
+ // de costado, con los nervios a lo largo, y las correas o clavaderas cortadas) y transversal (a lo
+ // ancho: se ve la onda de la chapa o el perfil de la teja, y las correas o clavaderas a lo largo).
+ const trans = sentido === 'trans';
+ const ang = trans ? 0 : Math.atan(pend) * 180 / Math.PI;
  const teja = S.techoMat === 'teja', madera = S.estructTecho === 'madera', susp = S.cielo === 'suspendido';
  const ais = TECHOS_AIS[S.aisTecho], aisCm = ais.cm >= 5 ? ais.cm : 0, aluminio = S.aisTecho === 'ais10';
- const L = 360, y0 = H * 0.42;
+ const L = 360, y0 = trans ? H * 0.3 : H * 0.42;
  let g = '', v = 0;
  // cubierta
  if (teja) {
+ if (trans) {
  const per = 15 * PX, hT = 5 * PX;
  for (let u = -per; u < L; u += per) g += `<path d="M${fx(u)} ${fx(v + hT)} a${fx(per / 2)} ${fx(hT)} 0 0 1 ${fx(per)} 0 Z" fill="${COL.teja}" stroke="#8C3519" stroke-width="0.8"/>`;
  v += hT;
- items.push({ c: COL.teja, n: 'Teja cerámica', e: '' });
+ items.push({ c: COL.teja, n: 'Teja cerámica (se ve el perfil)', e: '' });
  } else {
- const per = 7.6 * PX, a = 1.8 * PX;
+ // a lo largo de la pendiente las tejas se ven solapadas, como escalones
+ const per = 33 * PX, hT = 4 * PX, ov = 7 * PX;
+ // cada teja apoya su punta de abajo sobre la de abajo (pendiente abajo = a la izquierda)
+ for (let u = -per; u < L; u += per) g += `<path d="M${fx(u)} ${fx(v)} L${fx(u + per + ov)} ${fx(v + hT * 0.5)} L${fx(u + per + ov)} ${fx(v + hT)} L${fx(u)} ${fx(v + hT * 0.5)} Z" fill="${COL.teja}" stroke="#8C3519" stroke-width="0.8"/>`;
+ v += hT;
+ items.push({ c: COL.teja, n: 'Teja cerámica (solapadas)', e: '' });
+ }
+ } else {
+ const a = 1.8 * PX;
+ if (trans) {
+ const per = 7.6 * PX;
  let d = `M0 ${fx(v + a)}`;
  for (let u = 0; u < L; u += per) d += ` L${fx(u + per * 0.2)} ${fx(v)} L${fx(u + per * 0.5)} ${fx(v)} L${fx(u + per * 0.7)} ${fx(v + a)} L${fx(u + per)} ${fx(v + a)}`;
  g += `<path d="${d}" fill="none" stroke="${COL.chapa}" stroke-width="1.8"/>`;
+ items.push({ c: COL.chapa, n: 'Chapa acanalada (se ve la onda)', e: '' });
+ } else {
+ // los nervios corren a lo largo: se ven la cresta (atrás, más clara) y el valle de la chapa
+ g += lin(0, v, L, v, '#9AA3B0', 0.9) + lin(0, v + a, L, v + a, COL.chapa, 1.8);
+ items.push({ c: COL.chapa, n: 'Chapa acanalada (los nervios bajan con el agua)', e: '' });
+ }
  v += a + 1;
- items.push({ c: COL.chapa, n: 'Chapa acanalada', e: '' });
  }
  if (aluminio) { g += rct(0, v, L, 1.2 * PX, '#C8CED4', 'stroke="#9AA3B0" stroke-width="0.5"'); v += 1.2 * PX; items.push({ c: '#C8CED4', n: 'Aislante con aluminio', e: '10 mm' }); }
  if (aisCm && !susp) { g += rct(0, v, L, aisCm * PX, `url(#${p}-lana)`); v += aisCm * PX; items.push({ c: COL.lana, n: 'Lana de vidrio', e: `${aisCm} cm` }); }
  // estructura
  if (madera) {
- const cl = 5 * PX;
+ const cl = 5 * PX, hTi = 15 * PX;
+ if (trans) {
+ g += rct(0, v, L, cl, `url(#${p}-mad)`, `stroke="${COL.maderaOsc}" stroke-width="0.6"`); v += cl; // clavadera a lo largo
+ for (let u = 40; u < L; u += 60 * PX) g += rct(u, v, cl, hTi, `url(#${p}-madv)`, `stroke="${COL.maderaOsc}" stroke-width="0.6"`); // tirantes cortados c/ 60 cm
+ v += hTi;
+ items.push({ c: COL.madera, n: 'Clavadera (a lo largo) y tirantes cortados c/ 0,60 m', e: '2" × 2" y 2" × 6"' });
+ } else {
  for (let u = 10; u < L; u += 55) g += rct(u, v, cl, cl, `url(#${p}-mad)`, `stroke="${COL.maderaOsc}" stroke-width="0.6"`);
  v += cl;
- g += rct(0, v, L, 15 * PX, `url(#${p}-mad)`, `stroke="${COL.maderaOsc}" stroke-width="0.6"`);
- v += 15 * PX;
- items.push({ c: COL.madera, n: 'Clavaderas y tirantes de madera', e: '2" × 2" y 2" × 6"' });
+ g += rct(0, v, L, hTi, `url(#${p}-mad)`, `stroke="${COL.maderaOsc}" stroke-width="0.6"`);
+ v += hTi;
+ items.push({ c: COL.madera, n: 'Clavaderas cortadas y tirante a lo largo', e: '2" × 2" y 2" × 6"' });
+ }
  } else {
  const hC = 12 * PX, bC = 5 * PX;
+ if (trans) {
+ // la correa se ve de costado: alma con las alas arriba y abajo
+ g += rct(0, v, L, hC, '#C8CED4', 'stroke="#5E6670" stroke-width="1"') + lin(0, v + 2, L, v + 2, '#5E6670', 0.8) + lin(0, v + hC - 2, L, v + hC - 2, '#5E6670', 0.8);
+ items.push({ c: '#C8CED4', n: 'Correa metálica C (a lo largo)', e: '120 mm' });
+ } else {
  for (let u = 30; u < L; u += 90) g += `<path d="M${fx(u + bC)} ${fx(v)} H${fx(u)} V${fx(v + hC)} H${fx(u + bC)}" fill="none" stroke="#5E6670" stroke-width="2"/>`;
+ items.push({ c: COL.chapa, n: 'Correas metálicas C cortadas', e: '120 mm' });
+ }
  v += hC;
- items.push({ c: COL.chapa, n: 'Correas metálicas C', e: '120 mm' });
  }
  // cielorraso
  const cielo = { machimbre: ['Machimbre', 1, `url(#${p}-mad)`, COL.madera], pvc: ['Lama de PVC', 1, COL.pvc, COL.pvc], durlock: ['Placa de yeso', 1.25, COL.yeso, COL.yeso] }[S.cieloMat] || ['Machimbre', 1, `url(#${p}-mad)`, COL.madera];
@@ -2117,7 +2200,15 @@ function corteTecho() {
  }
  items.push({ c: cielo[3], n: `Cielorraso de ${cielo[0].toLowerCase()} ${susp ? 'suspendido' : 'siguiendo la pendiente'}`, e: `${f(cielo[1], cielo[1] % 1 ? 2 : 0)} cm` });
  body += txt(4, 14, 'Exterior') + txt(W - 4, H - 4, 'Interior', 'text-anchor="end"');
- return ficha(svgCorte(W, H, p, body, 'Corte del techo'), items, `Pendiente ${Math.round(pend * 100)} % · K ${f(ais.k, 2)} W/m²K (a validar)`);
+ if (trans) body += txt(W - 4, 14, 'El agua corre hacia vos', 'text-anchor="end"');
+ else {
+ // flecha: hacia dónde corre el agua
+ const x1 = W - 26, y1 = 10, x2 = W - 70, y2 = 10 + 44 * pend, dx = x2 - x1, dy = y2 - y1, ln = Math.hypot(dx, dy), ux = dx / ln, uy = dy / ln;
+ body += lin(x1, y1, x2, y2, '#2563EB', 1.4) + `<path d="M${fx(x2)} ${fx(y2)} L${fx(x2 - 7 * ux + 3.5 * uy)} ${fx(y2 - 7 * uy - 3.5 * ux)} L${fx(x2 - 7 * ux - 3.5 * uy)} ${fx(y2 - 7 * uy + 3.5 * ux)} Z" fill="#2563EB"/>` + txt(x2 - 6, 14, 'agua', 'text-anchor="end"');
+ }
+ const titulo = trans ? 'Corte transversal del techo' : 'Corte del techo en el sentido de la pendiente';
+ const pie = trans ? 'A lo ancho del faldón: la onda de la chapa queda perpendicular a la pendiente.' : `Pendiente ${Math.round(pend * 100)} % · K ${f(ais.k, 2)} W/m²K (a validar)`;
+ return ficha(svgCorte(W, H, p, body, titulo), items, pie);
 }
 
 // (22/11) Estructura del techo: tirantes/correas apoyados en muros o cerchas.
@@ -2446,6 +2537,8 @@ function nuevaCasa() {
  guardarEstado(); render();
 }
 function onChange(e) {
+ const kp = e.target && e.target.dataset ? e.target.dataset.casaPuerta : null;
+ if (kp) { const v = Number(e.target.value); if (v > 0) { S.puertas = { ...(S.puertas || {}), [kp]: v }; guardarEstado(); } render(); return; }
  const kl = e.target && e.target.dataset ? e.target.dataset.casaLote : null;
  if (kl) {
  const v = Number(String(e.target.value).replace(',', '.'));
@@ -2686,19 +2779,24 @@ function render() {
  ${S.tipo === 'L' && S.techo !== 'plana' && S.techo !== '1' ? '<p class="casa-muted">En la casa en L cada ala lleva su faldón y donde se juntan se forma una limahoya: va en el cómputo.</p>' : ''}
  <label class="casa-label">Cubierta</label>
  <div class="casa-grid2">
- ${btn('techoMat', 'chapa', S.techoMat === 'chapa' && S.techo !== 'plana', '<b>Chapa</b><small>Desde 15 %</small>', sinLosa())}
- ${btn('techoMat', 'teja', S.techoMat === 'teja' && S.techo !== 'plana', '<b>Teja cerámica</b><small>Desde 30 %</small>', sinLosa())}
+ ${btn('techoMat', 'chapa', S.techoMat === 'chapa' && S.techo !== 'plana', `<b>Chapa acanalada</b><small>Desde ${Math.round(PEND.chapa.minima * 100)} %</small>`, sinLosa())}
+ ${btn('techoMat', 'teja', S.techoMat === 'teja' && S.techo !== 'plana', `<b>Teja cerámica</b><small>Desde ${Math.round(PEND.teja.minima * 100)} %</small>`, sinLosa())}
  </div>
+ ${S.techo !== 'plana' ? `<label class="casa-label">Pendiente</label>
+ <div class="casa-grid3">${[['minima', 'Mínima', 'Lo mínimo del fabricante'], ['economica', 'Económica', `La menor para un faldón de ${f(faldonActual, 1)} m`], ['recomendada', 'Recomendada', 'Más segura con lluvia fuerte']].map(([k, n, d]) => btn('pendTipo', k, (S.pendTipo || 'recomendada') === k, `<b>${n} · ${Math.round(pendienteDe(k) * 100)} %</b><small>${d}</small>`)).join('')}</div>
+ ${(S.pendTipo === 'minima' && pendienteDe('minima') < pendienteMinimaFaldon()) ? `<p class="casa-muted"><span class="no">Con un faldón de ${f(faldonActual, 1)} m el fabricante suele pedir al menos ${Math.round(pendienteMinimaFaldon() * 100)} %: puede entrar agua con viento.</span></p>` : ''}
+ <p class="casa-muted">Menos pendiente usa menos chapa y menos pared en los hastiales. Valores de referencia: a validar con el fabricante de la cubierta.</p>` : ''}
  <label class="casa-label">Estructura</label>
  <div class="casa-grid2">${[['metalica', 'Metálica', 'Perfiles de chapa'], ['madera', 'Madera', 'Pino o eucalipto']].map(([k, n, d]) => btn('estructTecho', k, S.estructTecho === k && S.techo !== 'plana', `<b>${n}</b><small>${d}</small>`, sinLosa(' title="El techo plano es una losa"'))).join('')}</div>
  <div class="casa-grid2">${[['tirantes', S.estructTecho === 'madera' ? 'Tirantes' : 'Correas', 'Apoyan en los muros'], ['cerchas', 'Cerchas', S.estructTecho === 'madera' ? 'Cabriadas, luces grandes' : 'Reticuladas, luces grandes']].map(([k, n, d]) => btn('sistTecho', k, S.sistTecho === k && S.techo !== 'plana', `<b>${n}${lzT.recom === k ? ' <i class="casa-recom">recomendado</i>' : ''}</b><small>${d}</small>`, sinLosa())).join('')}</div>
  ${S.techo !== 'plana' ? `<p class="casa-muted">Luz entre apoyos: <b>${f(lzT.luz, 2)} m</b>${!lzT.portantes && S.estructTecho === 'madera' ? ' (los tabiques livianos no son portantes)' : ''}. Hasta unos 4 m alcanzan ${S.estructTecho === 'madera' ? 'tirantes' : 'correas'}; más que eso conviene cerchas o sumar apoyos (a validar con cálculo).</p>` : ''}
  <label class="casa-label">Aislación</label>
  <div class="casa-grid2">${ORDEN_TECHO.map(id => btn('aisTecho', id, S.aisTecho === id, `<b>${esc(TECHOS_AIS[id].n)}</b><small>K ${f(TECHOS_AIS[id].k, 2)} · ${nivelDe('techo', TECHOS_AIS[id].k) ? 'nivel ' + nivelDe('techo', TECHOS_AIS[id].k) : 'no llega a C'} (a validar)</small>`)).join('')}</div>
- <p class="casa-muted">El cielorraso se elige en el paso Terminaciones.</p>`, () => corteTecho() + esquemaTecho(T) + corteMedianera(o, T)],
+ <p class="casa-muted">El cielorraso se elige en el paso Terminaciones.</p>`, () => corteTecho() + (S.techo === 'plana' ? '' : corteTecho('trans')) + esquemaTecho(T) + corteMedianera(o, T)],
  abert: ['Carpinterías', `
  <div class="casa-grid3">${[['aluminio', 'Aluminio', 'Puerta de chapa'], ['pvc', 'PVC', ''], ['madera', 'Madera', '']].map(([k, n, d]) => btn('abert', k, S.abert === k, `<b>${n}</b>${d ? `<small>${d}</small>` : ''}`)).join('')}</div>
  <div class="casa-lista">${btn('toggle', 'dvh', S.dvh, '<b>Doble vidriado hermético</b><small>Menos pérdidas en invierno</small>')}</div>
+ ${puertasHtml(T)}
  ${planillaHtml(T)}`, corteCarpinteria],
  fachada: ['Fachada', `
  <div class="casa-grid3">${[['revoque', 'Clásica', 'Revoque claro'], ['ladrillo', 'Ladrillo visto', 'Sin revoque'], ['contemporanea', 'Contemporánea', 'Madera y negro']].map(([k, n, d]) => btn('fachada', k, S.fachada === k, `<b>${n}</b><small>${d}</small>`)).join('')}</div>
@@ -2874,7 +2972,7 @@ ${verifHtml}
  </div>
  </div>
  <p class="casa-muted">K = (1 + gastos generales) × (1 + beneficio) × (1 + IVA) + IIBB, igual que en la Calculadora. Los precios de NEXOBRA no tienen impuestos y la mano de obra no tiene cargas sociales: si corresponde, sumalas en gastos generales.</p>
- <p class="casa-aviso casa-alcance">Es una aproximación para tener un orden de magnitud del precio por m². No reemplaza el proyecto, el cálculo ni la dirección de obra de un profesional matriculado. Sin terreno, honorarios, conexiones ni trámites.</p>
+ ${aviso('<b>Es una aproximación</b> para tener un orden de magnitud del precio por m². <b>No reemplaza el proyecto, el cálculo ni la dirección de obra de un profesional matriculado.</b> Sin terreno, honorarios, conexiones ni trámites.', 'casa-alcance')}
  </section>
  <section class="casa-card casa-crono">
  <div class="casa-card-head"><h3>Cronograma y curva de inversión</h3><span class="casa-muted">≈ ${CR.total} días hábiles · ${CR.meses === 1 ? '1 mes' : CR.meses + ' meses'}</span></div>
@@ -2921,7 +3019,7 @@ ${verifHtml}
  <nav class="vt-migas" aria-label="Estás en"><a href="/costo-m2" data-vt="volver">Costo por m²</a><span aria-hidden="true">›</span><span aria-current="page">Armá tu casa</span></nav>
  <div class="casa-head">
  <div>
- <span class="soon-badge">Precio estimativo · en prueba</span>
+ <span class="soon-badge soon-badge-grande">Precio estimativo · en prueba</span>
  <h2>Armá tu casa</h2>
  <p class="casa-muted">Elegí la forma, cómo se construye, las instalaciones y las terminaciones. El precio sale de los análisis de precios (APU) y los precios del mes. Es una aproximación: no reemplaza el trabajo de un profesional. Sin terreno ni honorarios.</p>
  </div>

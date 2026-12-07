@@ -36,9 +36,6 @@ export function isAdmin() {
 export function updateAdminNavVisibility() {
  const btn = document.getElementById('btn-open-admin');
  if (btn) btn.style.display = isAdmin() ? 'block' : 'none';
- // (24/11) Pedí presupuesto: en prueba cerrada, el acceso del menú lo ve solo el admin
- const btnTrb = document.getElementById('btn-open-trabajos');
- if (btnTrb) btnTrb.style.display = isAdmin() ? 'block' : 'none';
  if (isAdmin()) loadPendingCount();
 }
 
@@ -3369,7 +3366,7 @@ async function renderAdminDashChart(serie) {
  const css = getComputedStyle(document.documentElement);
  const color = name => css.getPropertyValue(name).trim();
  const yellow = color('--brand-yellow') || '#F5B000';
- const ink = color('--text-main') || '#1E2229';
+ const ink = color('--text-main') || '#141416';
  const muted = color('--text-muted') || '#5E6977';
  const grid = color('--border-light') || '#e5e5e5';
  const green = color('--color-success') || '#15803d';

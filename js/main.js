@@ -16,10 +16,10 @@ export function cargarAdmin() {
  .catch(err => { adminCarga = null; console.error('[NEXOBRA] No se pudo cargar el panel de admin', err); throw err; });
  return adminCarga;
 }
-/** Menú de la cuenta: el acceso al panel (y a Pedí presupuesto, en prueba) solo para el admin. */
+/** Menú de la cuenta: el acceso al panel solo para el admin. (07/12) Pedí presupuesto queda abierto a todos. */
 function actualizarNavAdmin() {
  if (esAdmin()) { cargarAdmin().then(m => m.updateAdminNavVisibility()).catch(() => {}); return; }
- ['btn-open-admin', 'btn-open-trabajos'].forEach(id => { const b = document.getElementById(id); if (b) b.style.display = 'none'; });
+ const b = document.getElementById('btn-open-admin'); if (b) b.style.display = 'none';
 }
 // Las funciones del panel que se llaman desde el HTML que arma admin.js (onclick):
 // para cuando existen esos botones, el módulo ya está cargado.
@@ -30,6 +30,7 @@ function loadCasaView() {
 }
 import * as CostoM2 from './costo-m2.js';
 import * as Trabajos from './trabajos.js';
+import * as Alquiler from './alquiler.js'; // (07/12) Alquiler de equipos
 import * as Cuenta from './cuenta.js';
 import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y plan (migración 054)
 import * as Modo from './modo.js';
@@ -105,6 +106,7 @@ import * as ST from './state.js';
  'providers-directory': '/proveedores',
  'costo-m2': '/costo-m2',
  trabajos: '/pedi-presupuesto',
+ alquiler: '/alquiler-de-equipos',
  cuenta: '/mi-cuenta',
  };
  const PATH_TO_VIEW = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([view, path]) => [path, view]));
@@ -127,7 +129,8 @@ import * as ST from './state.js';
  contact: 'Contacto | NEXOBRA',
  'providers-directory': 'Proveedores de materiales de construcción | NEXOBRA',
  'costo-m2': 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA',
- trabajos: 'Pedí presupuesto (prueba cerrada) | NEXOBRA',
+ trabajos: 'Pedí presupuesto a albañiles, pintores y techistas de tu zona | NEXOBRA',
+ alquiler: 'Alquiler de equipos para la obra: precios por día, semana y mes | NEXOBRA',
  cuenta: 'Mi perfil | NEXOBRA',
  };
 
@@ -140,10 +143,11 @@ import * as ST from './state.js';
  labor: ['precios', 'precios-mano-obra'],
  apu: ['apu'], 'my-apu-budgets': ['apu'], 'my-computations': ['apu'],
  'providers-directory': ['proveedores'], 'provider-public': ['proveedores'],
- 'costo-m2': ['costo-m2'], trabajos: ['proveedores'], provider: ['mi-negocio'],
+ 'costo-m2': ['costo-m2'], trabajos: ['proveedores'], alquiler: ['proveedores'], provider: ['mi-negocio'],
  about: ['about'], guide: ['guide'], contact: ['contact'],
  };
  const MATERIAL_PATH_RE = /^\/material\/([A-Za-z]+-\d+)(?:-[a-z0-9-]*)?\/?$/;
+ const SSR_PATH_RE = /^\/(precios|cuanto-cuesta)(\/[a-z0-9-]+)?$/; // (07/12, Ronda C) páginas de precios del servidor
  const PROVIDER_PATH_RE = /^\/proveedor\/([a-z0-9-]+)\/?$/i;
  const QR_PATH_RE = /^\/q\/([A-Za-z0-9]{5})\/?$/; // (01/12) cartel con QR sin asignar (js/qr.js)
 const VIVIENDA_PATH_RE = /^\/costo-m2\/([a-z0-9-]+)\/?$/; // (02/12) página de una vivienda tipo (js/casa.js)
@@ -270,12 +274,18 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  if (providerPublicViewEl) providerPublicViewEl.style.display = viewName === 'provider-public' ? 'block' : 'none';
  const materialViewEl = document.getElementById('material-view');
  if (materialViewEl) materialViewEl.style.display = viewName === 'material' ? 'block' : 'none';
+ // (07/12, Ronda C) Página de precios armada en el servidor (/precios, /cuanto-cuesta) o bloque bajo la ficha del material
+ const ssrEl = document.getElementById('ssr-view');
+ if (ssrEl) ssrEl.style.display = (viewName === 'ssr' || (viewName === 'material' && ssrEl.dataset.ssr === 'material' && window.location.pathname === ssrEl.dataset.path)) ? 'block' : 'none';
  const costoM2ViewEl = document.getElementById('costo-m2-view');
  if (costoM2ViewEl) costoM2ViewEl.style.display = viewName === 'costo-m2' ? 'block' : 'none';
  // (24/11) Pedí presupuesto (prueba cerrada)
  const trabajosViewEl = document.getElementById('trabajos-view');
  if (trabajosViewEl) trabajosViewEl.style.display = viewName === 'trabajos' ? 'block' : 'none';
  if (viewName === 'trabajos') Trabajos.loadTrabajosView();
+ const alquilerViewEl = document.getElementById('alquiler-view');
+ if (alquilerViewEl) alquilerViewEl.style.display = viewName === 'alquiler' ? 'block' : 'none';
+ if (viewName === 'alquiler') Alquiler.loadAlquilerView();
  // (24/11) Mi cuenta: configuración inicial y avisos por mail
  const cuentaViewEl = document.getElementById('cuenta-view');
  if (cuentaViewEl) cuentaViewEl.style.display = viewName === 'cuenta' ? 'block' : 'none';
@@ -973,6 +983,8 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // chequeo de "ya estamos ahí" adentro de switchView).
  window.addEventListener('popstate', () => {
  const path = window.location.pathname;
+ // (07/12) Páginas de precios: son del servidor; si no es la que ya está cargada, se pide de nuevo
+ if (SSR_PATH_RE.test(path)) { const sv = document.getElementById('ssr-view'); if (sv && sv.dataset.ssr === 'pagina' && sv.dataset.path === path) switchView('ssr'); else window.location.reload(); return; }
  const mat = path.match(MATERIAL_PATH_RE);
  if (mat) { openMaterialPage(mat[1].toUpperCase(), null, { push: false }); return; }
  const prov = path.match(PROVIDER_PATH_RE);
@@ -988,6 +1000,10 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  const materialMatch = window.location.pathname.match(MATERIAL_PATH_RE);
  if (materialMatch) openMaterialPage(materialMatch[1].toUpperCase(), null, { push: false });
 
+ // (07/12, Ronda C) /precios y /cuanto-cuesta: el contenido ya vino armado del servidor
+ const ssrPagina = document.querySelector('#ssr-view[data-ssr="pagina"]');
+ if (ssrPagina) switchView('ssr');
+
  // URL que no existe (el Worker ya la devolvió con status 404 para los
  // buscadores): a la persona se le avisa y se la lleva al inicio.
  const pathDesconocido = !PATH_TO_VIEW[window.location.pathname]
@@ -995,6 +1011,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  && !PROVIDER_PATH_RE.test(window.location.pathname)
  && !QR_PATH_RE.test(window.location.pathname)
  && !VIVIENDA_PATH_RE.test(window.location.pathname)
+ && !ssrPagina && !SSR_PATH_RE.test(window.location.pathname)
  && !/\.[a-z0-9]{1,8}$/i.test(window.location.pathname);
  if (pathDesconocido && !deepLinkView) {
  history.replaceState({ view: 'home' }, '', '/' + window.location.search);

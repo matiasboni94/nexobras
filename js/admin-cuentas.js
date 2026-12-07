@@ -59,7 +59,9 @@ function itemVer(v) {
   return `<div class="adm-cu-item" data-vid="${esc(v.id)}" data-uid="${esc(v.user_id)}" data-metodo="${esc(v.metodo)}">
     <h4>${esc(v.nombre || 'Sin nombre')} <span class="adm-cu-tag">${esc(PERFIL[v.perfil] || v.rol || '')}</span></h4>
     <p>${esc(v.email || '')}${v.localidad ? ' · ' + esc(v.localidad) : ''}${v.telefono_perfil ? ' · Tel. del perfil: ' + esc(v.telefono_perfil) : ''}</p>
-    <p>${v.metodo === 'whatsapp' ? 'Por WhatsApp, código' : 'Pidió que lo llamen' + (v.telefono ? ' al <b>' + esc(v.telefono) + '</b>' : '') + ' · referencia'} <span class="ver-codigo">${esc(v.codigo)}</span></p>
+    <p>${v.metodo === 'whatsapp' ? 'Por WhatsApp, código' : v.metodo === 'documento' ? 'Con documentos (foto con el código escrito y constancia de CUIT), código' : 'Pidió que lo llamen' + (v.telefono ? ' al <b>' + esc(v.telefono) + '</b>' : '') + ' · referencia'} <span class="ver-codigo">${esc(v.codigo)}</span>
+    ${v.metodo === 'documento' && pend ? ' <button type="button" class="adm-cu-btn" data-va="archivos">Ver archivos</button>' : ''}</p>
+    ${v.metodo === 'documento' && pend ? '<p class="admin-dash-note">Mirá que el código y la fecha de la foto coincidan y que el CUIT y la razón social de la constancia sean los de la ficha. Los archivos se borran al verificar o rechazar.</p><div class="adm-ver-archivos"></div>' : ''}
     <p>Pedido el ${esc(fecha(v.creado_at))}${pend ? ' · vence el ' + esc(fecha(v.vence_at)) : ''}${v.nota ? ' · Nota: ' + esc(v.nota) : ''}</p>
     ${pend ? `<div class="adm-cu-acciones">
       <label>Teléfono confirmado<input type="tel" data-campo="tel" maxlength="30" value="${esc(tel)}" placeholder="Desde el que llegó el mensaje"></label>
@@ -76,6 +78,7 @@ async function onClickVer(e) {
   const b = e.target.closest('[data-va]');
   if (!b) return;
   const item = b.closest('.adm-cu-item');
+  if (b.dataset.va === 'archivos') { await verArchivos(item); return; }
   const tel = item.querySelector('[data-campo="tel"]')?.value.trim() || null;
   const nota = item.querySelector('[data-campo="nota"]')?.value.trim() || null;
   b.disabled = true;
@@ -89,8 +92,32 @@ async function onClickVer(e) {
     ({ error } = await ST.supabaseClient.rpc('admin_rechazar_verificacion', { p_id: Number(item.dataset.vid), p_nota: nota }));
   }
   if (error) { b.disabled = false; ST.showToast('No se pudo: ' + error.message); return; }
+  if (item.dataset.metodo === 'documento') await borrarArchivos(Number(item.dataset.vid)); // (02/12) no se guardan
   ST.showToast(b.dataset.va === 'verificar' ? 'Perfil verificado.' : 'Pedido rechazado.');
   item.remove();
+}
+
+// (02/12) S02: archivos de la verificación con documentos (bucket privado; links que vencen en 10 minutos)
+async function verArchivos(item) {
+  const caja = item.querySelector('.adm-ver-archivos');
+  const { data: rutas, error } = await ST.supabaseClient.rpc('admin_verificacion_archivos', { p_id: Number(item.dataset.vid) });
+  if (error) { ST.showToast('No se pudo: ' + error.message); return; }
+  if (!rutas || !rutas.length) { if (caja) caja.innerHTML = '<p class="admin-dash-note">Todavía no subió los archivos.</p>'; return; }
+  const { data: firmadas, error: e2 } = await ST.supabaseClient.storage.from('verificaciones').createSignedUrls(rutas, 600);
+  if (e2) { ST.showToast('No se pudo abrir: ' + e2.message); return; }
+  if (caja) caja.innerHTML = (firmadas || []).map(f => {
+    const pdf = /\.pdf$/i.test(f.path || '');
+    const nombre = /constancia/.test(f.path || '') ? 'Constancia de CUIT' : 'Foto con el código';
+    return pdf || !f.signedUrl ? `<a class="adm-cu-btn" href="${esc(f.signedUrl || '#')}" target="_blank" rel="noopener">${nombre} (PDF)</a>`
+      : `<a href="${esc(f.signedUrl)}" target="_blank" rel="noopener" title="${nombre}"><img src="${esc(f.signedUrl)}" alt="${nombre}" loading="lazy"></a>`;
+  }).join('');
+}
+async function borrarArchivos(id) {
+  try {
+    const { data: rutas } = await ST.supabaseClient.rpc('admin_verificacion_archivos', { p_id: id });
+    if (rutas && rutas.length) await ST.supabaseClient.storage.from('verificaciones').remove(rutas);
+    await ST.supabaseClient.rpc('admin_verificacion_archivos_borrados', { p_id: id });
+  } catch (err) { console.warn('[NEXOBRA] borrar archivos de verificación', err); }
 }
 
 // ---------------------------------------------------------------------------
@@ -131,7 +158,15 @@ export async function cargarCuentasYPlanes() {
         <label>Días de la prueba completa<input type="number" min="1" max="365" data-cfg="prueba_dias" value="${esc(c.prueba_dias ?? 30)}"></label>
         <label>WhatsApp de NEXOBRA (con código de país, solo números)<input type="text" inputmode="numeric" maxlength="15" data-cfg="verificacion_whatsapp" value="${esc(c.verificacion_whatsapp || '')}" placeholder="Ej: 5493755123456"></label>
       </div>
+      <p class="admin-dash-note"><b>Pedí presupuesto:</b> la oferta de cada prestador tiene que estar entre el piso y el techo, en % de la referencia de NEXOBRA (que solo ve el prestador). Sirve para frenar ofertas de $ 1 o un cero de más.</p>
+      <div class="adm-cu-acciones">
+        <label>Piso (% de la referencia)<input type="number" min="1" max="100" data-cfg="trabajos_piso_pct" value="${esc(c.trabajos_piso_pct ?? 40)}"></label>
+        <label>Techo (% de la referencia)<input type="number" min="100" max="2000" data-cfg="trabajos_techo_pct" value="${esc(c.trabajos_techo_pct ?? 400)}"></label>
+      </div>
     </div>
+    <h3>Pedí presupuesto: cuánto se oferta</h3>
+    <p class="admin-dash-note">Por tipo de trabajo, cuánto ofertan los prestadores respecto de la referencia de las APU (mediana, mínimo y máximo) y cuánto la oferta que eligió el vecino. Si la mediana se aleja mucho de 0 %, la receta o las APU de ese trabajo están para revisar.</p>
+    <div id="adm-trb-est"><p class="qr-cargando">Cargando…</p></div>
     <h3>Cupos por plan</h3>
     <p class="admin-dash-note">Vacío = sin límite. "Por mes" se renueva el 1° de cada mes (hora de Argentina). Las funciones marcadas "todavía no existe" quedan preparadas para cuando estén en el sitio.</p>
     <div class="table-view-container admin-table-wrap"><table class="materials-table adm-cu-cupos">
@@ -148,6 +183,23 @@ export async function cargarCuentasYPlanes() {
     </form>
     <div id="adm-cu-lista" style="margin-top:12px;"></div>`;
   buscarCuentas();
+  cargarEstadisticaTrabajos();
+}
+
+// (07/12) Estadística de Pedí presupuesto (migración 064)
+async function cargarEstadisticaTrabajos() {
+  const box = document.getElementById('adm-trb-est');
+  if (!box) return;
+  const { data, error } = await ST.supabaseClient.rpc('admin_trabajos_estadistica');
+  if (error) { box.innerHTML = /admin_trabajos_estadistica|function/i.test(error.message || '') ? '<p class="admin-dash-note">Falta correr la migración 064.</p>' : errorHtml(error); return; }
+  const pc = (v) => v == null ? '–' : `${Number(v) > 0 ? '+' : ''}${String(v).replace('.', ',')} %`;
+  box.innerHTML = (data || []).length ? `<div class="table-view-container admin-table-wrap"><table class="materials-table">
+    <thead><tr><th>Trabajo</th><th>Pedidos</th><th>Ofertas</th><th>Mediana</th><th>Mín.</th><th>Máx.</th><th>Elegidas (mediana)</th><th>Concretados</th><th>Monto concretado</th><th>Días (promedio)</th><th>★ prestadores</th><th>★ vecinos</th></tr></thead>
+    <tbody>${data.map(r => `<tr><td>${esc(r.tipo)}</td><td>${esc(r.pedidos)}</td><td>${esc(r.ofertas)}</td><td>${pc(r.pct_mediana)}</td><td>${pc(r.pct_min)}</td><td>${pc(r.pct_max)}</td><td>${pc(r.elegidas_pct_mediana)}</td>
+      <td>${esc(r.concretados ?? 0)}</td><td>${r.monto_concretado != null ? '$ ' + Math.round(r.monto_concretado).toLocaleString('es-AR') : '–'}</td><td>${r.dias_promedio != null ? String(r.dias_promedio).replace('.', ',') : '–'}</td>
+      <td>${r.rating_prestadores != null ? String(r.rating_prestadores).replace('.', ',') : '–'}</td><td>${r.rating_vecinos != null ? String(r.rating_vecinos).replace('.', ',') : '–'}</td></tr>`).join('')}</tbody>
+  </table></div>
+  <p class="admin-dash-note">Concretados: pedidos que terminaron con el prestador elegido por NEXOBRA. Días: de elegir a terminado. ★ prestadores: lo que pusieron los vecinos; ★ vecinos: lo que pusieron los prestadores.</p>` : '<p class="admin-dash-note">Todavía no hay pedidos.</p>';
 }
 
 async function guardarConfig(clave, valor, el) {
@@ -165,7 +217,7 @@ async function onChangePlanes(e) {
       if (k === 'limites_activos' && el.checked && !confirm('Con los límites activos, los que superen el cupo gratis van a ver el aviso de límite (o arranca su prueba). ¿Activar?')) { el.checked = false; return; }
       if (k === 'verificacion_exigida' && !el.checked && !confirm('Sin exigir verificación, cualquier cuenta puede dejar reseñas y ofertar. ¿Apagar?')) { el.checked = true; return; }
       guardarConfig(k, el.checked, el);
-    } else if (k === 'prueba_dias') guardarConfig(k, Number(el.value), el);
+    } else if (k === 'prueba_dias' || k === 'trabajos_piso_pct' || k === 'trabajos_techo_pct') guardarConfig(k, Number(el.value), el);
     else guardarConfig(k, el.value.replace(/\D/g, ''), el);
     return;
   }

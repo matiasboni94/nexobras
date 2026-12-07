@@ -796,6 +796,17 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  return out;
  }
 
+ /** (07/12) Trabajos concretados por Pedí presupuesto (migración 065). Sin la migración, mapa vacío. */
+ async function trabajosConcretados(ids) {
+ const out = new Map();
+ if (!ids || !ids.length || !ST.supabaseClient) return out;
+ try {
+ const { data, error } = await ST.supabaseClient.rpc('prestador_trabajos_resumen', { p_ids: ids });
+ if (!error) (data || []).forEach(r => out.set(r.provider_id, r));
+ } catch (e) { /* sin la 065 */ }
+ return out;
+ }
+
  /** (02/12) Denunciar la foto de perfil de quien escribió una reseña (queda en Pendientes del admin). */
  export async function denunciarFoto(userId) {
  if (!ST.authState.user) { ST.showToast('Iniciá sesión para denunciar una foto.'); return; }
@@ -1622,6 +1633,8 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  // (02/12) insignia "Verificado": comercio con dueño propio y ficha aprobada (migración 060)
  const provVerif = await idsVerificados('proveedores_verificados', providerIds);
  data.forEach(p => { p.verificado = provVerif.has(p.provider_id); });
+ const trbMap = await trabajosConcretados(providerIds); // (07/12)
+ data.forEach(p => { p.trabajos = trbMap.get(p.provider_id) || null; });
 
  directoryDataCache = data;
  renderDirectoryList();
@@ -1681,6 +1694,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ${p.category_name ? `<span class="provider-directory-category-badge">${p.category_kind === 'services' ? '' : ''} ${ST.escapeHtml(p.category_name)}</span>` : ''}
  ${renderAnnouncementBanner(p.announcement)}
  <div>${renderStarRating(p.avg_rating, p.review_count)}</div>
+ ${p.trabajos ? `<span class="dir-trb">${p.trabajos.trabajos} ${Number(p.trabajos.trabajos) === 1 ? 'trabajo concretado' : 'trabajos concretados'} por NEXOBRA${p.trabajos.rating ? ` · ★ ${String(p.trabajos.rating).replace('.', ',')}` : ''}</span>` : ''}
  ${p.description ? `<p style="font-size:.875rem; color:var(--text-muted);">${ST.escapeHtml(p.description)}</p>` : ''}
  </div>
  `;
@@ -1847,6 +1861,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  providerPublicState = { slug, branch, provider, offers: offers || [] };
  const sinDueno = !provider.owner_id;
  const provVerificado = !sinDueno && (await idsVerificados('proveedores_verificados', [branch.provider_id])).has(branch.provider_id);
+ const trbRes = (await trabajosConcretados([branch.provider_id])).get(branch.provider_id);
  const contactPhone = branch.whatsapp_phone || provider.contact_phone;
  const digits = contactPhone ? contactPhone.replace(/\D/g, '') : '';
  const ultimaActualizacion = (offers || []).reduce((max, o) => (o.reported_at && (!max || o.reported_at > max)) ? o.reported_at : max, null);
@@ -1898,6 +1913,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ${ultimaActualizacion ? `<span class="pp-badge">${ST.escapeHtml(ST.formatOfferAge(ultimaActualizacion).text)}</span>` : ''}
  ${sinDueno ? '<span class="pp-badge pp-badge-muted">Ficha armada por NEXOBRA</span>' : ''}
  ${provVerificado ? '<span class="pp-badge pp-badge-ver" title="El comercio confirmó sus datos con NEXOBRA">✓ Comercio verificado</span>' : ''}
+ ${trbRes ? `<span class="pp-badge pp-badge-trb" title="Trabajos que consiguió y terminó por Pedí presupuesto">${trbRes.trabajos} ${Number(trbRes.trabajos) === 1 ? 'trabajo concretado' : 'trabajos concretados'} por NEXOBRA${trbRes.rating ? ` · ★ ${String(trbRes.rating).replace('.', ',')}` : ''}</span>` : ''}
  </div>
  </div>
  </div>
