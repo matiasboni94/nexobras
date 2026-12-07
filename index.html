@@ -21,7 +21,8 @@
  <!-- Modo offline / instalable (PWA): manifest + metadatos para iOS. El
  registro del service worker está en js/main.js. -->
  <link rel="manifest" href="/manifest.json">
- <meta name="theme-color" content="#1E2229">
+ <meta name="theme-color" content="#141416" media="(prefers-color-scheme: light)">
+ <meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
  <meta name="mobile-web-app-capable" content="yes">
  <meta name="apple-mobile-web-app-capable" content="yes">
  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -153,7 +154,7 @@
  <button type="button" id="btn-open-favorites">Mis Favoritos</button>
  <button type="button" id="btn-open-alerts">Mis Alertas de Precio</button>
  <button type="button" id="btn-open-my-provider" style="display: none;">Mi Proveedor</button>
- <button type="button" id="btn-open-trabajos" data-goto-view="trabajos" style="display: none;">Pedí presupuesto (prueba)</button>
+ <button type="button" id="btn-open-trabajos" data-goto-view="trabajos">Pedí presupuesto</button>
  <button type="button" id="btn-open-admin" style="display: none;">Panel de Admin <span id="admin-pending-badge" class="admin-pending-badge" style="display:none;"></span></button>
  <button type="button" id="btn-open-cuenta" data-goto-view="cuenta">Mi perfil y avisos</button>
  <button type="button" id="btn-ver-como-usuario" data-accion-modo="usuario" hidden>Ver el sitio como usuario</button>
@@ -221,6 +222,28 @@
  </section>
 
 
+
+ <!-- (07/12) La comunidad construye los índices -->
+ <section class="section-comunidad-home" aria-labelledby="comunidad-tit">
+ <div class="container">
+ <div class="comunidad-card">
+ <div class="comunidad-txt">
+ <span class="comunidad-et"><svg class="comunidad-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 15c.9-.6 1.9-.9 3-.9 2.2 0 3.9 1.3 4.5 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Precios de la comunidad</span>
+ <h2 id="comunidad-tit">Los índices de la construcción, armados entre todos</h2>
+ <p>NEXOBRA arranca con precios de referencia propios: análisis de precios por tarea, IPC y jornales UOCRA. Pero la idea es otra: que cada comercio que carga sus precios, cada vecino que cuenta lo que pagó y cada prestador que oferta un trabajo vayan afinando los números. Así los índices dejan de ser nuestros y pasan a ser de la comunidad: más reales y de tu zona.</p>
+ </div>
+ <ol class="comunidad-pasos">
+ <li><b>Arrancamos nosotros</b><span>Referencias calculadas y trazables, mes a mes.</span></li>
+ <li><b>Suman los comercios</b><span>Sus precios de mostrador, en el mapa y el catálogo.</span></li>
+ <li><b>Sumás vos</b><span>Lo que pagaste, lo que cobrás, cómo te fue.</span></li>
+ </ol>
+ <div class="comunidad-acc">
+ <button type="button" class="btn-computo" onclick="window.nexoBraApp.abrirAportar()">Contá un precio que viste</button>
+ <button type="button" class="btn-action-drawer btn-copy" data-goto-view="trabajos">Pedí presupuesto</button>
+ </div>
+ </div>
+ </div>
+ </section>
 
  <!-- MAPA DE PROVEEDORES CON BÚSQUEDA DE MATERIAL (Fase G5) -->
  <section class="section-map-home">
@@ -555,7 +578,7 @@
  </select>
  <span id="catalog-providers-status" style="font-size:.8125rem; color:var(--text-subtle);"></span>
  </div>
- <p class="catalog-ref-note"><span id="reference-price-status">Valores de referencia</span> · Precios orientativos, sin impuestos ni flete.</p>
+ <p class="catalog-ref-note nx-aviso nx-aviso-info nx-aviso-chico" role="note"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span><b><span id="reference-price-status">Valores de referencia</span></b> · Precios orientativos, sin impuestos ni flete. Los arrancamos nosotros y los va afinando la comunidad con los precios que cargan los comercios y los usuarios.</span></p>
 
  <!-- Ya no se usan (el catálogo muestra siempre unidad de venta): se dejan ocultos porque main.js les agrega listeners. -->
  <div hidden>
@@ -681,8 +704,7 @@
  <span>Total Estimado:</span>
  <span id="drawer-total" style="color: var(--brand-yellow); text-shadow: 0 0 1px #000;">$ 0,00</span>
  </div>
- <p style="font-size: .6875rem; color: var(--text-subtle); margin: 6px 0 0; line-height: 1.4;">Valores orientativos. No incluyen impuestos, cargas sociales ni fletes — cargalos vos según tu caso antes de presupuestar.
- </p>
+ <p class="nx-aviso nx-aviso-info nx-aviso-chico" role="note" style="margin-top:8px;"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Valores orientativos.</b> No incluyen impuestos, cargas sociales ni fletes: cargalos vos según tu caso antes de presupuestar.</span></p>
 
  <div class="drawer-actions">
  <button class="btn-action-drawer btn-print" id="btn-print-computo">
@@ -1236,7 +1258,7 @@
 
  <div id="labor-grid" class="products-grid"><!-- se completa con loadLaborSeries() --></div>
 
- <p class="pilar-text" style="margin-top: 1.5rem; font-size: .8125rem; color: var(--text-muted);">Fuente: UOCRA. Los valores de Oficial Especializado, Oficial, Medio Oficial y Ayudante son jornales por hora, sin cargas sociales. El valor de Sereno corresponde al mensual convencional. Son valores orientativos, sin cargas sociales, impuestos ni flete incluidos: confirmá siempre el convenio vigente antes de presupuestar. Solo se muestran los meses en los que también hay dato de IPC cargado, para que el presupuesto de materiales y mano de obra quede siempre con la misma fecha de referencia.
+ <p class="pilar-text nx-aviso nx-aviso-info" role="note" style="margin-top: 1.5rem;"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Fuente: UOCRA. Los valores de Oficial Especializado, Oficial, Medio Oficial y Ayudante son jornales por hora, sin cargas sociales. El valor de Sereno corresponde al mensual convencional. Son valores orientativos, sin cargas sociales, impuestos ni flete incluidos: confirmá siempre el convenio vigente antes de presupuestar. Solo se muestran los meses en los que también hay dato de IPC cargado, para que el presupuesto de materiales y mano de obra quede siempre con la misma fecha de referencia.</span>
  </p>
  </div>
  </div>
@@ -1266,11 +1288,17 @@
  </div>
  </div>
 
+ <div id="alquiler-view" class="view-section" style="display: none;">
+ <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem;">
+ <div id="alquiler-root" class="alq-root"></div>
+ </div>
+ </div>
+
  <div id="costo-m2-view" class="view-section" style="display: none;">
  <div class="container" style="padding-top: 1.5rem;">
  <div class="catalog-header-banner">
  <div>
- <span class="soon-badge">Precios estimativos · en prueba</span>
+ <span class="soon-badge soon-badge-grande"><svg class="soon-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 2 20h20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Precios estimativos · en prueba</span>
  <h2 class="catalog-title">Costo por m² de construcción</h2>
  <p class="catalog-subtitle">Cuánto cuesta hoy construir una vivienda en Misiones, con los precios del mes.</p>
  <button type="button" class="guia-link" data-guide-section="costo-m2">¿Cómo funciona?</button>
@@ -1431,8 +1459,9 @@
  </article>
  </div>
 
- <p class="pilar-text" style="margin-top: 1.5rem; font-size: .8125rem; color: var(--text-muted);">Fuente: INDEC (IPC, Zona Noreste), UOCRA (Zona A), y los precios reales cargados por proveedores verificados en NEXOBRA. Todos los valores son orientativos, no incluyen impuestos, cargas sociales ni flete. Confirmá siempre el precio final, la disponibilidad y las condiciones con el proveedor.
+ <p class="pilar-text nx-aviso nx-aviso-info" role="note" style="margin-top: 1.5rem;"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Fuente: INDEC (IPC, Zona Noreste), UOCRA (Zona A), y los precios reales cargados por proveedores verificados en NEXOBRA. Todos los valores son orientativos, no incluyen impuestos, cargas sociales ni flete. Confirmá siempre el precio final, la disponibilidad y las condiciones con el proveedor.</span>
  </p>
+ <div class="nx-aviso nx-aviso-comunidad" role="note"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 15c.9-.6 1.9-.9 3-.9 2.2 0 3.9 1.3 4.5 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><b>Los índices los construimos entre todos.</b> NEXOBRA arranca con referencias propias (análisis de precios, IPC y UOCRA). A medida que los comercios cargan sus precios, los usuarios cuentan lo que pagaron y los prestadores ofertan en Pedí presupuesto, los índices pasan a ser de la comunidad: cada vez más reales y más de tu zona.</div></div>
  </div>
  </div>
 
@@ -1871,6 +1900,16 @@
  <p class="catalog-subtitle">Corralones, ferreterías y profesionales de la construcción cerca tuyo — con o sin precios de materiales cargados.</p>
  <button type="button" class="guia-link" data-guide-section="proveedores">¿Cómo funciona?</button>
 
+ <!-- (07/12) Pedí presupuesto, abierto a todos -->
+ <div class="trb-cta">
+ <div><b>¿Necesitás un albañil, un pintor o un techista?</b><span>Publicá el trabajo con sus medidas y fotos, y los de tu zona te mandan su precio.</span></div>
+ <button type="button" class="btn-computo" data-goto-view="trabajos">Pedí presupuesto</button>
+ </div>
+ <div class="trb-cta">
+ <div><b>¿Necesitás alquilar un equipo?</b><span>Contenedores, volquetes, retroexcavadoras, baños químicos: precios por hora, día, semana o mes.</span></div>
+ <button type="button" class="btn-computo" data-goto-view="alquiler">Alquiler de equipos</button>
+ </div>
+
  <div class="catalog-search-box" style="margin-bottom: 1rem;">
  <div style="display:flex; flex-wrap:wrap; gap: 10px; align-items:center;">
  <button type="button" class="btn-computo" id="btn-directory-use-location">Usar mi ubicación</button>
@@ -2149,7 +2188,7 @@
  <div class="summary-row"><span>Mano de obra:</span><strong id="apu-total-mano-obra">$ 0,00</strong></div>
  <div class="summary-row"><span>Equipos + Herramientas:</span><strong id="apu-total-equipos">$ 0,00</strong></div>
  <div class="summary-row total-row"><span>Total estimado:</span><span id="apu-total-general" style="color: var(--brand-yellow); text-shadow: 0 0 1px #000;">$ 0,00</span></div>
- <p style="font-size: .6875rem; color: var(--text-subtle); margin: 6px 0 0; line-height: 1.4;">Valores orientativos: materiales con precio de referencia NEXOBRA y mano de obra con el jornal UOCRA del mes. No incluyen cargas sociales, impuestos ni fletes: sumalos con el Factor K en Ajustes.</p>
+ <p class="nx-aviso nx-aviso-info nx-aviso-chico" role="note" style="margin-top:8px;"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span><b>Valores orientativos:</b> materiales con precio de referencia NEXOBRA y mano de obra con el jornal UOCRA del mes. No incluyen cargas sociales, impuestos ni fletes: sumalos con el Factor K en Ajustes.</span></p>
  <button type="button" class="btn-computo apu-goto-pedir" data-apu-goto="pedir">Pedir y compartir →</button>
  <button class="btn-action-drawer" id="btn-clear-apu-budget" style="background: none; color: var(--txt-error); font-size: .8125rem; text-decoration: underline; margin-top: 4px;">Vaciar presupuesto</button>
 
@@ -2309,6 +2348,22 @@
  <label for="prov-category">Rubro</label>
  <select id="prov-category" class="form-select"></select>
  </div>
+ <!-- (07/12) Pedí presupuesto: los pedidos se filtran por estos servicios (migración 065) -->
+ <fieldset class="config-field prov-servicios" id="prov-servicios" style="grid-column: 1 / -1;">
+ <legend>¿Qué trabajos hacés? <small>(para recibir pedidos de presupuesto de tu rubro)</small></legend>
+ <div class="prov-servicios-grid">
+ <label><input type="checkbox" value="albanileria"> Albañilería</label>
+ <label><input type="checkbox" value="colocador"> Colocación de pisos y revestimientos</label>
+ <label><input type="checkbox" value="pintura"> Pintura</label>
+ <label><input type="checkbox" value="techos"> Techos y zinguería</label>
+ <label><input type="checkbox" value="carpinteria"> Carpintería</label>
+ <label><input type="checkbox" value="seco"> Construcción en seco</label>
+ <label><input type="checkbox" value="plomeria_gas"> Plomería / gas</label>
+ <label><input type="checkbox" value="electricidad"> Electricidad</label>
+ <label><input type="checkbox" value="herreria"> Herrería</label>
+ <label><input type="checkbox" value="general"> Obra general (contratista)</label>
+ </div>
+ </fieldset>
  <div class="config-field">
  <label for="prov-tax-id">CUIT</label>
  <input type="text" id="prov-tax-id" class="form-select" placeholder="30-12345678-9">
@@ -3238,6 +3293,18 @@
  <li><button type="button" data-goto-view="guide">Guía de uso</button></li>
  <li><button type="button" data-goto-view="contact">Contacto</button></li>
  <li><button type="button" id="footer-btn-sumate">Sumá tu negocio</button></li>
+ </ul>
+ </div>
+ <div class="footer-col">
+ <h5>Precios</h5>
+ <ul class="footer-links footer-links-a">
+ <li><a href="/precios">Precios de materiales</a></li>
+ <li><a href="/alquiler-de-equipos">Alquiler de equipos</a></li>
+ <li><a href="/precios/cemento">Precio del cemento</a></li>
+ <li><a href="/precios/ladrillos">Precio de los ladrillos</a></li>
+ <li><a href="/precios/hierro">Precio del hierro</a></li>
+ <li><a href="/cuanto-cuesta/contrapiso">Cuánto cuesta un contrapiso</a></li>
+ <li><a href="/cuanto-cuesta/revoque-interior">Cuánto cuesta un revoque</a></li>
  </ul>
  </div>
  <div class="footer-col">

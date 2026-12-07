@@ -25,7 +25,7 @@
 // este archivo TAMBIÉN y cambiá el número de acá abajo (SW_VERSION) --
 // alcanza con sumarle 1. Eso hace que el Service Worker se reinstale solo y
 // tire a la basura la caché anterior.
-const SW_VERSION = 'v91';
+const SW_VERSION = 'v97';
 
 const SHELL_CACHE = `nexobra-shell-${SW_VERSION}`;
 const DATA_CACHE = `nexobra-data-${SW_VERSION}`;
@@ -59,6 +59,7 @@ const SHELL_ASSETS = [
   '/js/verificacion.js',
   '/js/aportes.js',
   '/js/casa-3d.js', '/js/plan.js', '/js/pdf-presupuesto.js', '/js/ayudas.js',
+  '/js/push.js', '/js/alquiler.js', // (07/12) notificaciones push y Alquiler de equipos
   '/js/main.js',
   // (26/11) admin.js, casa.js y panel-datos.js NO van acá: son solo para el
   // admin y se bajan a pedido (import dinámico). Igual quedan en caché la
@@ -193,4 +194,34 @@ self.addEventListener('fetch', (event) => {
 
   // Todo lo demás (mapa, auth, storage, funciones, terceros no listados):
   // directo a la red, sin intervenir.
+});
+
+// ---------------------------------------------------------------------------
+// (07/12) Notificaciones push (migración 068). Las manda la función send-avisos
+// con un JSON { title, body, url, tag }. Al tocarla se abre (o se enfoca) la web.
+// ---------------------------------------------------------------------------
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  const title = d.title || 'NEXOBRA';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '',
+    icon: '/assets/icon-192.png',
+    badge: '/assets/icon-192.png',
+    tag: d.tag || 'nexobra',
+    renotify: true,
+    data: { url: d.url || '/pedi-presupuesto' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const destino = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  event.waitUntil((async () => {
+    const abiertas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of abiertas) {
+      if (c.url.startsWith(self.location.origin)) { await c.focus(); if ('navigate' in c) return c.navigate(destino); return; }
+    }
+    return self.clients.openWindow(destino);
+  })());
 });

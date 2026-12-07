@@ -7,5 +7,5 @@ window.NEXOBRA_SUPABASE = {
   publishableKey: 'sb_publishable_3-UVWAW7oH2NVTd-I5A-aw_Q-BQi67_',
   // (01/12) Cloudflare Turnstile (anti-bots en ingreso y registro). Pegá acá la "Site Key".
   // Vacía = sin control. La "Secret Key" va en Supabase, y se prende DESPUÉS de publicar esto.
-  turnstileSiteKey: '0x4AAAAAAGbl-JoyV5gEmFnt'
+  turnstileSiteKey: ''
 };

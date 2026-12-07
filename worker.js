@@ -24,6 +24,11 @@
 //    devolvía 200 y Google la podía indexar como copia del inicio).
 //  - Si algo falla (Supabase caído, etc.) se sirve la app tal cual, sin
 //    romper nada.
+//  - (07/12, Ronda C) Páginas de precios con el contenido ya escrito en el HTML
+//    (seo-worker.js): /precios, /precios/<tema>, /cuanto-cuesta/<trabajo> y un
+//    bloque con precio, mes y preguntas frecuentes en /material/<id>.
+
+import * as SEO from './seo-worker.js';
 
 const SUPABASE_URL = 'https://ibwqkfdfyfdmteheacjz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_3-UVWAW7oH2NVTd-I5A-aw_Q-BQi67_';
@@ -79,8 +84,18 @@ const ROUTES = {
     description: 'Cuánto cuesta construir una vivienda en Misiones este mes: viviendas tipo de 2 y 3 dormitorios con su precio por m² estimado, y un configurador para armar la tuya.',
     index: false, soon: true
   },
-  // (24/11) Prueba cerrada: no se indexa.
-  '/pedi-presupuesto': { title: 'Pedí presupuesto (prueba cerrada) | NEXOBRA', index: false },
+  // (07/12) Abierto a todos.
+  '/pedi-presupuesto': {
+    title: 'Pedí presupuesto a albañiles, pintores y techistas de tu zona | NEXOBRA',
+    description: 'Publicá el trabajo que necesitás (vereda, contrapiso, revoque, pintura, techo) con sus medidas y fotos, y los prestadores de Oberá y la zona te mandan su precio. Comparás y elegís.',
+    index: true, priority: '0.6'
+  },
+  // (07/12) Alquiler de equipos
+  '/alquiler-de-equipos': {
+    title: 'Alquiler de equipos para la obra en Oberá: precios por día, semana y mes | NEXOBRA',
+    description: 'Contenedores, volquetes, retroexcavadoras, baños químicos y camionetas: precios de alquiler de los comercios de Oberá y la zona, por hora, día, semana o mes.',
+    index: true, priority: '0.7'
+  },
   '/mi-cuenta': { title: 'Mi perfil | NEXOBRA', index: false },
   '/mis-presupuestos': { title: 'Listas anteriores (Mi Cómputo) | NEXOBRA', index: false },
   '/mis-presupuestos-de-obra': { title: 'Mis presupuestos | NEXOBRA', index: false },
@@ -211,7 +226,19 @@ async function servePage(request, env, meta, status = 200) {
     ${canonical ? `<meta property="og:url" content="${escapeHtml(canonical)}">` : ''}
     <meta name="twitter:card" content="summary_large_image">
   `;
-  const transformed = new HTMLRewriter()
+  let rw = new HTMLRewriter();
+  // (07/12) Contenido armado en el servidor (Ronda C): una página propia o un bloque bajo la ficha del material
+  if (meta.ssr) {
+    const ld = (meta.ssr.ld || []).map(SEO.jsonLd).join('');
+    const caja = `<div id="ssr-view" class="view-section ssr-view" data-ssr="${meta.ssr.tipo}" data-path="${escapeHtml(meta.canonical || '')}">${meta.ssr.html}</div>`;
+    if (meta.ssr.tipo === 'pagina') {
+      rw = rw.on('#home-view', { element(el) { el.setAttribute('style', 'display: none;'); el.before(caja, { html: true }); } });
+    } else {
+      rw = rw.on('#material-view', { element(el) { el.after(caja, { html: true }); } });
+    }
+    rw = rw.on('head', { element(el) { el.append(ld, { html: true }); } });
+  }
+  const transformed = rw
     .on('title', { element(el) { el.remove(); } })
     .on('meta[name="description"]', { element(el) { el.remove(); } })
     .on('meta[name="robots"]', { element(el) { el.remove(); } })
@@ -263,6 +290,14 @@ async function serveMaterial(request, env, id, slugGiven) {
     if (url.pathname !== canonical) {
       return Response.redirect(`${url.origin}${canonical}${url.search}`, 301);
     }
+    // (07/12, Ronda C) Precio y mes en el título, y el bloque con el resumen
+    try {
+      const datos = await SEO.rpc(SUPABASE_URL, SUPABASE_ANON_KEY, 'seo_precios', { p_ids: [m.id], p_rubro: null, p_categoria: null, p_buscar: null, p_limite: 1 });
+      if (Array.isArray(datos) && datos[0]) {
+        const b = SEO.bloqueMaterial(url.origin, datos[0]);
+        return servePage(request, env, { ...b.meta, ssr: { tipo: 'material', html: b.html, ld: b.ld } });
+      }
+    } catch (e) { /* sin la migración 067 o Supabase caído: como antes */ }
     return servePage(request, env, {
       title: `${m.denomination}: precio de referencia | NEXOBRA`,
       description: `Precio de referencia de ${m.denomination} (${[m.rubro, m.category].filter(Boolean).join(' · ')}), actualizado mes a mes y trazable, y ofertas de proveedores locales en NEXOBRA.`,
@@ -271,6 +306,35 @@ async function serveMaterial(request, env, id, slugGiven) {
   } catch (err) {
     return servePage(request, env, {});
   }
+}
+
+// (07/12, Ronda C) Páginas de precios armadas en el servidor
+async function servePrecios(request, env) {
+  const origin = new URL(request.url).origin;
+  const resumen = {};
+  await Promise.all(Object.keys(SEO.TEMAS).map(async (s) => {
+    try {
+      const items = await SEO.preciosDeTema(SUPABASE_URL, SUPABASE_ANON_KEY, s);
+      const ps = items.map(m => Number(m.precio)).filter(x => x > 0);
+      resumen[s] = { n: items.length, desde: ps.length ? Math.min(...ps) : 0 };
+    } catch (e) { /* sin datos de ese tema */ }
+  }));
+  const pg = SEO.paginaIndice(origin, resumen);
+  return servePage(request, env, { ...pg.meta, index: true, ssr: { tipo: 'pagina', html: pg.html, ld: pg.ld } });
+}
+async function serveTema(request, env, slug) {
+  const origin = new URL(request.url).origin;
+  let items = [];
+  try { items = await SEO.preciosDeTema(SUPABASE_URL, SUPABASE_ANON_KEY, slug); } catch (e) { /* la página sale sin tabla */ }
+  const pg = SEO.paginaTema(origin, slug, items);
+  return servePage(request, env, { ...pg.meta, index: items.length > 0, ssr: { tipo: 'pagina', html: pg.html, ld: pg.ld } });
+}
+async function serveGuia(request, env, slug) {
+  const origin = new URL(request.url).origin;
+  let apu = null;
+  try { apu = await SEO.rpc(SUPABASE_URL, SUPABASE_ANON_KEY, 'seo_apu', { p_apu: SEO.GUIAS[slug].apu }); } catch (e) { /* sin datos */ }
+  const pg = SEO.paginaGuia(origin, slug, apu);
+  return servePage(request, env, { ...pg.meta, index: !!apu, ssr: { tipo: 'pagina', html: pg.html, ld: pg.ld } });
 }
 
 function robotsTxt(origin) {
@@ -291,6 +355,10 @@ async function sitemapXml(origin) {
   const urls = Object.entries(ROUTES)
     .filter(([, r]) => r.index)
     .map(([p, r]) => ({ loc: `${origin}${p === '/' ? '/' : p}`, priority: r.priority }));
+  // (07/12, Ronda C) Precios por tema y guías "cuánto cuesta"
+  urls.push({ loc: `${origin}/precios`, priority: '0.9' });
+  Object.keys(SEO.TEMAS).forEach(s => urls.push({ loc: `${origin}/precios/${s}`, priority: '0.8' }));
+  Object.keys(SEO.GUIAS).forEach(s => urls.push({ loc: `${origin}/cuanto-cuesta/${s}`, priority: '0.7' }));
   try {
     const branches = await supabaseGet('provider_branches?active=eq.true&slug=not.is.null&select=slug');
     branches.forEach(b => urls.push({ loc: `${origin}/proveedor/${encodeURIComponent(b.slug)}`, priority: '0.6' }));
@@ -508,6 +576,13 @@ async function handleRequest(request, env) {
 
     const prov = path.match(/^\/proveedor\/([^/]+)$/);
     if (prov) return serveProvider(request, env, decodeURIComponent(prov[1]));
+
+    // (07/12, Ronda C) Precios y guías "cuánto cuesta"
+    if (path === '/precios') return servePrecios(request, env);
+    const tema = path.match(/^\/precios\/([a-z0-9-]+)$/);
+    if (tema) return SEO.TEMAS[tema[1]] ? serveTema(request, env, tema[1]) : servePage(request, env, NOT_FOUND_META, 404);
+    const guia = path.match(/^\/cuanto-cuesta\/([a-z0-9-]+)$/);
+    if (guia) return SEO.GUIAS[guia[1]] ? serveGuia(request, env, guia[1]) : servePage(request, env, NOT_FOUND_META, 404);
 
     const mat = path.match(/^\/material\/([A-Za-z]+-\d+)(?:-([a-z0-9-]*))?$/);
     if (mat) return serveMaterial(request, env, mat[1].toUpperCase(), mat[2] || '');
