@@ -98,7 +98,7 @@ const GUIA = {
  'revoque-int': { claves: ['revoc', 'revoque', 'reboc', 'grueso y fino', 'enlucid', 'interior', 'adentro', 'pieza', 'habitacion'], medir: 'Largo por alto de cada pared y sumalas. Descontá las puertas y ventanas (ancho por alto de cada una).', foto: 'Una foto de la pared de lejos y una de cerca: que se vea si hay grietas, humedad o ladrillo a la vista.', detalle: 'Ej: pared nueva de ladrillo hueco, sin revocar; tiene una mancha de humedad abajo…' },
  'revoque-ext': { claves: ['revoque exterior', 'revocar el frente', 'frente', 'fachada', 'afuera', 'exterior', 'medianera'], medir: 'Largo por alto de cada pared de afuera y sumalas. Descontá puertas y ventanas.', foto: 'Una foto de la pared de afuera de lejos y una de cerca. Contanos si hay que trabajar en altura.', detalle: 'Ej: es el frente de la casa, hay que hacer andamio porque es alto…' },
  'pared-18': { claves: ['pared', 'muro', 'levantar', 'ladrillo', 'mamposter', 'tabique', 'cerrar'], medir: 'Largo por alto de la pared nueva. Descontá los huecos de puertas y ventanas.', foto: 'Una foto del lugar donde va la pared.', detalle: 'Ej: cerrar la galería para hacer una pieza, ya hay contrapiso…' },
- 'revest-bano': { claves: ['azulejo', 'revestimiento', 'revestir', 'bano', 'cocina', 'pared del bano'], medir: 'Ancho por alto de cada pared que lleva revestimiento (hasta donde llega) y sumalas, sin la puerta ni la ventana.', foto: 'Una foto de cada pared del baño o la cocina como está hoy.', detalle: 'Ej: azulejo 30×60 hasta el techo en la ducha y a 1,20 m en el resto…' },
+ 'revest-bano': { claves: ['azulejo', 'revestimiento', 'revestir', 'pared del bano', 'pared de la cocina'], medir: 'Ancho por alto de cada pared que lleva revestimiento (hasta donde llega) y sumalas, sin la puerta ni la ventana.', foto: 'Una foto de cada pared del baño o la cocina como está hoy.', detalle: 'Ej: azulejo 30×60 hasta el techo en la ducha y a 1,20 m en el resto…' },
  'pintura-int': { claves: ['pint', 'latex', 'interior', 'adentro', 'pieza', 'habitacion', 'cielorraso pintado'], medir: 'Paredes: largo por alto de cada una; techo: largo por ancho. Sumá todo y descontá puertas y ventanas grandes.', foto: 'Una foto de las paredes con buena luz: que se vea si hay humedad, manchas o pintura que se sale.', detalle: 'Ej: 2 piezas y el living, paredes y techo, colores claros…' },
  'pintura-ext': { claves: ['pintura exterior', 'pintar el frente', 'pintar afuera', 'frente', 'fachada', 'exterior', 'afuera', 'rejas'], medir: 'Largo por alto de cada pared de afuera y sumalas, sin puertas ni ventanas.', foto: 'Una foto del frente de lejos y una de cerca de la pintura vieja.', detalle: 'Ej: frente y una medianera, la pintura vieja se está saliendo…' },
  'techo-chapa': { claves: ['chapa', 'techo', 'gotera', 'cubierta', 'zinc', 'se llueve'], medir: 'Largo por ancho del techo, con los aleros. Si no podés subir, medí la casa desde abajo y sumale lo que sobresalen los aleros.', foto: 'Una foto del techo desde afuera y, si hay goteras, una de adentro donde gotea.', detalle: 'Ej: chapa sinusoidal oxidada, la estructura de madera está bien…' },
@@ -123,17 +123,20 @@ const normaliza = (t) => String(t || '').toLowerCase().normalize('NFD').replace(
 function detectar(texto) {
  const q = ' ' + normaliza(texto).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
  const pesa = (claves) => claves.reduce((n, c) => n + (q.includes(normaliza(c)) ? (c.includes(' ') ? 3 : 2) : 0), 0);
- const trabajos = TRABAJOS.map(t => ({ t, n: pesa(GUIA[t.id].claves) + (q.includes(normaliza(t.nombre)) ? 4 : 0) }))
- .filter(x => x.n > 0).sort((a, b) => b.n - a.n).map(x => x.t);
  let servicio = null, mejor = 0;
  for (const [sv, claves] of Object.entries(RUBRO_CLAVES)) { const n = pesa(claves); if (n > mejor) { mejor = n; servicio = sv; } }
+ // un trabajo de otro rubro solo aparece si pesa al menos tanto como el rubro detectado
+ const RUBROS_GRUPO = { 'Albañilería': ['albanileria', 'colocador', 'general'], Pintura: ['pintura'], Techos: ['techos'], 'Carpintería': ['carpinteria', 'seco'] };
+ const trabajos = TRABAJOS.map(t => ({ t, n: pesa(GUIA[t.id].claves) + (q.includes(normaliza(t.nombre)) ? 4 : 0) }))
+ .filter(x => x.n > 0 && (!servicio || (RUBROS_GRUPO[x.t.grupo] || []).includes(servicio) || x.n >= mejor))
+ .sort((a, b) => b.n - a.n).map(x => x.t);
  return { trabajos, servicio };
 }
 const OTRO_UNIDADES = [['gl', 'Trabajo completo'], ['m²', 'Metros cuadrados (m²)'], ['ml', 'Metros lineales (m)'], ['un', 'Unidades']];
 const LOCALIDADES = ['Oberá', 'Posadas', 'Leandro N. Alem', 'Campo Viera', 'Aristóbulo del Valle', 'Otra'];
 
 const S = {
- tab: 'pedir', tipo: 'vereda', medidas: {}, q: '', verTodos: false, servicio: 'albanileria', otroCant: '1', otroUnidad: 'gl', materiales: 'prestador', localidad: 'Oberá', barrio: '', descripcion: '', publicando: false,
+ tab: 'pedir', tipo: 'vereda', tipoOk: false, paso: 1, medidas: {}, q: '', verTodos: false, servicio: 'albanileria', otroCant: '1', otroUnidad: 'gl', materiales: 'prestador', localidad: 'Oberá', barrio: '', descripcion: '', publicando: false,
  fotos: [], urls: {},
  servicios: null, resenas: {}, calif: {}, avisoMail: null, pushEstado: null, pushPrefs: { pedidos: false, mis_trabajos: false }, pushExplica: '', pushMotivo: '', pushActivando: false, // (07/12) servicios del prestador, reseñas ya hechas por mí (por pedido) y borradores de calificación // (07/12) fotos elegidas para el pedido (File + vista previa) y links firmados de las fotos guardadas
  mios: null, abierto: '', ofertas: {}, nOfertas: {},
@@ -221,14 +224,19 @@ function pedidoActual() {
  const T = tipoDe(S.tipo) || TRABAJOS[0], m = medidasDe(T), R = referencia(T, m);
  return { otro: false, T, m, R, nombre: T.nombre, unidad: T.unidad, cant: R.cant };
 }
+const EJEMPLOS = ['Hacer una vereda', 'Revocar una pared', 'Pintar la casa por dentro', 'Cambiar las chapas del techo', 'Poner piso cerámico', 'Arreglar una pérdida de agua'];
 function sugerencias() {
  const q = S.q.trim();
- if (q.length < 3) return '<p class="trb-muted trb-chico">Escribilo con tus palabras y te decimos qué trabajo es. También podés elegirlo de la lista.</p>';
+ if (q.length < 3) return `<p class="trb-chico trb-muted">Por ejemplo:</p><div class="trb-ejemplos">${EJEMPLOS.map(e => `<button type="button" class="trb-ejemplo" data-trb="ejemplo:${esc(e)}">${esc(e)}</button>`).join('')}</div>`;
  const { trabajos, servicio } = detectar(q);
- const chips = trabajos.slice(0, 3).map(t => `<button type="button" class="trb-sug${t.id === S.tipo ? ' on' : ''}" data-trb="tipo:${t.id}" aria-pressed="${t.id === S.tipo}"><b>${esc(t.nombre)}</b><small>${esc(t.grupo)} · por ${esc(t.unidad)}</small></button>`).join('');
+ const elegido = (on) => on ? ' on' : '';
+ const filas = trabajos.slice(0, 3).map(t => `<button type="button" class="trb-opcion${elegido(!esOtro() && t.id === S.tipo && S.tipoOk)}" data-trb="tipo:${t.id}"><b>${esc(t.nombre)}</b><small>${esc(t.grupo)} · se mide por ${esc(t.unidad)}</small><span aria-hidden="true">›</span></button>`).join('');
  const sv = servicio || (trabajos.length ? null : 'general');
- const otro = sv ? `<button type="button" class="trb-sug trb-sug-otro${esOtro() && S.servicio === sv ? ' on' : ''}" data-trb="otro:${sv}" aria-pressed="${esOtro() && S.servicio === sv}"><b>${trabajos.length ? 'Otra cosa' : 'Otro trabajo'} de ${esc(SERVICIO_TXT[sv])}</b><small>Lo contás con tus palabras</small></button>` : '';
- return `<p class="trb-chico">${trabajos.length ? '<b>Te entendimos.</b> Tocá el que corresponde:' : 'No está entre los trabajos de la lista, pero lo podés pedir igual:'}</p><div class="trb-sugs">${chips}${otro}</div>`;
+ const otro = sv ? `<button type="button" class="trb-opcion trb-opcion-otro${elegido(esOtro() && S.servicio === sv && S.tipoOk)}" data-trb="otro:${sv}"><b>${trabajos.length ? 'Es otra cosa' : 'Pedirlo igual'} · ${esc(SERVICIO_TXT[sv][0].toUpperCase() + SERVICIO_TXT[sv].slice(1))}</b><small>Lo describís con tus palabras en el paso siguiente</small><span aria-hidden="true">›</span></button>` : '';
+ return `<p class="trb-chico">${trabajos.length ? '<b>¿Es alguno de estos?</b> Tocá el que corresponde:' : '<b>No lo tenemos en la lista</b>, pero lo podés pedir igual:'}</p>
+ <div class="trb-opciones">${filas}${otro}</div>
+ <button type="button" class="casa-link trb-ver-rubros" data-trb="verrubros:1">${S.verTodos ? 'Ocultar los rubros' : 'No es ninguno · elegir el rubro'}</button>
+ ${S.verTodos ? `<div class="trb-rubros">${SERV_OTRO.map(x => `<button type="button" class="trb-ejemplo" data-trb="otro:${x}">${esc(SERVICIO_TXT[x][0].toUpperCase() + SERVICIO_TXT[x].slice(1))}</button>`).join('')}</div>` : ''}`;
 }
 function materialesPara(T, m) {
  const cant = T.cant(m), items = [];
@@ -249,70 +257,64 @@ function listaMateriales(P) {
  <button type="button" class="btn-computo btn-sec" data-trb="materiales:1">Pedir precio de estos materiales a comercios</button>
  </div>`;
 }
+function arriba() { document.querySelector('.trb-wiz')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+const PASOS_PEDIR = ['Qué necesitás', 'Medidas', 'Detalles y fotos', 'Dónde y listo'];
 function vistaPedir() {
- const P = pedidoActual(), T = P.T;
- const G = P.otro ? null : GUIA[T.id];
- const grupos = [...new Set(TRABAJOS.map(t => t.grupo))];
- const tarjetas = grupos.map(g => `<div class="trb-grupo"><h4>${esc(g)}</h4><div class="trb-tipos">${TRABAJOS.filter(t => t.grupo === g).map(t => {
- const sinApu = referencia(t, medidasDe(t)).falta;
- return `<button type="button" class="trb-tipo${!P.otro && t.id === T.id ? ' on' : ''}" data-trb="tipo:${t.id}" aria-pressed="${!P.otro && t.id === T.id}"${sinApu ? ' aria-disabled="true" title="Todavía no disponible"' : ''}><b>${esc(t.nombre)}</b><small>por ${esc(t.unidad)}</small></button>`;
- }).join('')}</div></div>`).join('') + `<div class="trb-grupo"><h4>Otro trabajo</h4><div class="trb-tipos">${SERV_OTRO.map(sv => `<button type="button" class="trb-tipo${P.otro && S.servicio === sv ? ' on' : ''}" data-trb="otro:${sv}" aria-pressed="${P.otro && S.servicio === sv}"><b>${esc(SERVICIO_TXT[sv][0].toUpperCase() + SERVICIO_TXT[sv].slice(1))}</b><small>lo contás vos</small></button>`).join('')}</div></div>`;
- const abrirLista = S.verTodos || !S.q.trim();
+ const paso = S.tipoOk ? Math.min(Math.max(S.paso || 1, 1), 4) : 1;
+ const P = pedidoActual(), T = P.T, G = P.otro ? null : GUIA[T.id];
+ const falta = !P.otro && P.R.falta;
+ const barra = `<ol class="trb-pasos" aria-label="Pasos">${PASOS_PEDIR.map((n, i) => `<li class="${i + 1 === paso ? 'on' : i + 1 < paso ? 'hecho' : ''}"${i + 1 === paso ? ' aria-current="step"' : ''}><span>${i + 1}</span><em>${esc(n)}</em></li>`).join('')}</ol>`;
+ const nav = (sig, txtSig = 'Siguiente') => `<div class="trb-wiz-nav">${paso > 1 ? `<button type="button" class="casa-link" data-trb="paso:${paso - 1}">‹ Atrás</button>` : '<span></span>'}${sig}</div>`;
+ const elegido = S.tipoOk ? `<p class="trb-elegido"><span>${esc(P.nombre)}</span><button type="button" class="casa-link" data-trb="paso:1">Cambiar</button></p>` : '';
+ let cuerpo = '';
+ if (paso === 1) {
+ cuerpo = `<h3>¿Qué necesitás hacer?</h3>
+ <p class="trb-muted">Escribilo con tus palabras, como se lo dirías a un albañil o a un pintor.</p>
+ <input type="search" class="trb-q" data-trb-q="1" value="${esc(S.q)}" placeholder="Ej: quiero hacer una vereda" aria-label="Contá qué necesitás hacer" autocomplete="off" enterkeyhint="search">
+ <div id="trb-sug" aria-live="polite">${sugerencias()}</div>`;
+ } else if (paso === 2) {
  const campos = P.otro ? `
- <label class="trb-campo"><span>Rubro</span><select data-trb-f="servicio">${SERV_OTRO.map(sv => `<option value="${sv}"${sv === S.servicio ? ' selected' : ''}>${esc(SERVICIO_TXT[sv])}</option>`).join('')}</select></label>
  <label class="trb-campo"><span>Cantidad</span><span class="trb-num"><input type="text" inputmode="decimal" data-trb-f="otroCant" value="${esc(S.otroCant)}" aria-label="Cantidad"></span></label>
  <label class="trb-campo"><span>Se mide en</span><select data-trb-f="otroUnidad">${OTRO_UNIDADES.map(([u, n]) => `<option value="${esc(u)}"${u === S.otroUnidad ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`
- : T.medidas.map(([k, n, u, def]) => `<label class="trb-campo"><span>${esc(n)}</span><span class="trb-num"><input type="text" inputmode="decimal" data-trb-m="${T.id}.${k}" value="${f(P.m[k], u === 'un' ? 0 : 2)}" aria-label="${esc(n)} en ${esc(u)}"><em>${esc(u)}</em></span></label>`).join('');
- const medir = P.otro
- ? avisoInfo('<b>Cómo se mide.</b> Si se puede medir, poné los m² o los metros; si no, dejalo como "trabajo completo" y contalo abajo. Las fotos ayudan mucho a que te pasen un precio justo.')
- : avisoInfo(`<b>Cómo se mide.</b> ${esc(G.medir)}`);
- const fotoTip = P.otro ? 'Sacá una foto de lo que hay que arreglar o hacer, de lejos y de cerca.' : G.foto;
- const fotosHtml = `<p class="trb-chico trb-foto-tip">${esc(fotoTip)}</p><div class="trb-fotos-sel">${S.fotos.map((ft, i) => `<figure><img src="${esc(ft.url)}" alt="Foto ${i + 1} del trabajo"><button type="button" class="trb-foto-x" data-trb="quitarfoto:${i}" aria-label="Quitar la foto ${i + 1}">×</button></figure>`).join('')}
- ${S.fotos.length < MAX_FOTOS ? `<label class="trb-foto-mas"><input type="file" accept="image/*" multiple data-trb-fotos="1" hidden><span>+ Sumar fotos</span><small>${S.fotos.length}/${MAX_FOTOS}</small></label>` : ''}</div>
- <p class="trb-muted trb-chico">Evitá que se vea la numeración de la casa o personas.</p>`;
- const falta = !P.otro && P.R.falta;
- const resumen = falta ? `<p class="trb-aviso">Este trabajo todavía no está disponible.</p>` : `
- <div class="trb-ref" aria-live="polite">
- <span class="trb-ref-tit">Tu pedido</span>
- <strong id="trb-ref-cant">${P.otro && P.unidad === 'gl' ? 'Trabajo completo' : `${f(P.cant, 2)} ${esc(P.unidad)}`}</strong>
- <span class="trb-muted">${esc(P.nombre)} · materiales: ${S.materiales === 'vecino' ? 'los comprás vos' : 'los pone el que hace el trabajo'}</span>
- </div>`;
- const descLabel = P.otro ? '¿Qué hay que hacer? (obligatorio)' : 'Contale algo más (opcional)';
- const descPh = P.otro ? 'Ej: cambiar 3 enchufes y agregar una luz en el patio; la casa es de 1980…' : G.detalle;
- return `
- <div class="trb-pedir">
- <section class="trb-card">
- <h3><span>1</span> ¿Qué necesitás hacer?</h3>
- <input type="search" class="trb-q" data-trb-q="1" value="${esc(S.q)}" placeholder="Ej: revocar una pared, hacer un piso, cambiar las chapas" aria-label="Contá qué necesitás hacer" autocomplete="off" enterkeyhint="search">
- <div id="trb-sug" aria-live="polite">${sugerencias()}</div>
- <details class="trb-todos" data-trb-todos="1"${abrirLista ? ' open' : ''}><summary>Ver todos los trabajos</summary>${tarjetas}</details>
- </section>
- <section class="trb-card">
- <h3><span>2</span> ${esc(P.nombre)}: medidas y detalles</h3>
- ${medir}
+ : T.medidas.map(([k, n, u]) => `<label class="trb-campo"><span>${esc(n)}</span><span class="trb-num"><input type="text" inputmode="decimal" data-trb-m="${T.id}.${k}" value="${f(P.m[k], u === 'un' ? 0 : 2)}" aria-label="${esc(n)} en ${esc(u)}"><em>${esc(u)}</em></span></label>`).join('');
+ cuerpo = `${elegido}<h3>¿Cuánto hay que hacer?</h3>
+ ${P.otro ? avisoInfo('<b>Cómo se mide.</b> Si se puede medir, poné los m² o los metros; si no, dejalo como "trabajo completo".') : avisoInfo(`<b>Cómo se mide.</b> ${esc(G.medir)}`)}
  <div class="trb-campos">${campos}</div>
- ${P.otro ? `<label class="trb-campo trb-ancho"><span>${esc(descLabel)}</span><textarea maxlength="1000" rows="3" data-trb-f="descripcion" placeholder="${esc(descPh)}">${esc(S.descripcion)}</textarea></label>` : ''}
+ <p class="trb-total" aria-live="polite">En total: <b id="trb-ref-cant">${P.otro && P.unidad === 'gl' ? 'trabajo completo' : `${f(P.cant, 2)} ${esc(P.unidad)}`}</b></p>
+ ${nav(`<button type="button" class="btn-computo" data-trb="paso:3">Siguiente</button>`)}`;
+ } else if (paso === 3) {
+ const fotoTip = P.otro ? 'Sacá una foto de lo que hay que arreglar o hacer, de lejos y de cerca.' : G.foto;
+ cuerpo = `${elegido}<h3>Contale un poco más</h3>
+ <label class="trb-campo trb-ancho"><span>${P.otro ? '¿Qué hay que hacer? (obligatorio)' : 'Detalles (opcional)'}</span><textarea maxlength="1000" rows="4" data-trb-f="descripcion" placeholder="${esc(P.otro ? 'Ej: cambiar 3 enchufes de la cocina y poner una luz en el patio' : G.detalle)}">${esc(S.descripcion)}</textarea></label>
+ <h4 class="trb-sub-chico">Fotos (recomendado)</h4>
+ <p class="trb-chico trb-foto-tip">${esc(fotoTip)}</p>
+ <div class="trb-fotos-sel">${S.fotos.map((ft, i) => `<figure><img src="${esc(ft.url)}" alt="Foto ${i + 1} del trabajo"><button type="button" class="trb-foto-x" data-trb="quitarfoto:${i}" aria-label="Quitar la foto ${i + 1}">×</button></figure>`).join('')}
+ ${S.fotos.length < MAX_FOTOS ? `<label class="trb-foto-mas"><input type="file" accept="image/*" multiple data-trb-fotos="1" hidden><span>+ Sumar fotos</span><small>${S.fotos.length}/${MAX_FOTOS}</small></label>` : ''}</div>
+ <p class="trb-muted trb-chico">Evitá que se vea la numeración de la casa o personas.</p>
  <fieldset class="trb-radio"><legend>¿Quién compra los materiales?</legend>
  <label><input type="radio" name="trb-mat" value="prestador" data-trb-mat="1"${S.materiales !== 'vecino' ? ' checked' : ''}> El que hace el trabajo</label>
  <label><input type="radio" name="trb-mat" value="vecino" data-trb-mat="1"${S.materiales === 'vecino' ? ' checked' : ''}> Yo</label>
  </fieldset>
  ${S.materiales === 'vecino' && !P.otro && !falta ? listaMateriales(P) : ''}
+ ${nav(`<button type="button" class="btn-computo" data-trb="paso:4">Siguiente</button>`)}`;
+ } else {
+ cuerpo = `${elegido}<h3>¿Dónde es?</h3>
  <div class="trb-campos">
  <label class="trb-campo"><span>Localidad</span><select data-trb-f="localidad">${LOCALIDADES.map(l => `<option${l === S.localidad ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
  <label class="trb-campo"><span>Barrio (opcional)</span><input type="text" maxlength="60" data-trb-f="barrio" value="${esc(S.barrio)}" placeholder="Ej: Villa Svea"></label>
  </div>
- ${P.otro ? '' : `<label class="trb-campo trb-ancho"><span>${esc(descLabel)}</span><textarea maxlength="1000" rows="3" data-trb-f="descripcion" placeholder="${esc(descPh)}">${esc(S.descripcion)}</textarea></label>
- <div class="trb-incluye"><p><b>Incluye:</b> ${esc(T.incluye)}</p><p><b>No incluye:</b> ${esc(T.noIncluye)}</p></div>`}
- </section>
- <aside class="trb-card trb-lado">
- ${resumen}
- <h4 class="trb-sub-chico">Fotos (recomendado)</h4>
- ${fotosHtml}
- <button type="button" class="btn-computo trb-publicar" data-trb="publicar:1"${falta || S.publicando ? ' disabled' : ''}>${S.publicando ? 'Publicando…' : ST.authState.user ? 'Publicar pedido' : 'Ingresá para publicar'}</button>
- <p class="trb-muted trb-chico">Le avisamos a los prestadores aprobados de ese rubro (por ejemplo, albañiles para un revoque), sin tu nombre ni tu dirección. Cada uno te manda su precio y vos comparás: el más barato, el más caro y el promedio de las ofertas. Recibís hasta 5 ofertas y el pedido vence a los 14 días. Tu contacto lo ve solo el que elijas.</p>
- <p class="trb-muted trb-chico">NEXOBRA te conecta con el prestador pero no garantiza el trabajo. El precio es sin ver el lugar: conviene confirmarlo con una visita. Para gas, electricidad o estructura, pedí un matriculado.</p>
- </aside>
- </div>`;
+ <div class="trb-resumen">
+ <p class="trb-ref-tit">Tu pedido</p>
+ <p><b>${esc(P.nombre)}</b> · ${P.otro && P.unidad === 'gl' ? 'trabajo completo' : `${f(P.cant, 2)} ${esc(P.unidad)}`}</p>
+ <p class="trb-muted">${S.fotos.length ? `${S.fotos.length} ${S.fotos.length === 1 ? 'foto' : 'fotos'} · ` : 'Sin fotos · '}materiales: ${S.materiales === 'vecino' ? 'los comprás vos' : 'los pone el que hace el trabajo'}</p>
+ ${S.descripcion.trim() ? `<p class="trb-msj">“${esc(S.descripcion.trim().slice(0, 200))}”</p>` : ''}
+ ${!P.otro ? `<p class="trb-chico"><b>Incluye:</b> ${esc(T.incluye)} <b>No incluye:</b> ${esc(T.noIncluye)}</p>` : ''}
+ </div>
+ ${nav(`<button type="button" class="btn-computo trb-publicar" data-trb="publicar:1"${falta || S.publicando ? ' disabled' : ''}>${S.publicando ? 'Publicando…' : ST.authState.user ? 'Publicar pedido' : 'Ingresá para publicar'}</button>`)}
+ <p class="trb-muted trb-chico">Le avisamos a los prestadores aprobados de ese rubro, sin tu nombre ni tu dirección. Cada uno te manda su precio y vos comparás. Recibís hasta 5 ofertas y el pedido vence a los 14 días. Tu contacto lo ve solo el que elijas.</p>
+ <p class="trb-muted trb-chico">NEXOBRA te conecta con el prestador pero no garantiza el trabajo. El precio es sin ver el lugar: conviene confirmarlo con una visita. Para gas, electricidad o estructura, pedí un matriculado.</p>`;
+ }
+ return `<div class="trb-wiz">${barra}<section class="trb-card trb-wiz-card">${cuerpo}</section></div>`;
 }
 
 // (07/12) Avisos: mail y notificaciones push. El permiso del navegador se pide recién
@@ -534,7 +536,7 @@ async function publicar() {
  }
  S.fotos.forEach(ft => URL.revokeObjectURL(ft.url)); S.fotos = [];
  ST.showToast('¡Listo! Tu pedido ya lo ven los prestadores de la zona.');
- S.descripcion = ''; S.tab = 'mios'; S.mios = null; render();
+ S.descripcion = ''; S.q = ''; S.paso = 1; S.tipoOk = false; S.tab = 'mios'; S.mios = null; render();
  await cargarMios();
 }
 // (07/12, migración 066) "Otro trabajo": sin receta ni referencia; lo ven los prestadores del rubro elegido
@@ -565,7 +567,7 @@ async function publicarOtro() {
  }
  S.fotos.forEach(ft => URL.revokeObjectURL(ft.url)); S.fotos = [];
  ST.showToast('¡Listo! Les avisamos a los prestadores de ese rubro.');
- S.descripcion = ''; S.q = ''; S.tab = 'mios'; S.mios = null; render();
+ S.descripcion = ''; S.q = ''; S.paso = 1; S.tipoOk = false; S.tab = 'mios'; S.mios = null; render();
  await cargarMios();
 }
 // (07/12) "Yo compro los materiales": los suma a la Calculadora para pedir precio a comercios
@@ -672,8 +674,22 @@ async function onClick(e) {
  if (!b || b.getAttribute('aria-disabled') === 'true') return;
  const [acc, val] = b.dataset.trb.split(':');
  if (acc === 'tab') { S.tab = val; render(); if (val === 'ofertar' && ST.authState.user && S.prestador) cargarParaOfertar(); if (val === 'mios' && ST.authState.user && S.mios === null) cargarMios(); return; }
- if (acc === 'tipo') { S.tipo = val; render(); return; }
- if (acc === 'otro') { S.tipo = 'otro'; if (SERV_OTRO.includes(val)) S.servicio = val; render(); document.querySelector('[data-trb-f="descripcion"]')?.focus({ preventScroll: true }); return; }
+ if (acc === 'tipo') { S.tipo = val; S.tipoOk = true; S.paso = 2; S.verTodos = false; render(); arriba(); return; }
+ if (acc === 'otro') {
+ S.tipo = 'otro'; if (SERV_OTRO.includes(val)) S.servicio = val; S.tipoOk = true; S.paso = 2; S.verTodos = false;
+ if (!S.descripcion.trim() && S.q.trim().length >= 3) S.descripcion = S.q.trim(); // lo que escribió arranca como descripción
+ render(); arriba(); return;
+ }
+ if (acc === 'ejemplo') { S.q = val; render(); document.querySelector('[data-trb-q]')?.focus(); return; }
+ if (acc === 'verrubros') { S.verTodos = !S.verTodos; const el = document.getElementById('trb-sug'); if (el) el.innerHTML = sugerencias(); return; }
+ if (acc === 'paso') {
+ const n = Number(val), P = pedidoActual();
+ if (n > (S.paso || 1)) {
+ if (n >= 3 && P.otro && !(P.cant > 0)) { ST.showToast('Poné la cantidad.'); return; }
+ if (n >= 4 && P.otro && S.descripcion.trim().length < 10) { ST.showToast('Contá en unas palabras qué hay que hacer.'); document.querySelector('[data-trb-f="descripcion"]')?.focus(); return; }
+ }
+ S.paso = n; if (n === 1) S.tipoOk = false; render(); arriba(); return;
+ }
  if (acc === 'materiales') { pasarMateriales(); return; }
  if (acc === 'pushexplica') { S.pushExplica = val || ''; S.pushMotivo = ''; render(); return; }
  if (acc === 'pushactivar') {

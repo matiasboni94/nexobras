@@ -253,9 +253,9 @@ export const PREGUNTAS = [
   // (07/12) Pedí presupuesto, abierto a todos
   { id: 'pedi-como', tema: 'proveedores', para: 'todos',
     p: '¿Cómo pido presupuesto a un albañil, pintor o techista?',
-    r: 'En **Proveedores** tocá **"Pedí presupuesto"**. Elegís el trabajo, ponés las medidas, si los materiales los comprás vos, tu barrio y fotos si querés. Lo ven los prestadores aprobados de la zona, **sin tu nombre ni tu dirección**, y cada uno te manda su precio. Comparás precio, plazo y reseñas, y elegís: recién ahí se pasan los contactos.',
+    r: 'En **Proveedores** tocá **"Pedí presupuesto"**. Escribís con tus palabras qué necesitás (por ejemplo "hacer una vereda") y te guiamos paso a paso: qué trabajo es, las medidas, detalles y fotos, y dónde es. Lo ven los prestadores aprobados de la zona, **sin tu nombre ni tu dirección**, y cada uno te manda su precio. Comparás precio, plazo y reseñas, y elegís: recién ahí se pasan los contactos.',
     claves: 'pedir presupuesto albañil pintor techista changarin trabajo vereda contrapiso cotizar licitar ofertas',
-    ir: { vista: 'trabajos', sel: '#trabajos-root .trb-tipos', alt: ['#trabajos-root'], texto: 'Elegí acá el trabajo que necesitás.' } },
+    ir: { vista: 'trabajos', sel: '#trabajos-root .trb-q', alt: ['#trabajos-root'], texto: 'Escribí acá qué necesitás hacer, con tus palabras.' } },
   { id: 'pedi-ofertar', tema: 'negocio', para: ['oficio', 'profesional', 'materiales', 'usuario'],
     p: 'Soy prestador, ¿cómo recibo pedidos de trabajo?',
     r: 'Necesitás una **ficha de prestador aprobada**, el perfil verificado y marcar en **Mi proveedor → ¿Qué trabajos hacés?** tus rubros (albañilería, pintura, techos…). En **Pedí presupuesto → Pedidos para ofertar** ves solo los trabajos de tu rubro con una **referencia orientativa** calculada con las APU del mes, y mandás **tu precio**, el plazo y un mensaje. Activá en Mi perfil el aviso por mail de pedidos nuevos.',
