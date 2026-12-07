@@ -2514,3 +2514,37 @@ p.alq-muted{margin:0}
 .alq-chip{font-size:.6875rem;padding:2px 8px;border-radius:999px;background:var(--bg-subtle);border:1px solid var(--border-light);color:var(--text-muted)}
 .alq-chip.ok{background:var(--color-success-light);border-color:transparent;color:var(--text-main)}
 .alq-cta{margin-top:16px}
+/* (07/12) Pedí presupuesto paso a paso */
+.trb-wiz{max-width:680px;margin:0 auto}
+.trb-pasos{display:flex;gap:6px;list-style:none;margin:0 0 12px;padding:0}
+.trb-pasos li{flex:1 1 0;display:flex;flex-direction:column;gap:4px;font-size:.75rem;color:var(--text-muted)}
+.trb-pasos li span{display:block;height:6px;border-radius:999px;background:var(--border-light);font-size:0;overflow:hidden}
+.trb-pasos li.hecho span{background:#E09E00}
+.trb-pasos li.on span{background:var(--brand-yellow)}
+.trb-pasos li.on{color:var(--text-main);font-weight:700}
+.trb-pasos em{font-style:normal}
+.trb-wiz-card{padding:20px;display:flex;flex-direction:column;gap:12px}
+.trb-wiz-card h3{font-size:1.375rem;margin:0}
+.trb-wiz-card>.trb-muted{margin:0}
+.trb-wiz-card .trb-q{font-size:1.0625rem;min-height:54px}
+.trb-opciones{display:flex;flex-direction:column;gap:8px}
+.trb-opcion{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:10px;text-align:left;width:100%;min-height:56px;padding:12px 14px;border:2px solid var(--border-light);border-radius:12px;background:var(--bg-card);color:var(--text-main);font:inherit;cursor:pointer}
+.trb-opcion b{grid-column:1;font-size:1rem}
+.trb-opcion small{grid-column:1;color:var(--text-muted);font-size:.8125rem}
+.trb-opcion span{grid-column:2;grid-row:1/3;align-self:center;font-size:1.5rem;color:var(--text-muted)}
+.trb-opcion:hover,.trb-opcion.on{border-color:#E09E00;background:var(--brand-yellow-light)}
+.trb-opcion-otro{border-style:dashed}
+.trb-ejemplos,.trb-rubros{display:flex;flex-wrap:wrap;gap:6px}
+.trb-ejemplo{min-height:40px;padding:6px 12px;border:1px solid var(--border-light);border-radius:999px;background:var(--bg-card);color:var(--text-main);font:inherit;font-size:.875rem;cursor:pointer}
+.trb-ejemplo:hover{border-color:#E09E00}
+.trb-ver-rubros{align-self:flex-start;margin-top:4px}
+.trb-elegido{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:8px 12px;border-radius:10px;background:var(--bg-subtle);font-size:.875rem;font-weight:600}
+.trb-total{margin:0;font-size:1rem}
+.trb-wiz-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px}
+.trb-wiz-nav .btn-computo{min-height:48px;padding:10px 22px;font-size:1rem}
+.trb-resumen{padding:12px 14px;border-radius:12px;background:var(--bg-subtle);display:flex;flex-direction:column;gap:4px}
+.trb-resumen p{margin:0}
+@media (max-width:600px){.trb-pasos em{display:none}.trb-pasos li.on em{display:block}.trb-wiz-card{padding:16px}.trb-wiz-card h3{font-size:1.25rem}}
+.trb-wiz{scroll-margin-top:96px}
+.trb-wiz-nav .casa-link{white-space:nowrap}
+.trb-wiz-nav .btn-computo,.trb-wiz-nav .trb-publicar{width:auto;flex:0 1 auto;margin:0}
