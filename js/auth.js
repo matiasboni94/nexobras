@@ -75,7 +75,7 @@ import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y 
     ST.logEvent('provider_cta', 'Sumá tu negocio');
     if (!ST.authState.user) {
       showAuthTab('register');
-      const radio = document.querySelector('input[name="register-role"][value="provider"]');
+      const radio = document.querySelector('input[name="register-role"][value="materiales"]');
       if (radio) radio.checked = true;
       openAuthModal();
       return;
@@ -172,6 +172,11 @@ import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y 
       if (ST.state.currentView === 'costo-m2') window.nexoBraApp?.loadCostoM2View?.();
       // (24/11) Pedí presupuesto: recarga pedidos y ficha con la sesión nueva.
       window.nexoBraApp?.onTrabajosAuthChange?.();
+      // (08/12) Recargar /admin o /mi-proveedor: al abrir la página el perfil todavía no había llegado y
+      // se mandaba al inicio. Con el perfil ya cargado, se vuelve a esa vista.
+      const ruta = window.location.pathname;
+      if (ruta === '/admin' && profile?.role === 'admin' && ST.state.currentView !== 'admin') window.nexoBraApp?.switchView?.('admin');
+      if (ruta === '/mi-proveedor' && Provider.isProvider() && ST.state.currentView !== 'provider') window.nexoBraApp?.switchView?.('provider');
 
       // (16/11, auditoría 12/11 falla 8) "¿Cómo nos conociste?" para TODAS
       // las cuentas, no solo las que se registran con email:
@@ -239,7 +244,10 @@ import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y 
     const fullName = document.getElementById('register-name').value.trim();
     const email = document.getElementById('register-email').value.trim();
     const password = document.getElementById('register-password').value;
-    const role = document.querySelector('input[name="register-role"]:checked').value;
+    // (08/12) Se elige el tipo de cuenta (usuario, oficio, profesional o comercio). El rol de la base
+    // sale de ahí: comercio = provider; el resto = user (oficio y profesional suman la ficha después).
+    const tipo = document.querySelector('input[name="register-role"]:checked')?.value || 'particular';
+    const role = tipo === 'materiales' ? 'provider' : 'user';
     const referralSource = document.getElementById('register-referral-source').value;
     const btn = document.getElementById('btn-submit-register');
     const captchaToken = tokenCaptcha('register');
@@ -251,7 +259,7 @@ import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y 
     const { data, error } = await ST.supabaseClient.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName, role, referral_source: referralSource || null }, ...(captchaToken ? { captchaToken } : {}) }
+      options: { data: { full_name: fullName, role, perfil_inicial: tipo, referral_source: referralSource || null }, ...(captchaToken ? { captchaToken } : {}) }
     });
     reiniciarCaptcha('register');
 

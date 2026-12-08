@@ -993,7 +993,7 @@ const ADMIN_PAGES = {
  // (01/12) js/ayuda.js
  ayuda: { title: 'Ayuda del sitio', subtitle: 'Búsquedas en Ayuda que no encontraron respuesta.', load: () => { import('./ayuda.js').then(m => m.cargarAdminAyuda()); } },
  // (01/12) js/admin-cuentas.js (migración 054)
- verificaciones: { title: 'Verificaciones', subtitle: 'Pedidos para verificar perfiles (código por WhatsApp o llamada).', load: () => { import('./admin-cuentas.js').then(m => m.cargarVerificaciones()); } },
+ verificaciones: { title: 'Verificaciones', subtitle: 'Pedidos para verificar perfiles (código por WhatsApp o llamada) y cambios de tipo de cuenta.', load: () => { import('./admin-cuentas.js').then(m => { m.cargarVerificaciones(); m.cargarCambiosTipo(); }); } },
  planes: { title: 'Cuentas y planes', subtitle: 'Exigir verificación, límites, cupos por plan, pruebas y planes de cada cuenta.', load: () => { import('./admin-cuentas.js').then(m => m.cargarCuentasYPlanes()); } },
  aportes: { title: 'Aportes de precios', subtitle: 'Precios que informó la comunidad: revisar, publicar o rechazar.', load: () => { import('./admin-cuentas.js').then(m => m.cargarAportesAdmin()); } },
  historial: { title: 'Historial de cambios', subtitle: 'Cambios en los datos de referencia, con restaurar.', load: () => { PanelDatos.cargarHistorial(); } },
@@ -1031,7 +1031,7 @@ export function showAdminPage(page) {
 async function loadAdminMenuBadges() {
  if (!ST.supabaseClient) return;
  const count = (q) => q.then(r => (r && r.count) || 0, () => 0);
- const [prov, offers, reports, claims, sugg, verifs, aportes, fotos] = await Promise.all([
+ const [prov, offers, reports, claims, sugg, verifs, aportes, fotos, tipos] = await Promise.all([
  count(ST.supabaseClient.from('providers').select('id', { count: 'exact', head: true }).eq('verification_status', 'pending')),
  count(ST.supabaseClient.from('provider_offers').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
  count(ST.supabaseClient.from('review_reports').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
@@ -1039,7 +1039,8 @@ async function loadAdminMenuBadges() {
  count(ST.supabaseClient.from('material_technical_suggestions').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
  count(ST.supabaseClient.from('verificaciones').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente').gt('vence_at', new Date().toISOString())), // (01/12) migración 054
  count(ST.supabaseClient.from('precios_aportados').select('id', { count: 'exact', head: true }).in('estado', ['pendiente', 'objetado'])), // (01/12) migración 055
- count(ST.supabaseClient.from('avatar_denuncias').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente')) // (02/12) migración 060
+ count(ST.supabaseClient.from('avatar_denuncias').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente')), // (02/12) migración 060
+ count(ST.supabaseClient.from('perfil_cambios').select('id', { count: 'exact', head: true }).eq('estado', 'pendiente')) // (08/12) migración 071
  ]);
  const set = (id, n) => {
  const el = document.getElementById(id);
@@ -1049,7 +1050,7 @@ async function loadAdminMenuBadges() {
  };
  set('admin-menu-badge-pendientes', prov + offers + reports + claims + fotos);
  set('admin-menu-badge-materiales', sugg);
- set('admin-menu-badge-verificaciones', verifs);
+ set('admin-menu-badge-verificaciones', verifs + tipos);
  set('admin-menu-badge-aportes', aportes);
  PanelDatos.insigniasPanelDatos();
 }

@@ -55,7 +55,7 @@ export const PREGUNTAS = [
     claves: 'version prueba beta lanzamiento enero lanza avisame' },
   { id: 'zona', tema: 'general', para: 'todos',
     p: '¿Funciona en mi ciudad?',
-    r: 'Arrancamos en **Oberá, Misiones** y la zona. Los precios de referencia sirven en todo el país, pero los comercios cargados son de la zona piloto por ahora. Si estás en otro lado, anotate en "Avisame cuando lance" y te avisamos cuando lleguemos.',
+    r: 'Arrancamos en **Oberá** y la idea es cubrir toda **Misiones**. Los precios de referencia sirven en todo el país, y cualquier comercio de cualquier ciudad se puede sumar: con poner su ciudad ya aparece en el mapa. Si en tu zona todavía hay pocos, compartí NEXOBRA con los corralones que conocés.',
     claves: 'ciudad zona provincia funciona mi localidad posadas misiones buenos aires otra' },
   { id: 'modo-oscuro', tema: 'general', para: 'todos',
     p: '¿Cómo cambio a modo oscuro?',
@@ -229,6 +229,11 @@ export const PREGUNTAS = [
     claves: 'qr escanee cartel codigo no activo pagina' },
 
   // ---------------- Mi cuenta ----------------
+  { id: 'tipos-cuenta', tema: 'cuenta',
+    p: '¿Qué tipos de cuenta hay? ¿Puedo cambiar el mío?',
+    r: 'Hay cuatro: **Usuario** (buscás precios y armás tu presupuesto), **Oficio** (albañil, electricista, pintor…), **Profesional o técnico** (ingeniero/a, arquitecto/a, MMO, técnico) y **Comercio** (corralón, ferretería, alquiler de equipos…). Lo elegís al registrarte y NEXOBRA te muestra lo que sirve para ese tipo. Si después cambia tu situación, pedí el cambio en **Mi perfil → Tu tipo de cuenta**: lo revisamos y, cuando lo aprobamos, el sitio se acomoda.',
+    claves: 'tipo de cuenta perfil cambiar usuario oficio profesional tecnico comercio proveedor cambio de tipo revision',
+    ir: { vista: 'cuenta', sel: '.cta-tipo, #cuenta-form', alt: ['#btn-open-auth-modal'], texto: 'Acá ves tu tipo de cuenta y pedís el cambio.' } },
   { id: 'perfil', tema: 'cuenta', para: ['usuario', 'oficio', 'profesional', 'materiales'],
     p: '¿Dónde cambio mis datos o mi foto?',
     r: 'En tu menú de cuenta → **"Mi perfil y avisos"**: nombre, apodo, localidad, foto o avatar, y qué avisos querés recibir por mail.',

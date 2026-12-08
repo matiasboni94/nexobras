@@ -21,8 +21,12 @@ const NOMBRE_LARGO = { oficio: 'oficio (oficial, ayudante)', profesional: 'profe
 // Rubros que son oficio (el resto de los rubros de Mi cuenta son profesionales)
 const RUBROS_OFICIO = ['albañil', 'electricista', 'plomero', 'gasista', 'pintor', 'herrero', 'carpintero', 'construcción en seco', 'techista', 'otro oficio', 'oficial', 'ayudante'];
 export const esRubroOficio = (r) => { const t = String(r || '').toLowerCase(); return !!t && RUBROS_OFICIO.some(x => t.includes(x)); };
-const CLAVE_USUARIO = 'nexobra_ver_como_usuario';
-const GUIA = { visitante: 'visitante', usuario: 'usuario', oficio: 'proveedor', profesional: 'tecnico', materiales: 'proveedor' };
+const CLAVE_USUARIO = 'nexobra_ver_como_usuario'; // (viejo) "Ver como usuario": ya no existe para las cuentas comunes
+// (08/12) Decisión de Matías: cada cuenta ve NEXOBRA según su tipo y no puede elegir otro.
+// Solo el admin puede "ver como" cualquier tipo (visitante, usuario, oficio, profesional o comercio).
+const CLAVE_VER_COMO = 'nexobra_admin_ver_como';
+export const NOMBRE_TIPO = { visitante: 'Visitante (sin cuenta)', usuario: 'Usuario', oficio: 'Oficio', profesional: 'Profesional o técnico', materiales: 'Comercio' };
+const GUIA = { visitante: 'visitante', usuario: 'usuario', oficio: 'oficio', profesional: 'profesional', materiales: 'materiales' }; // (08/12) la guía usa los mismos tipos
 // Vistas que piden cuenta (el link compartido de un presupuesto sigue abierto)
 const VISTAS_CON_CUENTA = { apu: 'usar la Calculadora de Obra', 'my-apu-budgets': 'ver tus presupuestos', 'my-computations': 'ver tus listas' };
 
@@ -32,8 +36,12 @@ let authListo = false;         // ya se sabe si hay sesión
 let pendiente = null;          // vista a la que quería ir antes de ingresar
 let kindCache = { uid: null, kind: null };
 
-function leerUsuario() { try { return localStorage.getItem(CLAVE_USUARIO) === '1'; } catch (e) { return false; } }
-function guardarUsuario(v) { try { if (v) localStorage.setItem(CLAVE_USUARIO, '1'); else localStorage.removeItem(CLAVE_USUARIO); } catch (e) { /* sin storage */ } }
+function esAdmin() { return ST.authState.profile?.role === 'admin'; }
+function leerVerComo() { try { const v = localStorage.getItem(CLAVE_VER_COMO) || ''; return MODOS.includes(v) ? v : ''; } catch (e) { return ''; } }
+function guardarVerComo(v) { try { if (v) localStorage.setItem(CLAVE_VER_COMO, v); else localStorage.removeItem(CLAVE_VER_COMO); } catch (e) { /* sin storage */ } }
+function olvidarViejo() { try { localStorage.removeItem(CLAVE_USUARIO); } catch (e) { /* sin storage */ } }
+/** (08/12) Modo que el admin eligió para mirar el sitio ('' = su propia vista). Nunca para otras cuentas. */
+export function verComoAdmin() { return ST.authState.user && esAdmin() ? leerVerComo() : ''; }
 
 /** Rubro de la ficha (materiales / servicios) de un proveedor sin perfil elegido. */
 async function kindDeMiFicha(uid) {
@@ -72,7 +80,9 @@ export async function modoDeCuenta() {
 export function modoActual() { return document.documentElement.dataset.modo || 'visitante'; }
 export function modoDeLaCuenta() { return modoCuenta; }
 export function guiaDelModo() { return GUIA[modoActual()] || 'usuario'; }
-export function esVisitante() { return authListo ? !ST.authState.user : false; }
+/** (08/12) Ya se sabe si hay sesión y qué perfil (antes de eso, no se avisa "solo para…"). */
+export function authResuelto() { return authListo; }
+export function esVisitante() { return authListo ? (!ST.authState.user || verComoAdmin() === 'visitante') : false; }
 
 /** true si esa vista pide cuenta y no hay sesión: abre "Creá tu cuenta" y guarda adónde iba. */
 export function vistaBloqueada(vista) {
@@ -141,14 +151,19 @@ export async function aplicarModo() {
   authListo = true;
   modoCuenta = await modoDeCuenta();
   const nv = await cargarNivel();
-  const comoUsuario = modoCuenta !== 'visitante' && modoCuenta !== 'usuario' && leerUsuario();
-  const modo = comoUsuario ? 'usuario' : modoCuenta;
+  olvidarViejo();
+  const admin = !!ST.authState.user && esAdmin();
+  const simulado = admin ? leerVerComo() : '';
+  const modo = simulado || modoCuenta;
   const antes = ultimo; ultimo = modo;
   const html = document.documentElement;
   html.dataset.modo = modo;
-  html.toggleAttribute('data-vista-usuario', comoUsuario);
+  html.toggleAttribute('data-es-admin', admin);
+  html.toggleAttribute('data-vista-usuario', !!simulado); // (estilo de la insignia: vista simulada)
   const nivelAntes = html.dataset.nivel;
-  html.dataset.nivel = modo === 'visitante' ? 'simple' : (comoUsuario ? 'simple' : ((nv && nv.nivel) || 'simple'));
+  html.dataset.nivel = modo === 'visitante' ? 'simple'
+    : simulado ? (simulado === 'profesional' ? 'completo' : 'simple')
+    : ((nv && nv.nivel) || 'simple');
   if (nivelAntes && nivelAntes !== html.dataset.nivel && ST.state.currentView === 'apu') {
     window.nexoBraApp?.refrescarCalculadora?.();
   }
@@ -157,28 +172,23 @@ export async function aplicarModo() {
 
   actualizarSaludo();
 
-  // Insignia junto al botón de la cuenta (solo técnicos y negocios)
+  // Insignia junto al botón de la cuenta (técnicos y negocios; el admin, si está mirando como otro tipo)
   const badge = document.getElementById('auth-modo-badge');
   if (badge) {
-    const sinVerificar = modo === 'profesional' && nv && !nv.sinMigracion && nv.nivel !== 'completo';
-    const txt = comoUsuario ? 'Vista usuario' : (NOMBRE[modo] ? NOMBRE[modo] + (sinVerificar ? ' · sin verificar' : '') : '');
+    const sinVerificar = !simulado && modo === 'profesional' && nv && !nv.sinMigracion && nv.nivel !== 'completo';
+    const txt = simulado ? 'Viendo como: ' + (NOMBRE[simulado] || NOMBRE_TIPO[simulado]) : (NOMBRE[modo] ? NOMBRE[modo] + (sinVerificar ? ' · sin verificar' : '') : '');
     badge.textContent = txt;
     badge.hidden = !txt;
-    badge.title = comoUsuario ? 'Estás viendo el sitio como un usuario. Desde tu cuenta volvés a tu vista.' : (txt ? 'El sitio está acomodado para tu perfil: ' + NOMBRE_LARGO[modo] : '');
+    badge.title = simulado ? 'Sos admin y estás mirando NEXOBRA como ' + NOMBRE_TIPO[simulado] + '. Volvé a tu vista desde el menú de tu cuenta.' : (txt ? 'El sitio está acomodado para tu tipo de cuenta: ' + NOMBRE_LARGO[modo] : '');
   }
-  // "Ver como usuario" en el menú de la cuenta, en el inicio y en el del celular
-  const especial = !!NOMBRE[modoCuenta];
-  const etiqueta = comoUsuario ? 'Volver a mi vista (' + NOMBRE[modoCuenta] + ')' : 'Ver el sitio como usuario';
-  document.querySelectorAll('[data-accion-modo="usuario"]').forEach(b => {
-    b.hidden = !especial;
-    b.textContent = etiqueta;
-    b.setAttribute('aria-pressed', comoUsuario ? 'true' : 'false');
-  });
+  // "Ver NEXOBRA como…": solo el admin (menú de la cuenta y menú del celular)
+  document.querySelectorAll('[data-ver-como-box]').forEach(box => { box.hidden = !admin; });
+  document.querySelectorAll('select[data-ver-como]').forEach(sel => { sel.value = simulado; });
   const fila = document.getElementById('mobile-modo-row');
   if (fila) {
-    fila.hidden = !especial;
+    fila.hidden = !NOMBRE[modo] && !simulado;
     const t = fila.querySelector('.mobile-modo-texto');
-    if (t) t.textContent = comoUsuario ? 'Estás viendo el sitio como usuario' : 'Menú para ' + (NOMBRE_LARGO[modo] || '');
+    if (t) t.textContent = simulado ? 'Viendo como ' + NOMBRE_TIPO[simulado] : 'Menú para ' + (NOMBRE_LARGO[modo] || '');
   }
 
   if (antes !== modo) {
@@ -203,13 +213,13 @@ export async function aplicarModo() {
   }
 }
 
-/** Alterna "Ver como usuario" / "Volver a mi vista". */
-export function alternarVistaUsuario() {
-  const on = !leerUsuario();
-  guardarUsuario(on);
-  try { localStorage.removeItem('nexobra_guia_perfil'); } catch (e) { /* sin storage */ }
+/** (08/12) Solo admin: mirar el sitio como otro tipo de cuenta ('' = volver a la propia). */
+export function verComo(modo) {
+  if (!esAdmin()) return;
+  guardarVerComo(MODOS.includes(modo) ? modo : '');
   aplicarModo().then(() => {
-    ST.showToast?.(on ? 'Ahora ves el sitio como lo ve un usuario.' : 'Volviste a tu vista de ' + (NOMBRE_LARGO[modoCuenta] || 'siempre') + '.');
+    ST.showToast?.(modo ? 'Estás viendo NEXOBRA como ' + NOMBRE_TIPO[modo] + '.' : 'Volviste a tu vista.');
+    if (ST.state.currentView === 'guide') window.nexoBraApp?.setGuidePerfil?.(guiaDelModo());
   });
 }
 
@@ -226,15 +236,14 @@ export function initModo() {
     document.getElementById('mobile-menu-backdrop')?.classList.remove('open');
     pedirCuenta(c.dataset.cuenta || '', c.dataset.cuentaVista || null);
   }, true);
+  document.addEventListener('change', (e) => {
+    const sel = e.target.closest('select[data-ver-como]');
+    if (!sel) return;
+    const dd = document.getElementById('auth-dropdown');
+    if (dd && sel.closest('#auth-dropdown')) dd.style.display = 'none';
+    verComo(sel.value);
+  });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-accion-modo="usuario"]');
-    if (b) {
-      e.preventDefault();
-      const dd = document.getElementById('auth-dropdown');
-      if (dd && b.closest('#auth-dropdown')) dd.style.display = 'none';
-      alternarVistaUsuario();
-      return;
-    }
     const r = e.target.closest('[data-accion-modo="registro"]');
     if (r) { e.preventDefault(); pedirCuenta('', null); return; }
     const g = e.target.closest('[data-gate]');

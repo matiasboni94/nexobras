@@ -23,7 +23,7 @@ const PERFILES = [
  ['particular', 'Usuario', 'Quiero buscar materiales, comparar precios y contactar proveedores o prestadores.'],
  ['oficio', 'Oficio', 'Trabajo en obra: albañil, electricista, plomero, pintor… (oficial o ayudante).'],
  ['profesional', 'Profesional o técnico', 'Ingeniero/a, arquitecto/a, maestro mayor de obras o técnico constructor.'],
- ['materiales', 'Comercio de materiales', 'Tengo un corralón, ferretería, pinturería u otro comercio.']
+ ['materiales', 'Comercio', 'Tengo un corralón, ferretería, pinturería, alquiler de equipos u otro comercio.']
 ];
 const RUBROS_PROF = ['Ingeniero/a civil', 'Ingeniero/a (otra especialidad)', 'Arquitecto/a', 'Maestro mayor de obras', 'Técnico/a constructor', 'Estudiante'];
 const RUBROS_OFICIO = ['Albañil', 'Electricista', 'Plomero / gasista', 'Pintor', 'Herrero', 'Carpintero', 'Construcción en seco', 'Techista', 'Otro oficio'];
@@ -34,7 +34,9 @@ const ESTADO_MAT = { sin_validar: 'Sin verificar todavía', validada: 'Verificad
 const ACCESO = { solicitado: 'Pediste acceso a la versión profesional: lo estamos revisando.', aprobado: 'Tenés acceso a la versión profesional.', revocado: 'Tu acceso a la versión profesional fue dado de baja. Escribinos si querés revisarlo.' };
 const ORIGENES = [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['whatsapp', 'Un grupo o mensaje de WhatsApp'], ['recomendacion', 'Me lo recomendó alguien'], ['proveedor', 'Un corralón / proveedor me lo mencionó'], ['buscador', 'Buscando en Google / internet'], ['prensa', 'Diario, radio o TV'], ['colegio', 'Colegio profesional o una charla'], ['otro', 'Otro']];
 
-const S = { disponible: null, pendiente: false, perfil: '', ficha: false, prefs: { email_pedidos: false, email_mis_trabajos: false }, cargado: false, guardando: false, volverA: 'home', error: '' };
+const NOMBRE_TIPO = Object.fromEntries(PERFILES.map(([k, n]) => [k, n]));
+NOMBRE_TIPO.tecnico = 'Profesional o técnico'; NOMBRE_TIPO.servicios = 'Oficio o profesional';
+const S = { disponible: null, pendiente: false, perfil: '', perfilDB: '', pedidoTipo: null, pidiendoTipo: false, ficha: false, prefs: { email_pedidos: false, email_mis_trabajos: false }, cargado: false, guardando: false, volverA: 'home', error: '' };
 
 /** ¿Hay que mostrarle la configuración inicial? null si la 046 no está corrida. */
 export async function cuentaPendiente() {
@@ -43,6 +45,7 @@ export async function cuentaPendiente() {
  if (error || !data) { S.disponible = false; return null; }
  S.disponible = true;
  S.perfil = data.perfil || '';
+ S.perfilDB = data.perfil || ''; // (08/12) ya elegido: cambiarlo pasa por revisión (071)
  if (ST.authState.profile) ST.authState.profile.perfil = data.perfil || null; // (24/11) lo usa la guía
  S.pendiente = !data.onboarding_at;
  return S.pendiente;
@@ -85,11 +88,75 @@ export async function loadCuentaView() {
  S.ficha = pf.role === 'provider' || S.perfil === 'servicios';
  if (S.perfil === 'tecnico' || S.perfil === 'servicios') S.perfil = esRubroOficio(pf.rubro_habitual) && !pf.matricula ? 'oficio' : 'profesional';
  if (!S.perfil) {
- S.perfil = pf.role === 'provider' ? 'materiales' : pf.matricula ? 'profesional' : pf.rubro_habitual ? (esRubroOficio(pf.rubro_habitual) ? 'oficio' : 'profesional') : '';
+ // (08/12) Lo que eligió al registrarse (perfil_inicial en los datos de la cuenta)
+ const ini = ST.authState.user?.user_metadata?.perfil_inicial;
+ S.perfil = NOMBRE_TIPO[ini] && ini !== 'tecnico' && ini !== 'servicios' ? ini
+ : pf.role === 'provider' ? 'materiales' : pf.matricula ? 'profesional' : pf.rubro_habitual ? (esRubroOficio(pf.rubro_habitual) ? 'oficio' : 'profesional') : '';
  }
+ await cargarPedidoTipo();
  if (S.perfil === 'materiales') S.ficha = true;
  S.cargado = true; S.error = '';
  render();
+}
+
+// ---------------------------------------------------------------------------
+// (08/12) Tipo de cuenta: se elige una vez (al registrarse o en la configuración
+// inicial). Después se PIDE el cambio y el admin lo aprueba (migración 071).
+// El admin sí lo cambia directo. Sin la 071, queda como antes.
+// ---------------------------------------------------------------------------
+function tipoBloqueado() {
+ if (S.pendiente || !S.perfilDB || S.pedidoTipo === 'sin071') return false;
+ return (ST.authState.profile || {}).role !== 'admin';
+}
+async function cargarPedidoTipo() {
+ S.pedidoTipo = null;
+ if (!S.perfilDB || S.pendiente) return;
+ const { data, error } = await ST.supabaseClient.rpc('mi_pedido_cambio');
+ if (error) { S.pedidoTipo = /mi_pedido_cambio|function|schema cache/i.test(error.message || '') ? 'sin071' : null; return; }
+ S.pedidoTipo = (data && data[0]) || null;
+}
+function renderTipo() {
+ const actual = S.perfilDB === 'tecnico' || S.perfilDB === 'servicios' ? S.perfil : S.perfilDB;
+ const desc = (PERFILES.find(([k]) => k === actual) || [])[2] || '';
+ const ped = S.pedidoTipo && typeof S.pedidoTipo === 'object' ? S.pedidoTipo : null;
+ const fechaCorta = (iso) => iso ? new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) : '';
+ let estado = '';
+ if (ped?.estado === 'pendiente') estado = `<p class="cta-nota">Pediste pasar a <b>${esc(NOMBRE_TIPO[ped.a] || ped.a)}</b> el ${esc(fechaCorta(ped.created_at))}. Lo estamos revisando: mientras tanto seguís con tu tipo actual.</p>
+ <button type="button" class="casa-link" data-cta="tipo-cancelar">Cancelar el pedido</button>`;
+ else if (ped?.estado === 'aprobado') estado = `<p class="cta-nota">Aprobamos tu cambio a <b>${esc(NOMBRE_TIPO[ped.a] || ped.a)}</b>.</p>`;
+ else if (ped?.estado === 'rechazado') estado = `<p class="trb-aviso">No aprobamos el cambio a ${esc(NOMBRE_TIPO[ped.a] || ped.a)}${ped.nota_admin ? `: ${esc(ped.nota_admin)}` : '.'} Si querés, podés volver a pedirlo con más datos.</p>`;
+ const form = S.pidiendoTipo ? `<div class="cta-tipo-pedir">
+ <p class="trb-chico"><b>¿A qué tipo querés pasar?</b></p>
+ <div class="cta-perfiles" role="radiogroup" aria-label="Nuevo tipo de cuenta">
+ ${PERFILES.filter(([k]) => k !== actual).map(([k, n, d]) => `<label class="cta-perfil"><input type="radio" name="cta-tipo-nuevo" value="${k}"><span><b>${esc(n)}</b><small>${esc(d)}</small></span></label>`).join('')}
+ </div>
+ <label class="trb-campo" for="cta-tipo-motivo"><span>Contanos por qué (opcional)</span><textarea id="cta-tipo-motivo" maxlength="300" rows="2" placeholder="Ej: me recibí de maestro mayor de obras; abrí un corralón en Campo Viera"></textarea></label>
+ <div class="cta-botones"><button type="button" class="btn-computo" data-cta="tipo-enviar">Enviar el pedido</button><button type="button" class="casa-link" data-cta="tipo-cerrar">Cancelar</button></div>
+ <p class="trb-chico trb-muted">Lo revisamos y, cuando lo aprobamos, NEXOBRA se acomoda a tu nuevo tipo. Tus presupuestos y datos se conservan.</p>
+ </div>` : (ped?.estado === 'pendiente' ? '' : '<button type="button" class="btn-action-drawer" data-cta="tipo-pedir">Pedir cambio de tipo de cuenta</button>');
+ return `<section class="cta-card cta-tipo">
+ <h3><span>1</span> Tu tipo de cuenta</h3>
+ <div class="cta-tipo-actual"><b>${esc(NOMBRE_TIPO[actual] || 'Sin elegir')}</b>${desc ? `<small>${esc(desc)}</small>` : ''}</div>
+ ${estado}
+ ${form}
+ </section>`;
+}
+async function pedirCambioTipo() {
+ const a = document.querySelector('input[name="cta-tipo-nuevo"]:checked')?.value;
+ if (!a) { ST.showToast('Elegí a qué tipo de cuenta querés pasar.'); return; }
+ const motivo = val('cta-tipo-motivo') || null;
+ const { error } = await ST.supabaseClient.rpc('perfil_pedir_cambio', { p_a: a, p_motivo: motivo });
+ if (error) { ST.showToast(error.message || 'No se pudo enviar el pedido.'); return; }
+ S.pidiendoTipo = false;
+ await cargarPedidoTipo();
+ ST.showToast('Listo: te avisamos cuando lo revisemos.');
+ keepAndRender();
+}
+async function cancelarCambioTipo() {
+ const { error } = await ST.supabaseClient.rpc('perfil_cancelar_cambio');
+ if (error) { ST.showToast('No se pudo cancelar. Probá de nuevo.'); return; }
+ await cargarPedidoTipo();
+ keepAndRender();
 }
 
 function render() {
@@ -105,17 +172,18 @@ function render() {
  root.innerHTML = `
  <div class="cta-head">
  <h2 class="catalog-title">${S.pendiente ? '¡Bienvenido! Completá tu cuenta' : 'Mi perfil'}</h2>
- <p class="catalog-subtitle">${S.pendiente ? 'Son tres pasos y te lleva un minuto. Así te mostramos lo que te sirve. Lo podés cambiar cuando quieras desde el menú de tu cuenta.' : 'Tu foto, cómo usás NEXOBRA, tus datos y qué avisos te mandamos por mail.'}</p>
+ <p class="catalog-subtitle">${S.pendiente ? 'Son tres pasos y te lleva un minuto. Así te mostramos lo que te sirve.' : 'Tu foto, tu tipo de cuenta, tus datos y qué avisos te mandamos por mail.'}</p>
  </div>
  ${S.pendiente ? '' : renderAvatar(p, mail)}
  ${S.pendiente ? '' : '<div id="ver-root"></div>'}
  <form class="cta-form" id="cuenta-form" novalidate>
- <section class="cta-card">
- <h3><span>1</span> ¿Cómo vas a usar NEXOBRA?</h3>
- <div class="cta-perfiles" role="radiogroup" aria-label="Perfil">
+ ${tipoBloqueado() ? renderTipo() : `<section class="cta-card">
+ <h3><span>1</span> Tipo de cuenta</h3>
+ <div class="cta-perfiles" role="radiogroup" aria-label="Tipo de cuenta">
  ${PERFILES.map(([k, n, d]) => `<label class="cta-perfil${S.perfil === k ? ' on' : ''}"><input type="radio" name="cta-perfil" value="${k}"${S.perfil === k ? ' checked' : ''}><span><b>${esc(n)}</b><small>${esc(d)}</small></span></label>`).join('')}
  </div>
- </section>
+ <p class="cta-nota">NEXOBRA se acomoda a tu tipo de cuenta. Después, si cambia tu situación, lo podés pedir desde acá y lo revisamos.</p>
+ </section>`}
  <section class="cta-card">
  <h3><span>2</span> Tus datos</h3>
  <div class="cta-campos">
@@ -352,6 +420,8 @@ async function guardar() {
  }
  const eraPendiente = S.pendiente;
  S.guardando = false; S.pendiente = false; S.prefs = prefs;
+ S.perfilDB = S.perfil; // (08/12) desde ahora, cambiarlo pasa por revisión
+ await cargarPedidoTipo();
  await Auth.refreshAuthUI();
  if (proveedor && eraPendiente) {
  ST.showToast('¡Listo! Ahora cargá la ficha de tu ' + (S.perfil === 'materiales' ? 'comercio.' : 'trabajo.'));
@@ -380,6 +450,10 @@ function onClick(e) {
  if (b.dataset.cta === 'acceso') pedirAcceso();
  if (b.dataset.cta === 'login') { Auth.showAuthTab('login'); Auth.openAuthModal(); }
  if (b.dataset.cta === 'quitar-foto') cambiarAvatar('iniciales', null);
+ if (b.dataset.cta === 'tipo-pedir') { S.pidiendoTipo = true; keepAndRender(); return; }
+ if (b.dataset.cta === 'tipo-cerrar') { S.pidiendoTipo = false; keepAndRender(); return; }
+ if (b.dataset.cta === 'tipo-enviar') { pedirCambioTipo(); return; }
+ if (b.dataset.cta === 'tipo-cancelar') { cancelarCambioTipo(); return; }
  const [acc, id] = b.dataset.cta.split(':');
  if (['k-usar', 'k-borrar', 'k-guardar'].includes(acc)) accionK(acc, id);
 }

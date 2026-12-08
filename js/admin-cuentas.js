@@ -97,6 +97,62 @@ async function onClickVer(e) {
   item.remove();
 }
 
+// ---------------------------------------------------------------------------
+// (08/12) Cambios de tipo de cuenta (migración 071): la persona lo pide desde Mi perfil
+// y acá se aprueba o se rechaza. Al aprobar "Comercio", la cuenta pasa a proveedor.
+// ---------------------------------------------------------------------------
+const TIPO = { particular: 'Usuario', oficio: 'Oficio', profesional: 'Profesional o técnico', materiales: 'Comercio', tecnico: 'Técnico (viejo)', servicios: 'Servicios (viejo)' };
+let filtroTipos = 'pendiente';
+
+export async function cargarCambiosTipo() {
+  const root = document.getElementById('admin-tipos-root');
+  if (!root) return;
+  if (!root.dataset.listo) { root.dataset.listo = '1'; root.addEventListener('click', onClickTipos); }
+  root.innerHTML = '<p class="qr-cargando">Cargando…</p>';
+  const { data, error } = await ST.supabaseClient.rpc('admin_perfil_cambios', { p_estado: filtroTipos });
+  if (error) {
+    root.innerHTML = /admin_perfil_cambios|function|schema cache/i.test(error.message || '') ? '<p class="qr-error">Falta correr la migración 071 (cambio de tipo de cuenta) en Supabase.</p>' : `<p class="qr-error">${esc(error.message)}</p>`;
+    return;
+  }
+  const filas = data || [];
+  const filtros = [['pendiente', 'Pendientes'], ['aprobado', 'Aprobados'], ['rechazado', 'Rechazados']]
+    .map(([k, t]) => `<button type="button" class="adm-cu-chip" data-tf="${k}" aria-pressed="${filtroTipos === k}">${t}</button>`).join('');
+  root.innerHTML = `
+    <p class="admin-dash-note">Cada cuenta ve NEXOBRA según su tipo y no lo puede cambiar sola: lo pide desde Mi perfil. Revisá que tenga sentido (por ejemplo, que quien pasa a Profesional cargue su matrícula, o que quien pasa a Comercio tenga un negocio) antes de aprobar. Al aprobar "Comercio", la cuenta pasa a proveedor para que cargue su ficha.</p>
+    <div class="adm-cu-filtros" role="group" aria-label="Filtrar pedidos de cambio">${filtros}</div>
+    ${filas.length ? filas.map(itemTipo).join('') : `<p class="qr-vacio">No hay pedidos ${filtroTipos === 'pendiente' ? 'pendientes' : 'en esta lista'}.</p>`}`;
+}
+
+function itemTipo(c) {
+  const pend = c.estado === 'pendiente';
+  return `<div class="adm-cu-item" data-tid="${esc(c.id)}">
+    <h4>${esc(c.nombre || 'Sin nombre')} <span class="adm-cu-tag">${esc(TIPO[c.de] || c.de || 'sin tipo')} → ${esc(TIPO[c.a] || c.a)}</span></h4>
+    <p>${esc(c.email || '')}${c.localidad ? ' · ' + esc(c.localidad) : ''}${c.rubro ? ' · ' + esc(c.rubro) : ''}${c.matricula ? ' · Matrícula: ' + esc(c.matricula) : ''}</p>
+    <p>${c.motivo ? 'Motivo: ' + esc(c.motivo) : 'Sin motivo'} · Pedido el ${esc(fecha(c.created_at))}${c.revisado_at ? ' · Resuelto el ' + esc(fecha(c.revisado_at)) : ''}${c.nota_admin ? ' · Nota: ' + esc(c.nota_admin) : ''}</p>
+    ${pend ? `<div class="adm-cu-acciones">
+      <label>Nota (la ve la persona)<input type="text" data-campo="nota" maxlength="300" placeholder="Ej: cargá tu matrícula y volvé a pedirlo"></label>
+      <button type="button" class="adm-cu-btn prim" data-ta="aprobar">Aprobar</button>
+      <button type="button" class="adm-cu-btn peligro" data-ta="rechazar">Rechazar</button>
+    </div>` : ''}
+  </div>`;
+}
+
+async function onClickTipos(e) {
+  const f = e.target.closest('[data-tf]');
+  if (f) { filtroTipos = f.dataset.tf; cargarCambiosTipo(); return; }
+  const b = e.target.closest('[data-ta]');
+  if (!b) return;
+  const item = b.closest('.adm-cu-item');
+  const nota = item.querySelector('[data-campo="nota"]')?.value.trim() || null;
+  const aprobar = b.dataset.ta === 'aprobar';
+  if (!aprobar && !nota && !confirm('¿Rechazar sin nota? La persona ve la nota en su perfil.')) return;
+  b.disabled = true;
+  const { error } = await ST.supabaseClient.rpc('admin_resolver_cambio', { p_id: Number(item.dataset.tid), p_aprobar: aprobar, p_nota: nota });
+  if (error) { b.disabled = false; ST.showToast('No se pudo: ' + error.message); return; }
+  ST.showToast(aprobar ? 'Cambio aprobado.' : 'Pedido rechazado.');
+  item.remove();
+}
+
 // (02/12) S02: archivos de la verificación con documentos (bucket privado; links que vencen en 10 minutos)
 async function verArchivos(item) {
   const caja = item.querySelector('.adm-ver-archivos');
@@ -162,6 +218,7 @@ export async function cargarCuentasYPlanes() {
       <div class="adm-cu-acciones">
         <label>Piso (% de la referencia)<input type="number" min="1" max="100" data-cfg="trabajos_piso_pct" value="${esc(c.trabajos_piso_pct ?? 40)}"></label>
         <label>Techo (% de la referencia)<input type="number" min="100" max="2000" data-cfg="trabajos_techo_pct" value="${esc(c.trabajos_techo_pct ?? 400)}"></label>
+        <label>Mínimo para "otro trabajo" ($, sin referencia)<input type="number" min="100" max="10000000" step="100" data-cfg="trabajos_piso_sin_ref" value="${esc(c.trabajos_piso_sin_ref ?? 5000)}"></label>
       </div>
     </div>
     <h3>Pedí presupuesto: cuánto se oferta</h3>
@@ -217,7 +274,7 @@ async function onChangePlanes(e) {
       if (k === 'limites_activos' && el.checked && !confirm('Con los límites activos, los que superen el cupo gratis van a ver el aviso de límite (o arranca su prueba). ¿Activar?')) { el.checked = false; return; }
       if (k === 'verificacion_exigida' && !el.checked && !confirm('Sin exigir verificación, cualquier cuenta puede dejar reseñas y ofertar. ¿Apagar?')) { el.checked = true; return; }
       guardarConfig(k, el.checked, el);
-    } else if (k === 'prueba_dias' || k === 'trabajos_piso_pct' || k === 'trabajos_techo_pct') guardarConfig(k, Number(el.value), el);
+    } else if (k === 'prueba_dias' || k === 'trabajos_piso_pct' || k === 'trabajos_techo_pct' || k === 'trabajos_piso_sin_ref') guardarConfig(k, Number(el.value), el);
     else guardarConfig(k, el.value.replace(/\D/g, ''), el);
     return;
   }

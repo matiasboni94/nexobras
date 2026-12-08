@@ -160,7 +160,7 @@ let abriendoVivienda = false; // switchView('costo-m2') llamado para abrir /cost
  // comercio / prestador. Los bloques con data-para="…" se ven solo para esos
  // perfiles (CSS). El perfil sale de lo que eligió en la guía, si no de su
  // cuenta (modo del sitio). Sin cuenta, siempre la del visitante.
- const GUIA_PERFILES = ['visitante', 'usuario', 'tecnico', 'proveedor'];
+ const GUIA_PERFILES = ['visitante', 'usuario', 'oficio', 'profesional', 'materiales']; // (08/12) los mismos tipos que el sitio
  const paraPerfil = (el, perfil) => !el.dataset.para || el.dataset.para.split(' ').includes(perfil);
  // (26/11) La guía arranca SIEMPRE en la del perfil de la cuenta (Modo.guiaDelModo).
  // Ver la de otro perfil es solo para mirar: no se guarda.
@@ -168,7 +168,7 @@ let abriendoVivienda = false; // switchView('costo-m2') llamado para abrir /cost
  if (Modo.modoActual() === 'visitante') return 'visitante';
  return Modo.guiaDelModo();
  }
- const GUIA_NOMBRE = { usuario: 'Usuario', tecnico: 'Profesional o técnico', proveedor: 'Comercio u oficio' };
+ const GUIA_NOMBRE = { visitante: 'Visitante', usuario: 'Usuario', oficio: 'Oficio', profesional: 'Profesional o técnico', materiales: 'Comercio' };
  const MODO_NOMBRE = { usuario: 'Usuario', oficio: 'Oficio', profesional: 'Profesional', materiales: 'Comercio' };
  function aplicarPerfilGuia(perfil) {
  const view = document.getElementById('guide-view');
@@ -179,7 +179,7 @@ let abriendoVivienda = false; // switchView('costo-m2') llamado para abrir /cost
  const txt = document.getElementById('guia-perfil-actual');
  if (txt) {
  txt.innerHTML = propio
- ? `Guía para tu perfil: <b>${ST.escapeHtml(MODO_NOMBRE[Modo.modoActual()] || GUIA_NOMBRE[perfil] || '')}</b>.`
+ ? `Guía para tu tipo de cuenta: <b>${ST.escapeHtml(MODO_NOMBRE[Modo.modoActual()] || GUIA_NOMBRE[perfil] || '')}</b>.`
  : `Estás viendo la guía para <b>${ST.escapeHtml(GUIA_NOMBRE[perfil] || '')}</b>.`;
  }
  const volver = document.getElementById('guia-perfil-volver');
@@ -404,7 +404,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  }
  if (viewName === 'provider') {
  if (!ST.authState.user || !Provider.isProvider()) {
- ST.showToast(!ST.authState.user ? 'Iniciá sesión primero.' : 'Esta sección es solo para cuentas de Proveedor.');
+ if (Modo.authResuelto()) ST.showToast(!ST.authState.user ? 'Iniciá sesión primero.' : 'Esta sección es solo para cuentas de Proveedor.');
  ST.state.currentView = 'home';
  ST.homeView.style.display = 'block';
  if (ST.providerView) ST.providerView.style.display = 'none';
@@ -415,7 +415,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  }
  if (viewName === 'admin') {
  if (!ST.authState.user || !esAdmin()) {
- ST.showToast('Esta sección es solo para administradores.');
+ if (Modo.authResuelto()) ST.showToast('Esta sección es solo para administradores.');
  ST.state.currentView = 'home';
  ST.homeView.style.display = 'block';
  if (adminViewEl) adminViewEl.style.display = 'none';
