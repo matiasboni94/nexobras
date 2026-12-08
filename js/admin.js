@@ -1158,7 +1158,7 @@ function renderAdminSurveySummary() {
 }
 
 function surveyRequestText() {
- let text = 'Hola! Te escribo de NEXOBRA (nexoobra.com.ar). Estamos armando una comparación de precios de materiales en Oberá. ¿Me pasarías tu precio de contado de estos materiales?\n\n';
+ let text = 'Hola! Te escribo de NEXOBRA (nexobra.com.ar). Estamos armando una comparación de precios de materiales en Oberá. ¿Me pasarías tu precio de contado de estos materiales?\n\n';
  surveyState.items.forEach(it => {
  const m = surveyMaterial(it.material_id);
  if (m) text += `• ${m.denominacion} — por ${m.unidadVenta}\n`;
@@ -1803,7 +1803,7 @@ function updateAdminProviderPublicLinkBox(branch) {
  const textEl = document.getElementById('admin-prov-public-link-text');
  if (!box || !textEl) return;
  if (branch && branch.slug) {
- textEl.textContent = `nexoobra.com.ar/proveedor/${branch.slug}`;
+ textEl.textContent = `nexobra.com.ar/proveedor/${branch.slug}`;
  box.style.display = 'block';
  } else {
  box.style.display = 'none';

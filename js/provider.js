@@ -282,7 +282,7 @@ import * as ST from './state.js';
  const textEl = document.getElementById('provider-public-link-text');
  if (!box || !textEl) return;
  if (branch && branch.slug) {
- textEl.textContent = `nexoobra.com.ar/proveedor/${branch.slug}`;
+ textEl.textContent = `nexobra.com.ar/proveedor/${branch.slug}`;
  box.style.display = 'block';
  } else {
  box.style.display = 'none';

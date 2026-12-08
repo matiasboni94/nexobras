@@ -52,7 +52,7 @@ export async function activar(para = 'pedidos') {
   if (!soportado()) return { ok: false, motivo: motivoNoSoportado() };
   const permiso = await Notification.requestPermission();
   if (permiso !== 'granted') {
-    return { ok: false, motivo: permiso === 'denied' ? 'Bloqueaste las notificaciones. Para activarlas, habilitalas para nexoobra.com.ar en la configuración del navegador.' : 'No diste el permiso.' };
+    return { ok: false, motivo: permiso === 'denied' ? 'Bloqueaste las notificaciones. Para activarlas, habilitalas para nexobra.com.ar en la configuración del navegador.' : 'No diste el permiso.' };
   }
   try {
     const reg = await navigator.serviceWorker.ready;
