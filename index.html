@@ -102,7 +102,7 @@
 
  <!-- HEADER ACTIONS -->
  <div class="header-actions">
- <button class="btn-sumate" id="btn-sumate-negocio" data-modos="visitante usuario profesional" type="button" title="Sumá tu corralón, ferretería u oficio a NEXOBRA">Sumá tu negocio</button>
+ <button class="btn-sumate" id="btn-sumate-negocio" data-modos="visitante" type="button" title="Sumá tu corralón, ferretería u oficio a NEXOBRA">Sumá tu negocio</button>
 
  <!-- (17/11) "Mi Cómputo" se unió con la Calculadora: este botón abre el presupuesto en curso. "Cotizar Excel" pasó adentro de la Calculadora y del catálogo. -->
  <button class="btn-computo" id="btn-open-drawer" data-cuenta="armar tu presupuesto" data-cuenta-vista="apu" data-modos="visitante usuario profesional oficio" title="Abrir mi presupuesto (Calculadora de Obra)" aria-label="Mi presupuesto">
@@ -177,12 +177,12 @@
  <button class="mobile-menu-link active" id="mobile-nav-btn-home" data-nav="home">Inicio</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-mi-negocio" data-nav="mi-negocio" data-accion-modo="negocio" data-modos="oficio materiales">Mi negocio</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-catalogo" data-nav="precios-materiales">Precios de materiales</button>
- <button class="mobile-menu-link mobile-menu-sublink" id="mobile-nav-btn-manoobra" data-nav="precios-mano-obra">Mano de obra (UOCRA)</button>
+ <button class="mobile-menu-link mobile-menu-sublink" id="mobile-nav-btn-manoobra" data-nav="precios-mano-obra" data-modos="visitante profesional oficio">Mano de obra (UOCRA)</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-apu" data-cuenta="usar la Calculadora de Obra" data-cuenta-vista="apu" data-modos="visitante usuario profesional oficio" data-nav="apu">Calculadora de Obra</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-proveedores" data-nav="proveedores">Proveedores</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-costo-m2" data-modos="visitante usuario profesional" data-nav="costo-m2" data-goto-view="costo-m2">Costo por m²</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-guia" data-nav="guide">Guía de uso</button>
- <button class="mobile-menu-link mobile-menu-cta" id="mobile-nav-btn-sumate" data-modos="visitante usuario profesional" type="button">Sumá tu negocio</button>
+ <button class="mobile-menu-link mobile-menu-cta" id="mobile-nav-btn-sumate" data-modos="visitante" type="button">Sumá tu negocio</button>
  <div class="mobile-menu-secondary">
  <button class="mobile-menu-link" id="mobile-nav-btn-quienes-somos" data-nav="about">Quiénes Somos</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-contacto" data-nav="contact">Contacto</button>
@@ -223,33 +223,10 @@
 
 
 
- <!-- (07/12) La comunidad construye los índices -->
- <section class="section-comunidad-home" aria-labelledby="comunidad-tit">
- <div class="container">
- <div class="comunidad-card">
- <div class="comunidad-txt">
- <span class="comunidad-et"><svg class="comunidad-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 15c.9-.6 1.9-.9 3-.9 2.2 0 3.9 1.3 4.5 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Precios de la comunidad</span>
- <h2 id="comunidad-tit">Los índices de la construcción, armados entre todos</h2>
- <p>NEXOBRA arranca con precios de referencia propios: análisis de precios por tarea, IPC y jornales UOCRA. Pero la idea es otra: que cada comercio que carga sus precios, cada vecino que cuenta lo que pagó y cada prestador que oferta un trabajo vayan afinando los números. Así los índices dejan de ser nuestros y pasan a ser de la comunidad: más reales y de tu zona.</p>
- </div>
- <ol class="comunidad-pasos">
- <li><b>Arrancamos nosotros</b><span>Referencias calculadas y trazables, mes a mes.</span></li>
- <li><b>Suman los comercios</b><span>Sus precios de mostrador, en el mapa y el catálogo.</span></li>
- <li><b>Sumás vos</b><span>Lo que pagaste, lo que cobrás, cómo te fue.</span></li>
- </ol>
- <div class="comunidad-acc">
- <button type="button" class="btn-computo" onclick="window.nexoBraApp.abrirAportar()">Contá un precio que viste</button>
- <button type="button" class="btn-action-drawer btn-copy" data-goto-view="trabajos">Pedí presupuesto</button>
- </div>
- </div>
- </div>
- </section>
-
  <!-- MAPA DE PROVEEDORES CON BÚSQUEDA DE MATERIAL (Fase G5) -->
  <section class="section-map-home">
  <div class="container">
- <h2 class="section-title" style="margin-bottom: 1.5rem;">Mapa de Proveedores</h2>
- <p class="section-desc" style="max-width: none; margin-bottom: 1.25rem;">Buscá un material en el buscador de arriba y mirá qué proveedores lo tienen cerca tuyo, o explorá todos los proveedores de la zona.</p>
+ <h2 class="sr-only">Mapa de proveedores</h2>
 
  <div class="home-map-search-row">
  <button class="btn-action-drawer btn-copy" id="btn-clear-map-material-search" type="button" style="display:none;">✕ Ver todos los proveedores</button>
@@ -293,6 +270,27 @@
 
  <p class="quick-tags-label" style="margin-top: 1.5rem;">NEXOBRA no vende materiales ni garantiza stock: te muestra información para comparar y te conecta directamente con el proveedor.
  </p>
+
+ <!-- (08/12) Pedido de Matías: buscador + mapa siempre juntos → la comunidad → opciones del perfil → lo demás -->
+ <div class="comunidad-en-mapa">
+ <div class="comunidad-card">
+ <div class="comunidad-txt">
+ <span class="comunidad-et"><svg class="comunidad-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 15c.9-.6 1.9-.9 3-.9 2.2 0 3.9 1.3 4.5 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Precios de la comunidad</span>
+ <h2 id="comunidad-tit">Los índices de la construcción, armados entre todos</h2>
+ <p>NEXOBRA arranca con precios de referencia propios: análisis de precios por tarea, IPC y jornales UOCRA. Pero la idea es otra: que cada comercio que carga sus precios, cada vecino que cuenta lo que pagó y cada prestador que oferta un trabajo vayan afinando los números. Así los índices dejan de ser nuestros y pasan a ser de la comunidad: más reales y de tu zona.</p>
+ </div>
+ <ol class="comunidad-pasos">
+ <li><b>Arrancamos nosotros</b><span>Referencias calculadas y trazables, mes a mes.</span></li>
+ <li><b>Suman los comercios</b><span>Sus precios de mostrador, en el mapa y el catálogo.</span></li>
+ <li><b>Sumás vos</b><span>Lo que pagaste, lo que cobrás, cómo te fue.</span></li>
+ </ol>
+ <div class="comunidad-acc">
+ <button type="button" class="btn-computo" onclick="window.nexoBraApp.abrirAportar()" data-modos="visitante usuario profesional oficio">Contá un precio que viste</button>
+ <button type="button" class="btn-action-drawer btn-copy" data-goto-view="trabajos" data-modos="visitante usuario">Pedí presupuesto</button>
+ <button type="button" class="btn-computo" data-accion-modo="negocio" data-modos="materiales">Cargá tus precios</button>
+ </div>
+ </div>
+ </div>
 
  <!-- (26/11-f) Opciones del perfil DEBAJO del mapa (pedido de Matías): portada (bienvenida + buscador) → mapa → opciones del perfil. -->
  <div class="portada-opciones" role="region" aria-label="Qué querés hacer">
@@ -375,10 +373,10 @@
  <span class="pc-texto"><strong>Precios de referencia</strong><span class="pc-desc">Los precios del mes, para comparar con los tuyos.</span></span>
  <span class="pc-ir">Ver precios <span aria-hidden="true">→</span></span>
  </button>
- <button type="button" class="portada-card anim d5" data-goto-view="providers-directory">
- <span class="pc-cabeza"><span class="portada-icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.7 2.5 3 5.2"></path></svg></span></span>
- <span class="pc-texto"><strong>Directorio de proveedores</strong><span class="pc-desc">Cómo te ven los clientes en el mapa y el directorio.</span></span>
- <span class="pc-ir">Ver el directorio <span aria-hidden="true">→</span></span>
+ <button type="button" class="portada-card anim d5" data-accion-modo="negocio" data-ir-a="provider-stats-summary">
+ <span class="pc-cabeza"><span class="portada-icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg></span></span>
+ <span class="pc-texto"><strong>Quién te busca</strong><span class="pc-desc">Cuántos ven tu ficha, qué materiales buscan cerca tuyo y cuántos te escriben.</span></span>
+ <span class="pc-ir">Ver tus números <span aria-hidden="true">→</span></span>
  </button>
  </div>
  <div class="portada-cuenta anim d5" data-modos="visitante">
@@ -388,7 +386,7 @@
  <p class="hero-modo-nota" data-modos="profesional oficio materiales">El sitio está acomodado para tu perfil; lo demás sigue en el menú. <button type="button" class="hero-modo-link" data-accion-modo="usuario">Ver el sitio como usuario</button></p>
  </div>
 
-  <div class="home-computo-cta">
+  <div class="home-computo-cta" data-modos="profesional oficio">
  <div class="home-computo-cta-icon"></div>
  <div>
  <h3 class="pilar-title" style="margin-bottom: 4px;">¿Ya sabés qué necesitás?</h3>
@@ -403,7 +401,7 @@
 
 
  <!-- BANNER: COTIZADOR DE EXCEL -->
- <section class="section-excel-cta" data-modos="visitante usuario profesional oficio">
+ <section class="section-excel-cta" data-modos="profesional oficio">
  <div class="container">
  <div class="excel-banner-card">
  <div class="excel-banner-content">
@@ -422,7 +420,7 @@
  </div>
  </div>
  <div class="excel-banner-visual">
- <div class="mock-excel-sheet">
+ <div class="mock-excel-sheet" tabindex="0" role="region" aria-label="Ejemplo de planilla">
  <div class="mock-sheet-row head"><span>Item</span><span>Cant.</span><span>Precio Unit.</span><span>Subtotal</span></div>
  <div class="mock-sheet-row"><span>Cemento Portland 50kg</span><span>30 bl</span><span>$ 17.292</span><span>$ 518.760</span></div>
  <div class="mock-sheet-row"><span>Arena gruesa m3</span><span>6 m3</span><span>$ 31.703</span><span>$ 190.218</span></div>
@@ -435,7 +433,7 @@
  </section>
 
  <!-- BANNER: CALCULADORA DE OBRA (APU) -- (06/11, a pedido del usuario: la función solo se veía desde el menú de arriba, le faltaba visibilidad en el home). Reusa las mismas clases que el banner de "Excel" de arriba (.excel-banner-card/.mock-excel-sheet), solo cambia el contenido. -->
- <section class="section-excel-cta" data-modos="visitante usuario profesional oficio">
+ <section class="section-excel-cta" data-modos="profesional oficio">
  <div class="container">
  <div class="excel-banner-card excel-banner-card--claro"><!-- (01/12, auditoría) claro: antes eran tres bloques oscuros seguidos -->
  <div class="excel-banner-content">
@@ -449,7 +447,7 @@
  </div>
  </div>
  <div class="excel-banner-visual">
- <div class="mock-excel-sheet">
+ <div class="mock-excel-sheet" tabindex="0" role="region" aria-label="Ejemplo de planilla">
  <div class="mock-sheet-row head"><span>Tarea</span><span>Materiales</span><span>Mano de obra</span><span>Equipos</span></div>
  <div class="mock-sheet-row"><span>Mampostería 15cm</span><span>$ 212.400</span><span>$ 98.650</span><span>$ 4.200</span></div>
  <div class="mock-sheet-row"><span>Contrapiso</span><span>$ 156.300</span><span>$ 71.900</span><span>$ 3.100</span></div>
@@ -461,7 +459,7 @@
  </section>
 
  <!-- (18/11, auditoría 12/11) Llamado para proveedores en el home. -->
- <section class="section-provider-cta" data-modos="visitante usuario profesional">
+ <section class="section-provider-cta" data-modos="visitante">
  <div class="container">
  <div class="provider-cta-card">
  <div class="provider-cta-text">
@@ -1252,7 +1250,7 @@
  <div class="price-month-picker">
  <label for="labor-year-select">Ver jornales actualizados a:</label>
  <select id="labor-year-select" class="sort-select"></select>
- <select id="labor-month-select" class="sort-select"></select>
+ <select id="labor-month-select" class="sort-select" aria-label="Mes de los valores"></select>
  </div>
  </div>
 

@@ -947,7 +947,7 @@ html[data-theme=dark] .casa-leyenda .ley.muro{background:#C9CED6}
 .casa-corte-svg{flex:none;max-width:100%;height:auto;background:#FBFAF7;border:1px solid #E2E6EC;border-radius:8px}
 .casa-corte figcaption{flex:1 1 140px;min-width:0;font-size:.75rem;color:var(--text-main)}
 .casa-corte figcaption p{margin:6px 0 0;color:var(--text-muted);font-size:.75rem;text-align:left}
-.casa-corte figcaption .ok{color:#0E9F6E}.casa-corte figcaption .no{color:#C2410C}
+.casa-corte figcaption .ok{color:#047857}.casa-corte figcaption .no{color:#C2410C}
 .casa-corte-ley{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .casa-corte-ley li{display:flex;align-items:flex-start;gap:6px;line-height:1.3}
 .casa-corte-ley i{flex:none;width:12px;height:12px;margin-top:1px;border-radius:3px;border:1px solid rgba(0,0,0,.18)}
@@ -2548,3 +2548,15 @@ p.alq-muted{margin:0}
 .trb-wiz{scroll-margin-top:96px}
 .trb-wiz-nav .casa-link{white-space:nowrap}
 .trb-wiz-nav .btn-computo,.trb-wiz-nav .trb-publicar{width:auto;flex:0 1 auto;margin:0}
+/* (08/12) La comunidad, debajo del mapa */
+.comunidad-en-mapa{margin-top:1.5rem}
+.section-map-home{padding-top:1rem}
+
+/* (08/12) Auditoría: contraste en modo claro */
+.brand-badge-tag{color:#A1A1AA}
+.legal-content a{color:var(--text-main);text-decoration:underline;text-decoration-color:var(--brand-yellow);text-underline-offset:2px}
+.mobile-menu-link.active,.mobile-menu-cta{color:var(--text-main);box-shadow:inset 4px 0 0 var(--brand-yellow)}
+.soon-badge-grande{color:var(--aviso-txt)}
+html[data-theme=dark] .ok{color:#34D399}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) .ok{color:#34D399}}
+.modal-header p{color:#A1A1AA!important}
