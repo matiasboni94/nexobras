@@ -918,7 +918,7 @@ function plano(o, T, S_px, capa = '', E = null) {
  }
  }
  const html = `
- <div class="casa-plano" role="img" aria-label="Planta esquemática ${esc(S.tipo === 'L' ? 'en L' : S.tipo)} de ${S.dorm} dormitorios en un lote de ${f(LOTE_A, 2)} por ${f(LOTE_L, 2)} metros, frente al ${esc(o.nombre)}, apoyada en la medianera ${SIG8[idx8(o.medBien)]}, con puertas y ventanas" data-sc="${SC}" data-lx="${LX}" data-lt="${LT}" data-med-arriba="${o.medArriba ? 1 : 0}" style="width:${anchoPl.toFixed(0)}px;height:${altoPl.toFixed(0)}px">
+ <div class="casa-plano" role="group" aria-label="Planta esquemática ${esc(S.tipo === 'L' ? 'en L' : S.tipo)} de ${S.dorm} dormitorios en un lote de ${f(LOTE_A, 2)} por ${f(LOTE_L, 2)} metros, frente al ${esc(o.nombre)}, apoyada en la medianera ${SIG8[idx8(o.medBien)]}, con puertas y ventanas" data-sc="${SC}" data-lx="${LX}" data-lt="${LT}" data-med-arriba="${o.medArriba ? 1 : 0}" style="width:${anchoPl.toFixed(0)}px;height:${altoPl.toFixed(0)}px">
  <div class="casa-calle" style="top:${LT}px;width:${CALLE}px;height:${LOTE_A * SC}px">CALLE</div>
  ${calle2Html}
  ${loteHtml}
@@ -1610,13 +1610,13 @@ function renderPaginaTipo(t) {
  <section class="vt-sec" aria-labelledby="vt-tit-planta">
  <h3 id="vt-tit-planta">Planta</h3>
  <p class="casa-muted">Con muebles orientativos y medidas en metros.</p>
- <div class="vt-plano"><img src="/assets/casas/${t.id}-planta.svg" alt="Planta de ${esc(t.nombre)}" loading="lazy"></div>
+ <div class="vt-plano" tabindex="0" role="region" aria-label="Lámina (se puede desplazar)"><img src="/assets/casas/${t.id}-planta.svg" alt="Planta de ${esc(t.nombre)}" loading="lazy"></div>
  </section>
 
  <section class="vt-sec" aria-labelledby="vt-tit-fach">
  <h3 id="vt-tit-fach">Fachadas</h3>
  <p class="casa-muted">La principal, vista desde la calle, y la lateral del lado libre.</p>
- <div class="vt-plano"><img src="/assets/casas/${t.id}-fachadas.svg" alt="Fachadas de ${esc(t.nombre)}" loading="lazy"></div>
+ <div class="vt-plano" tabindex="0" role="region" aria-label="Lámina (se puede desplazar)"><img src="/assets/casas/${t.id}-fachadas.svg" alt="Fachadas de ${esc(t.nombre)}" loading="lazy"></div>
  </section>
 
  <section class="vt-sec" aria-labelledby="vt-tit-rub">

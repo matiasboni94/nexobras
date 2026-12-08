@@ -658,6 +658,9 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  if (ST.authState.user && Provider.isProvider()) switchView('provider');
  else Auth.startProviderSignup();
  window.scrollTo({ top: 0 });
+ // (08/12) "Quién te busca": lleva a las métricas de Mi proveedor
+ const destino = el.dataset.irA;
+ if (destino && ST.authState.user && Provider.isProvider()) setTimeout(() => document.getElementById(destino)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 700);
  }));
  ['btn-sumate-negocio', 'mobile-nav-btn-sumate', 'footer-btn-sumate', 'home-btn-sumate', 'directory-btn-sumate'].forEach(id => {
  const el = document.getElementById(id);
