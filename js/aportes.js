@@ -412,6 +412,28 @@ async function enviar() {
 }
 
 // ---------------------------------------------------------------------------
+// (08/12, X01) En la Calculadora ("Elegir proveedor"): debajo de las ofertas de los
+// comercios, lo que vieron los vecinos. Es informativo: no se puede "elegir" porque
+// no es una oferta del comercio. Mismo RPC que la ficha (aportes_de_material).
+// ---------------------------------------------------------------------------
+export async function pintarVecinosEn(el, materialId) {
+  if (!el || !ST.supabaseClient || !materialId) return;
+  el.querySelector('.vecinos-bloque')?.remove();
+  el.dataset.vecinosDe = materialId;
+  const { data, error } = await ST.supabaseClient.rpc('aportes_de_material', { p_material: materialId });
+  if (error || !data?.length || el.dataset.vecinosDe !== materialId) return;
+  const m = material(materialId);
+  const unidad = esc((m?.unidadVenta || '').toLowerCase());
+  const lista = [...data].sort((a, b) => Number(a.precio) - Number(b.precio)).slice(0, 5);
+  const div = document.createElement('div');
+  div.className = 'vecinos-bloque';
+  div.innerHTML = `<h5 class="vecinos-titulo">Visto por vecinos <small>${data.length} ${data.length === 1 ? 'precio' : 'precios'} de los últimos días</small></h5>
+    <ul class="vecinos-lista">${lista.map(a => `<li><span>${esc(a.comercio)}${a.localidad ? ` · ${esc(a.localidad)}` : ''} · ${esc(haceDias(a.fecha))}</span><b>${ST.formatMoney(Number(a.precio))}${unidad ? `<small> / ${unidad}</small>` : ''}</b></li>`).join('')}</ul>
+    <p class="vecinos-nota">Lo que pagó la gente en esos comercios. Sirve para comparar: confirmá el precio antes de comprar.</p>`;
+  el.appendChild(div);
+}
+
+// ---------------------------------------------------------------------------
 // Ficha del material: "Informado por la comunidad"
 // ---------------------------------------------------------------------------
 export async function pintarEnMaterial(materialId) {
@@ -424,8 +446,10 @@ export async function pintarEnMaterial(materialId) {
   const m = material(materialId);
   const unidad = esc((m?.unidadVenta || '').toLowerCase());
   const lista = error ? [] : (data || []);
+  const barato = lista.reduce((b, a) => (!b || Number(a.precio) < Number(b.precio) ? a : b), null);
   box.innerHTML = `
     <h3 class="comunidad-titulo">Informado por la comunidad</h3>
+    ${barato ? `<p class="vecinos-linea"><span class="vecinos-tag">Visto por vecinos</span> <b>${ST.formatMoney(Number(barato.precio))}</b>${unidad ? ` / ${unidad}` : ''} en ${esc(barato.comercio)}, ${esc(haceDias(barato.fecha))}${lista.length > 1 ? ` <small>(lo más barato de ${lista.length} precios)</small>` : ''}</p>` : ''}
     ${lista.length ? `<ul class="comunidad-lista">${lista.map(a => `<li class="comunidad-item">
       <div class="material-offer-top"><strong class="material-offer-name">${a.branch_slug ? `<a href="/proveedor/${encodeURIComponent(a.branch_slug)}" onclick='event.preventDefault(); window.nexoBraApp.goToProviderPublicPage(${ST.escAttr(a.branch_slug)})'>${esc(a.comercio)}</a>` : esc(a.comercio)}</strong>
         <span class="material-offer-price">${ST.formatMoney(Number(a.precio))}${unidad ? `<small> / ${unidad}</small>` : ''}</span></div>

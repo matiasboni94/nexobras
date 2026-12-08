@@ -107,6 +107,7 @@ import * as ST from './state.js';
  'costo-m2': '/costo-m2',
  trabajos: '/pedi-presupuesto',
  alquiler: '/alquiler-de-equipos',
+ comercios: '/para-comercios', // (08/12) qué gana un comercio al sumarse
  cuenta: '/mi-cuenta',
  };
  const PATH_TO_VIEW = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([view, path]) => [path, view]));
@@ -131,6 +132,7 @@ import * as ST from './state.js';
  'costo-m2': 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA',
  trabajos: 'Pedí presupuesto a albañiles, pintores y techistas de tu zona | NEXOBRA',
  alquiler: 'Alquiler de equipos para la obra: precios por día, semana y mes | NEXOBRA',
+ comercios: 'Sumá tu corralón, ferretería u oficio a NEXOBRA: gratis | NEXOBRA',
  cuenta: 'Mi perfil | NEXOBRA',
  };
 
@@ -143,7 +145,7 @@ import * as ST from './state.js';
  labor: ['precios', 'precios-mano-obra'],
  apu: ['apu'], 'my-apu-budgets': ['apu'], 'my-computations': ['apu'],
  'providers-directory': ['proveedores'], 'provider-public': ['proveedores'],
- 'costo-m2': ['costo-m2'], trabajos: ['proveedores'], alquiler: ['proveedores'], provider: ['mi-negocio'],
+ 'costo-m2': ['costo-m2'], trabajos: ['proveedores'], alquiler: ['proveedores'], comercios: ['proveedores'], provider: ['mi-negocio'],
  about: ['about'], guide: ['guide'], contact: ['contact'],
  };
  const MATERIAL_PATH_RE = /^\/material\/([A-Za-z]+-\d+)(?:-[a-z0-9-]*)?\/?$/;
@@ -286,6 +288,8 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  const alquilerViewEl = document.getElementById('alquiler-view');
  if (alquilerViewEl) alquilerViewEl.style.display = viewName === 'alquiler' ? 'block' : 'none';
  if (viewName === 'alquiler') Alquiler.loadAlquilerView();
+ const comerciosViewEl = document.getElementById('comercios-view'); // (08/12) Para comercios
+ if (comerciosViewEl) comerciosViewEl.style.display = viewName === 'comercios' ? 'block' : 'none';
  // (24/11) Mi cuenta: configuración inicial y avisos por mail
  const cuentaViewEl = document.getElementById('cuenta-view');
  if (cuentaViewEl) cuentaViewEl.style.display = viewName === 'cuenta' ? 'block' : 'none';
@@ -598,7 +602,9 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // (17/11) Cualquier botón con data-goto-view="<vista>" (pestañas de Precios,
  // pie de página, Costo por m², etc.) lleva a esa vista. Si está adentro del
  // menú del celular, además lo cierra.
- document.querySelectorAll('[data-goto-view]').forEach(btn => btn.addEventListener('click', () => {
+ document.querySelectorAll('[data-goto-view]').forEach(btn => btn.addEventListener('click', (e) => {
+ // (08/12) Si es un link (<a href>), se navega dentro de la app; con Ctrl/Cmd se deja abrir en otra pestaña.
+ if (btn.tagName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); }
  const view = btn.dataset.gotoView;
  if (view === 'catalog') switchView('catalog', 'Todos', '');
  else switchView(view);
@@ -662,7 +668,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  const destino = el.dataset.irA;
  if (destino && ST.authState.user && Provider.isProvider()) setTimeout(() => document.getElementById(destino)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 700);
  }));
- ['btn-sumate-negocio', 'mobile-nav-btn-sumate', 'footer-btn-sumate', 'home-btn-sumate', 'directory-btn-sumate'].forEach(id => {
+ ['btn-sumate-negocio', 'mobile-nav-btn-sumate', 'footer-btn-sumate', 'home-btn-sumate', 'directory-btn-sumate', 'comercios-btn-sumate', 'comercios-btn-sumate-2'].forEach(id => {
  const el = document.getElementById(id);
  if (el) el.addEventListener('click', () => { closeMobileMenuPanel(); Auth.startProviderSignup(); });
  });

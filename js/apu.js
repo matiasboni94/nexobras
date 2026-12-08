@@ -3644,6 +3644,7 @@ export async function openApuMaterialProviderPicker(itemLocalId, componentLocalI
  if (!ST.apuMaterialOfferResults) return;
  if (offers.length === 0) {
  ST.apuMaterialOfferResults.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Todavía no hay ofertas cargadas de proveedores de NEXOBRA para este material.</p>';
+ import('./aportes.js').then(m => m.pintarVecinosEn(ST.apuMaterialOfferResults, comp.material_id)).catch(() => {}); // (08/12, X01) lo que vieron los vecinos
  return;
  }
  ST.apuMaterialOfferResults.innerHTML = offers.map((offer, idx) => `
@@ -3660,6 +3661,7 @@ export async function openApuMaterialProviderPicker(itemLocalId, componentLocalI
  </div>
  </div>
  `).join('');
+ import('./aportes.js').then(m => m.pintarVecinosEn(ST.apuMaterialOfferResults, comp.material_id)).catch(() => {}); // (08/12, X01) lo que vieron los vecinos
 }
 
 export function closeApuMaterialProviderPicker() {

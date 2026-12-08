@@ -989,10 +989,12 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
 
  if (error) {
  ST.offerPickerResults.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.friendlyError(error, "buscar ofertas de proveedores")}</p>`;
+ import('./aportes.js').then(m => m.pintarVecinosEn(ST.offerPickerResults, materialId)).catch(() => {}); // (08/12, X01)
  return;
  }
  if (!data || data.length === 0) {
  ST.offerPickerResults.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">No hay ofertas cercanas para este material.</p>';
+ import('./aportes.js').then(m => m.pintarVecinosEn(ST.offerPickerResults, materialId)).catch(() => {}); // (08/12, X01) lo que vieron los vecinos
  return;
  }
  await attachOfferBrands(data);
@@ -1016,6 +1018,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  // Se guarda temporalmente para que chooseProviderOffer no tenga que repetir la consulta.
  ST.offerPickerResults.dataset.materialId = materialId;
  window.__offerPickerData = data;
+ import('./aportes.js').then(m => m.pintarVecinosEn(ST.offerPickerResults, materialId)).catch(() => {}); // (08/12, X01) lo que vieron los vecinos
  }
 
  export function closeOfferPicker() {
