@@ -528,10 +528,25 @@ export default {
   },
 };
 
+// (08/12) Dominio principal: nexobra.com.ar. nexoobra.com.ar y los www redirigen
+// (301) a la misma ruta en nexobra.com.ar, para que Google vea un solo sitio.
+// /.well-known queda en los dos (verificación de la app de Android y certificados).
+const DOMINIO = 'nexobra.com.ar';
+function redireccionDominio(url) {
+  const h = url.hostname.toLowerCase();
+  if (h === DOMINIO || url.pathname.startsWith('/.well-known/')) return null;
+  if (h === 'www.' + DOMINIO || h === 'nexoobra.com.ar' || h === 'www.nexoobra.com.ar') {
+    return Response.redirect(`https://${DOMINIO}${url.pathname}${url.search}`, 301);
+  }
+  return null;
+}
+
 async function handleRequest(request, env) {
   {
     const url = new URL(request.url);
     const path = url.pathname;
+    const redir = redireccionDominio(url);
+    if (redir) return redir;
 
     // (01/12) Aportes de precios: leer la foto de un ticket con IA (migración 055)
     if (path === '/api/leer-ticket') {
