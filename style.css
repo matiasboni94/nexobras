@@ -1444,7 +1444,7 @@ html[data-theme=dark] .casa-leyenda .ley.muro{background:#C9CED6}
 .cta-botones .btn-computo{min-height:48px;padding:0 24px}
 @media (max-width:640px){.cta-perfiles,.cta-campos{grid-template-columns:minmax(0,1fr)}}
 /* (24/11-e) Guía de uso según quién la lee */
-#guide-view[data-perfil="visitante"] [data-para]:not([data-para~="visitante"]),#guide-view[data-perfil="usuario"] [data-para]:not([data-para~="usuario"]),#guide-view[data-perfil="tecnico"] [data-para]:not([data-para~="tecnico"]),#guide-view[data-perfil="proveedor"] [data-para]:not([data-para~="proveedor"]){display:none!important}
+#guide-view[data-perfil="visitante"] [data-para]:not([data-para~="visitante"]),#guide-view[data-perfil="usuario"] [data-para]:not([data-para~="usuario"]),#guide-view[data-perfil="oficio"] [data-para]:not([data-para~="oficio"]),#guide-view[data-perfil="profesional"] [data-para]:not([data-para~="profesional"]),#guide-view[data-perfil="materiales"] [data-para]:not([data-para~="materiales"]){display:none!important}
 .guia-perfil{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:4px 0 14px}
 .guia-perfil-tit{flex-basis:100%;font-size:.8125rem;font-weight:700;color:var(--text-muted)}
 .guia-perfil-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:48px;padding:8px 14px;border:2px solid var(--border-light);border-radius:12px;background:var(--bg-card);color:var(--text-main);font:inherit;text-align:left;cursor:pointer}
@@ -2604,3 +2604,29 @@ html[data-theme=dark] .ok{color:#34D399}
 .pcom-faq summary{cursor:pointer;font-weight:600}
 .pcom-faq p{margin:8px 0 0;color:var(--text-muted);line-height:1.5}
 @media (max-width:720px){.pcom-ejemplo{grid-template-columns:1fr}}
+
+/* (08/12) "Ver NEXOBRA como…" solo para el admin */
+.auth-ver-como{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-top:1px solid var(--border-light,#f0f0f0);font-size:.75rem;font-weight:700;color:var(--text-muted)}
+.auth-ver-como[hidden],.mobile-ver-como[hidden]{display:none}
+.auth-ver-como select,.mobile-ver-como select{font:inherit;font-size:.8125rem;font-weight:600;color:var(--text-main);background:var(--bg-card);border:1px solid var(--border-light);border-radius:8px;padding:6px 8px;min-height:36px}
+.mobile-ver-como{flex:1 1 100%}
+.mobile-ver-como select{width:100%}
+html:not([data-es-admin]) .solo-admin{display:none!important}
+/* (08/12) Guía: tipos de cuenta */
+.guia-tipos{margin:0 0 1.5rem;padding:16px 18px;background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-lg)}
+.guia-tipos-tit{font-size:1.0625rem;margin:0 0 4px}
+.guia-tipos-intro,.guia-tipos-nota{margin:0;font-size:.875rem;color:var(--text-muted);line-height:1.5}
+.guia-tipos-lista{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.guia-tipos-lista li{border:1px solid var(--border-light);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.guia-tipos-lista li span{font-size:.8125rem;color:var(--text-muted);line-height:1.45}
+html[data-modo="usuario"] .guia-tipos-lista [data-tipo="usuario"],html[data-modo="oficio"] .guia-tipos-lista [data-tipo="oficio"],html[data-modo="profesional"] .guia-tipos-lista [data-tipo="profesional"],html[data-modo="materiales"] .guia-tipos-lista [data-tipo="materiales"]{border-color:var(--brand-yellow);box-shadow:inset 0 0 0 1px var(--brand-yellow)}
+html[data-modo="usuario"] .guia-tipos-lista [data-tipo="usuario"] b::after,html[data-modo="oficio"] .guia-tipos-lista [data-tipo="oficio"] b::after,html[data-modo="profesional"] .guia-tipos-lista [data-tipo="profesional"] b::after,html[data-modo="materiales"] .guia-tipos-lista [data-tipo="materiales"] b::after{content:" · tu cuenta";font-weight:600;color:var(--text-muted);font-size:.8125rem}
+.auth-tipos{border:none;padding:0;margin:0 0 14px;min-width:0}
+.auth-tipos legend{font-size:.8125rem;font-weight:700;margin-bottom:6px;padding:0}
+.auth-tipos .auth-role-option{padding:8px 10px}
+.auth-tipos-nota{margin:8px 0 0;font-size:.75rem;color:var(--text-muted);line-height:1.4}
+/* (08/12) Mi perfil: tipo de cuenta y pedido de cambio */
+.cta-tipo-actual{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:1.5px solid var(--brand-yellow);border-radius:12px;margin-bottom:10px}
+.cta-tipo-actual small{color:var(--text-muted);font-size:.8125rem}
+.cta-tipo-pedir{margin-top:8px;display:flex;flex-direction:column;gap:10px}
+.cta-tipo .btn-action-drawer{width:auto;align-self:flex-start;border:1px solid var(--border-light);background:var(--bg-card);color:var(--text-main)}

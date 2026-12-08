@@ -149,15 +149,16 @@
  <span class="auth-modo-badge" id="auth-modo-badge" hidden></span>
  </button>
  <div class="auth-dropdown" id="auth-dropdown" style="display: none;">
- <button type="button" id="btn-open-my-apu-budgets">Mis presupuestos</button>
- <button type="button" id="btn-open-my-computations">Listas anteriores (Mi Cómputo)</button>
+ <button type="button" id="btn-open-my-apu-budgets" data-modos="visitante usuario oficio profesional">Mis presupuestos</button>
+ <button type="button" id="btn-open-my-computations" data-modos="visitante usuario oficio profesional">Listas anteriores (Mi Cómputo)</button>
  <button type="button" id="btn-open-favorites">Mis Favoritos</button>
  <button type="button" id="btn-open-alerts">Mis Alertas de Precio</button>
  <button type="button" id="btn-open-my-provider" style="display: none;">Mi Proveedor</button>
- <button type="button" id="btn-open-trabajos" data-goto-view="trabajos">Pedí presupuesto</button>
+ <button type="button" id="btn-open-trabajos" data-goto-view="trabajos" data-modos="visitante usuario oficio profesional">Pedí presupuesto</button>
  <button type="button" id="btn-open-admin" style="display: none;">Panel de Admin <span id="admin-pending-badge" class="admin-pending-badge" style="display:none;"></span></button>
  <button type="button" id="btn-open-cuenta" data-goto-view="cuenta">Mi perfil y avisos</button>
- <button type="button" id="btn-ver-como-usuario" data-accion-modo="usuario" hidden>Ver el sitio como usuario</button>
+ <!-- (08/12) Solo admin: mirar NEXOBRA como cada tipo de cuenta (js/modo.js verComo). Las cuentas comunes no eligen. -->
+ <label class="auth-ver-como" data-ver-como-box hidden><span>Ver NEXOBRA como</span><select data-ver-como aria-label="Ver NEXOBRA como"><option value="">Mi vista (admin)</option><option value="visitante">Visitante (sin cuenta)</option><option value="usuario">Usuario</option><option value="oficio">Oficio</option><option value="profesional">Profesional o técnico</option><option value="materiales">Comercio</option></select></label>
  <button type="button" id="btn-open-profile" hidden>Mi Perfil</button>
  <button type="button" id="btn-logout" class="danger">Cerrar sesión</button>
  </div>
@@ -173,7 +174,7 @@
  <div class="mobile-menu-backdrop" id="mobile-menu-backdrop"></div>
  <nav class="mobile-menu-panel" id="mobile-menu-panel" aria-label="Menú de navegación">
  <button class="mobile-menu-close" id="mobile-menu-close" aria-label="Cerrar menú">&times;</button>
- <div class="mobile-modo-row" id="mobile-modo-row" hidden><span class="mobile-modo-dot" aria-hidden="true"></span><span class="mobile-modo-texto"></span><button type="button" class="mobile-modo-btn" data-accion-modo="usuario" hidden>Ver el sitio como usuario</button></div>
+ <div class="mobile-modo-row" id="mobile-modo-row" hidden><span class="mobile-modo-dot" aria-hidden="true"></span><span class="mobile-modo-texto"></span><label class="mobile-ver-como" data-ver-como-box hidden><span class="sr-only">Ver NEXOBRA como</span><select data-ver-como aria-label="Ver NEXOBRA como"><option value="">Mi vista (admin)</option><option value="visitante">Visitante (sin cuenta)</option><option value="usuario">Usuario</option><option value="oficio">Oficio</option><option value="profesional">Profesional o técnico</option><option value="materiales">Comercio</option></select></label></div>
  <button class="mobile-menu-link active" id="mobile-nav-btn-home" data-nav="home">Inicio</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-mi-negocio" data-nav="mi-negocio" data-accion-modo="negocio" data-modos="oficio materiales">Mi negocio</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-catalogo" data-nav="precios-materiales">Precios de materiales</button>
@@ -383,7 +384,7 @@
  <div><h2>Con tu cuenta gratis, además</h2><p>La Calculadora de Obra, tu presupuesto guardado, pedidos a los corralones por WhatsApp y alertas de precio.</p></div>
  <button type="button" class="portada-cuenta-btn" data-accion-modo="registro">Crear cuenta gratis</button>
  </div>
- <p class="hero-modo-nota" data-modos="profesional oficio materiales">El sitio está acomodado para tu perfil; lo demás sigue en el menú. <button type="button" class="hero-modo-link" data-accion-modo="usuario">Ver el sitio como usuario</button></p>
+ <p class="hero-modo-nota" data-modos="profesional oficio materiales">El sitio está acomodado para tu tipo de cuenta; lo demás sigue en el menú.</p>
  </div>
 
   <div class="home-computo-cta" data-modos="profesional oficio">
@@ -814,25 +815,29 @@
  <label for="register-password">Contraseña</label>
  <input type="password" id="register-password" class="form-select" required minlength="6" autocomplete="new-password">
  </div>
- <div class="config-field">
- <label>¿Cómo vas a usar NEXOBRA?</label>
+ <!-- (08/12) Los cuatro tipos de cuenta, con los mismos textos que la guía. El tipo se elige acá; después, cambiarlo pasa por revisión (migración 071). -->
+ <fieldset class="config-field auth-tipos">
+ <legend>Tipo de cuenta</legend>
  <div class="auth-role-picker">
  <label class="auth-role-option">
- <input type="radio" name="register-role" value="user" checked>
- <div>
- <strong>Soy usuario o profesional</strong>
- <span>Quiero comparar precios y armar presupuestos</span>
- </div>
+ <input type="radio" name="register-role" value="particular" checked>
+ <div><strong>Usuario</strong><span>Busco materiales, comparo precios y contacto proveedores o prestadores.</span></div>
  </label>
  <label class="auth-role-option">
- <input type="radio" name="register-role" value="provider">
- <div>
- <strong>Soy proveedor</strong>
- <span>Corralón, ferretería, oficio o profesional: quiero ganar visibilidad</span>
- </div>
+ <input type="radio" name="register-role" value="oficio">
+ <div><strong>Oficio</strong><span>Trabajo en obra: albañil, electricista, plomero, pintor… (oficial o ayudante).</span></div>
+ </label>
+ <label class="auth-role-option">
+ <input type="radio" name="register-role" value="profesional">
+ <div><strong>Profesional o técnico</strong><span>Ingeniero/a, arquitecto/a, maestro mayor de obras o técnico constructor.</span></div>
+ </label>
+ <label class="auth-role-option">
+ <input type="radio" name="register-role" value="materiales">
+ <div><strong>Comercio</strong><span>Corralón, ferretería, pinturería, alquiler de equipos u otro comercio.</span></div>
  </label>
  </div>
- </div>
+ <p class="auth-tipos-nota">NEXOBRA se acomoda a tu tipo de cuenta. Si más adelante cambia tu situación, lo podés pedir desde Mi perfil y lo revisamos.</p>
+ </fieldset>
  <div class="config-field">
  <label for="register-referral-source">¿Cómo nos conociste?</label>
  <select id="register-referral-source" class="form-select" required>
@@ -1339,7 +1344,7 @@
  <section class="pcom-sec" aria-labelledby="pcom-pasos">
  <h3 id="pcom-pasos" class="pcom-h">Cómo sumarte</h3>
  <ol class="pcom-pasos">
- <li><b>Creá tu cuenta.</b> Con tu mail o con Google, en un minuto.</li>
+ <li><b>Creá tu cuenta.</b> Con tu mail o con Google, en un minuto, y elegí el tipo <b>Comercio</b> (u <b>Oficio</b> si hacés trabajos).</li>
  <li><b>Cargá tu negocio.</b> Nombre, ciudad o localidad y WhatsApp. Si ya armamos tu ficha, buscala en Proveedores y tocá "Reclamá tu negocio".</li>
  <li><b>Subí tus precios.</b> De a uno o con un Excel. Podés empezar por los 10 materiales que más vendés.</li>
  </ol>
@@ -1547,19 +1552,34 @@
  <button type="button" class="btn-hero-secondary guia-btn-ayuda" onclick="window.nexoBraApp.abrirAyuda()">Preguntas frecuentes y recorridos guiados</button>
  </div>
 
- <!-- (24/11, 25/11) La guía cambia según quién la lee: visitante (sin cuenta), usuario, técnico u oficio, o proveedor. Cada bloque marcado con data-para se muestra solo para esos perfiles (main.js: setGuidePerfil). -->
- <!-- (26/11) La guía arranca en la del perfil de la cuenta (sin elegir). Si quiere, puede mirar la de otro perfil con "Ver la guía de otro perfil". -->
+ <!-- (24/11, 25/11; 08/12) La guía cambia según quién la lee: los mismos tipos que el resto del sitio (visitante, usuario, oficio, profesional, materiales = comercio). Cada bloque marcado con data-para se muestra solo para esos perfiles (main.js: setGuidePerfil). -->
+ <!-- (26/11) La guía arranca en la del tipo de cuenta. (08/12) Solo el admin puede mirar la de otro tipo (clase solo-admin). -->
  <p class="guia-perfil-linea" data-modos="usuario oficio profesional materiales">
- <span id="guia-perfil-actual">Guía para tu perfil.</span>
- <button type="button" class="link-button" id="guia-perfil-otro" aria-expanded="false" aria-controls="guia-perfil-sel">Ver la guía de otro perfil</button>
- <button type="button" class="link-button" id="guia-perfil-volver" hidden>Volver a la de mi perfil</button>
+ <span id="guia-perfil-actual">Guía para tu tipo de cuenta.</span>
+ <button type="button" class="link-button solo-admin" id="guia-perfil-otro" aria-expanded="false" aria-controls="guia-perfil-sel">Ver la guía de otro perfil</button>
+ <button type="button" class="link-button solo-admin" id="guia-perfil-volver" hidden>Volver a la de mi perfil</button>
  </p>
- <div class="guia-perfil" id="guia-perfil-sel" role="radiogroup" aria-label="Mostrar la guía para" hidden>
+ <div class="guia-perfil solo-admin" id="guia-perfil-sel" role="radiogroup" aria-label="Mostrar la guía para" hidden>
  <span class="guia-perfil-tit">Ver la guía como:</span>
- <button type="button" class="guia-perfil-btn" role="radio" aria-checked="true" data-guia-perfil="usuario"><b>Usuario</b><small>Quiero comprar o saber cuánto sale</small></button>
- <button type="button" class="guia-perfil-btn" role="radio" aria-checked="false" data-guia-perfil="tecnico"><b>Técnico u oficio</b><small>Presupuesto obras</small></button>
- <button type="button" class="guia-perfil-btn" role="radio" aria-checked="false" data-guia-perfil="proveedor"><b>Comercio o prestador</b><small>Quiero que me encuentren</small></button>
+ <button type="button" class="guia-perfil-btn" role="radio" aria-checked="false" data-guia-perfil="visitante"><b>Visitante</b><small>Sin cuenta</small></button>
+ <button type="button" class="guia-perfil-btn" role="radio" aria-checked="true" data-guia-perfil="usuario"><b>Usuario</b><small>Compra o quiere saber cuánto sale</small></button>
+ <button type="button" class="guia-perfil-btn" role="radio" aria-checked="false" data-guia-perfil="oficio"><b>Oficio</b><small>Trabaja en obra</small></button>
+ <button type="button" class="guia-perfil-btn" role="radio" aria-checked="false" data-guia-perfil="profesional"><b>Profesional</b><small>Presupuesta obras</small></button>
+ <button type="button" class="guia-perfil-btn" role="radio" aria-checked="false" data-guia-perfil="materiales"><b>Comercio</b><small>Quiere que lo encuentren</small></button>
  </div>
+
+ <!-- (08/12) Tipos de cuenta: los mismos textos que al registrarse. NEXOBRA se acomoda al tipo; cambiarlo pasa por revisión (migración 071). -->
+ <section class="guia-tipos" aria-labelledby="guia-tipos-tit">
+ <h2 id="guia-tipos-tit" class="guia-tipos-tit">Hay cuatro tipos de cuenta</h2>
+ <p class="guia-tipos-intro">NEXOBRA te muestra lo que sirve para tu tipo de cuenta. Lo elegís al registrarte.</p>
+ <ul class="guia-tipos-lista">
+ <li data-tipo="usuario"><b>Usuario</b><span>Buscás materiales, comparás precios y contactás proveedores o prestadores. Armás tu presupuesto y pedís presupuesto para un trabajo.</span></li>
+ <li data-tipo="oficio"><b>Oficio</b><span>Trabajás en obra: albañil, electricista, plomero, pintor… (oficial o ayudante). Calculás materiales y, si querés, recibís pedidos de trabajo.</span></li>
+ <li data-tipo="profesional"><b>Profesional o técnico</b><span>Ingeniero/a, arquitecto/a, maestro mayor de obras o técnico constructor. Con la matrícula verificada usás la Calculadora completa.</span></li>
+ <li data-tipo="materiales"><b>Comercio</b><span>Corralón, ferretería, pinturería, alquiler de equipos u otro comercio. Tenés tu ficha en el mapa, cargás tus precios y ves quién te busca.</span></li>
+ </ul>
+ <p class="guia-tipos-nota">¿Cambió tu situación (por ejemplo, te recibiste o abriste un comercio)? Pedí el cambio de tipo desde <b>Mi perfil</b>: lo revisamos y, cuando lo aprobamos, NEXOBRA se acomoda a tu nuevo tipo.</p>
+ </section>
 
  <!-- (25/11) Sin cuenta, la guía muestra solo la búsqueda de precios y proveedores y las ventajas de registrarse. -->
  <div class="guia-visitante" data-para="visitante">
@@ -1569,17 +1589,17 @@
 
  <!-- (23/11) Guía en solapas: se ve una categoría por vez. Los botones "¿Cómo funciona?" de cada vista abren la que corresponde (data-guide-section). Js: openGuideSection() en main.js. -->
  <div class="guia-indice" role="tablist" aria-label="Secciones de la guía">
- <button type="button" class="guia-chip" role="tab" id="guia-tab-negocio" aria-controls="guia-negocio" aria-selected="false" tabindex="-1" data-guide-section="negocio" data-para="proveedor">Tu negocio</button>
+ <button type="button" class="guia-chip" role="tab" id="guia-tab-negocio" aria-controls="guia-negocio" aria-selected="false" tabindex="-1" data-guide-section="negocio" data-para="oficio materiales">Tu negocio</button>
  <button type="button" class="guia-chip" role="tab" id="guia-tab-precios" aria-controls="guia-precios" aria-selected="true" data-guide-section="precios">Precios</button>
- <button type="button" class="guia-chip" role="tab" id="guia-tab-calculadora" aria-controls="guia-calculadora" aria-selected="false" tabindex="-1" data-guide-section="calculadora" data-para="usuario tecnico proveedor">Calculadora</button>
+ <button type="button" class="guia-chip" role="tab" id="guia-tab-calculadora" aria-controls="guia-calculadora" aria-selected="false" tabindex="-1" data-guide-section="calculadora" data-para="usuario oficio profesional">Calculadora</button>
  <button type="button" class="guia-chip" role="tab" id="guia-tab-proveedores" aria-controls="guia-proveedores" aria-selected="false" tabindex="-1" data-guide-section="proveedores">Proveedores</button>
- <button type="button" class="guia-chip" role="tab" id="guia-tab-costo-m2" aria-controls="guia-costo-m2" aria-selected="false" tabindex="-1" data-guide-section="costo-m2" data-para="usuario tecnico proveedor">Costo por m²</button>
+ <button type="button" class="guia-chip" role="tab" id="guia-tab-costo-m2" aria-controls="guia-costo-m2" aria-selected="false" tabindex="-1" data-guide-section="costo-m2" data-para="usuario profesional">Costo por m²</button>
  <button type="button" class="guia-chip" role="tab" id="guia-tab-cuenta" aria-controls="guia-cuenta" aria-selected="false" tabindex="-1" data-guide-section="cuenta">¿Necesito cuenta?</button>
- <button type="button" class="guia-chip" role="tab" id="guia-tab-factor-k" aria-controls="guia-factor-k" aria-selected="false" tabindex="-1" data-guide-section="factor-k" data-para="tecnico proveedor">Factor K</button>
+ <button type="button" class="guia-chip" role="tab" id="guia-tab-factor-k" aria-controls="guia-factor-k" aria-selected="false" tabindex="-1" data-guide-section="factor-k" data-para="profesional">Factor K</button>
  </div>
 
  <!-- ===== TU NEGOCIO (24/11, solo para comercios y prestadores) ===== -->
- <section class="guia-seccion" id="guia-negocio" role="tabpanel" aria-labelledby="guia-tab-negocio" data-para="proveedor" hidden>
+ <section class="guia-seccion" id="guia-negocio" role="tabpanel" aria-labelledby="guia-tab-negocio" data-para="oficio materiales" hidden>
  <div class="guia-head">
  <div class="subheading-accent">Tu negocio</div>
  <h2 class="section-title">Que te encuentren quienes construyen en tu zona</h2>
@@ -1590,7 +1610,7 @@
  <article class="pilar-card">
  <span class="guia-num">1</span>
  <h3 class="pilar-title">Creá tu cuenta</h3>
- <p class="pilar-text">Elegí "Proveedor de materiales" o "Prestador de servicios". Si tu negocio ya aparece en el mapa, reclamalo desde su ficha.</p>
+ <p class="pilar-text">Elegí "Comercio" (o "Oficio" o "Profesional", si hacés trabajos, y después tildá "Quiero recibir pedidos"). Si tu negocio ya aparece en el mapa, reclamalo desde su ficha.</p>
  </article>
  <article class="pilar-card">
  <span class="guia-num">2</span>
@@ -1664,7 +1684,7 @@
  <article class="pilar-card">
  <h3 class="pilar-title">Mano de obra (UOCRA)</h3>
  <p class="pilar-text" data-para="visitante usuario">En la pestaña "Mano de obra" ves cuánto se paga la hora de un oficial o de un ayudante según el convenio de la construcción. Sirve para tener una idea antes de contratar.</p>
- <p class="pilar-text" data-para="tecnico proveedor">En la pestaña "Mano de obra" están los jornales de referencia por categoría, sin cargas sociales. Con "Sumar" los pasás a tu presupuesto.</p>
+ <p class="pilar-text" data-para="oficio profesional">En la pestaña "Mano de obra" están los jornales de referencia por categoría, sin cargas sociales. Con "Sumar" los pasás a tu presupuesto.</p>
  </article>
  <article class="pilar-card" data-para="visitante">
  <h3 class="pilar-title">¿No sabés cuánto comprar?</h3>
@@ -1674,7 +1694,7 @@
  <h3 class="pilar-title">¿No sabés cuánto comprar?</h3>
  <p class="pilar-text">Usá la Calculadora: le decís qué querés hacer y cuánto mide, y te dice qué materiales comprar y cuántos.</p>
  </article>
- <article class="pilar-card" data-para="tecnico proveedor">
+ <article class="pilar-card" data-para="oficio profesional">
  <h3 class="pilar-title">¿Ya tenés tu lista en Excel?</h3>
  <p class="pilar-text">Subila en "Cotizar lista en Excel": te la devolvemos con precios y la podés pasar a la Calculadora.</p>
  </article>
@@ -1686,13 +1706,13 @@
  </section>
 
  <!-- ===== CALCULADORA ===== -->
- <section class="guia-seccion" id="guia-calculadora" role="tabpanel" aria-labelledby="guia-tab-calculadora" data-para="usuario tecnico proveedor" hidden>
+ <section class="guia-seccion" id="guia-calculadora" role="tabpanel" aria-labelledby="guia-tab-calculadora" data-para="usuario oficio profesional" hidden>
  <div class="guia-head">
  <div class="subheading-accent">Calculadora</div>
  <h2 class="section-title">Tu presupuesto en 3 pasos</h2>
  <p class="section-desc" data-para="usuario">Contale qué querés hacer (una pared, un contrapiso, pintar una pieza) y cuánto mide. Te dice qué materiales comprar, cuántos y cuánto sale todo, con la mano de obra.</p>
- <p class="section-desc" data-para="tecnico proveedor">Armás la obra tarea por tarea. Cada tarea tiene su análisis de precio unitario (APU): qué materiales, cuánta mano de obra y qué equipos lleva por unidad.</p>
- <p class="section-desc" data-para="tecnico proveedor"><b>Dos versiones.</b> La <b>simple</b> (oficio y profesionales sin verificar) muestra materiales, mano de obra y total de cada trabajo con los rendimientos de NEXOBRA. La <b>profesional</b> permite cambiar rendimientos, desperdicio, Factor K y fases, y muestra el rango de mercado de la mano de obra: se habilita con la matrícula verificada o pidiendo acceso desde Mi cuenta.</p>
+ <p class="section-desc" data-para="oficio profesional">Armás la obra tarea por tarea. Cada tarea tiene su análisis de precio unitario (APU): qué materiales, cuánta mano de obra y qué equipos lleva por unidad.</p>
+ <p class="section-desc" data-para="oficio profesional"><b>Dos versiones.</b> La <b>simple</b> (oficio y profesionales sin verificar) muestra materiales, mano de obra y total de cada trabajo con los rendimientos de NEXOBRA. La <b>profesional</b> permite cambiar rendimientos, desperdicio, Factor K y fases, y muestra el rango de mercado de la mano de obra: se habilita con la matrícula verificada o pidiendo acceso desde Mi cuenta.</p>
  </div>
 
  <div class="pilares-grid guia-pasos guia-pasos-flujo">
@@ -1700,19 +1720,19 @@
  <span class="guia-num">1</span>
  <h3 class="pilar-title">Agregar</h3>
  <p class="pilar-text" data-para="usuario">Buscá lo que querés hacer (pared, revoque, contrapiso, pintura…) y poné las medidas: largo y alto, o largo y ancho.</p>
- <p class="pilar-text" data-para="tecnico proveedor">Buscá una tarea (mampostería, revoque, contrapiso…) y poné la cantidad, o calculala con las medidas (ancho × largo). También podés sumar materiales y mano de obra sueltos.</p>
+ <p class="pilar-text" data-para="oficio profesional">Buscá una tarea (mampostería, revoque, contrapiso…) y poné la cantidad, o calculala con las medidas (ancho × largo). También podés sumar materiales y mano de obra sueltos.</p>
  </article>
  <article class="pilar-card">
  <span class="guia-num">2</span>
  <h3 class="pilar-title">Mi presupuesto</h3>
  <p class="pilar-text" data-para="usuario">Ves cuánto sale cada cosa y el total. Si querés, sumás más trabajos a la lista.</p>
- <p class="pilar-text" data-para="tecnico proveedor">Las tareas quedan numeradas y agrupadas por rubro. En "Ver detalle" cambiás rendimientos, presentaciones y el % de desperdicio. Ahí también cargás el Factor K y las fases de obra.</p>
+ <p class="pilar-text" data-para="oficio profesional">Las tareas quedan numeradas y agrupadas por rubro. En "Ver detalle" cambiás rendimientos, presentaciones y el % de desperdicio. Ahí también cargás el Factor K y las fases de obra.</p>
  </article>
  <article class="pilar-card">
  <span class="guia-num">3</span>
  <h3 class="pilar-title">Pedir y compartir</h3>
  <p class="pilar-text" data-para="usuario">Mandá la lista de materiales por WhatsApp al corralón que elijas para que te pase precio y disponibilidad.</p>
- <p class="pilar-text" data-para="tecnico proveedor">Bajá la lista de materiales de toda la obra y mandá el pedido por WhatsApp a los proveedores que elijas. Con cuenta, además, compartís el presupuesto por link y lo bajás completo en Excel.</p>
+ <p class="pilar-text" data-para="oficio profesional">Bajá la lista de materiales de toda la obra y mandá el pedido por WhatsApp a los proveedores que elijas. Con cuenta, además, compartís el presupuesto por link y lo bajás completo en Excel.</p>
  </article>
  </div>
 
@@ -1728,7 +1748,7 @@
  <p class="guia-nota">Cantidades de ejemplo. Antes de comprar, confirmalo con quien va a hacer el trabajo.</p>
  </figure>
 
- <figure class="guia-ejemplo" data-para="tecnico proveedor">
+ <figure class="guia-ejemplo" data-para="oficio profesional">
  <figcaption><b>Ejemplo:</b> qué hay adentro de una tarea</figcaption>
  <div class="gesq-apu">
  <div class="gesq-apu-tarea"><b>Pared de ladrillo hueco 18</b><span>por m²</span></div>
@@ -1743,7 +1763,7 @@
  <p class="guia-nota">Cantidades y porcentajes de ejemplo.</p>
  </figure>
 
- <details class="guia-mas" data-para="tecnico proveedor">
+ <details class="guia-mas" data-para="oficio profesional">
  <summary>Para presupuestos más técnicos: todo lo que tiene la Calculadora</summary>
  <ul class="guia-lista">
  <li><b>Resumen y detalle.</b> Cada tarea muestra en una línea el nombre, la cantidad, el precio unitario y el subtotal. "Ver detalle" abre el desglose sin alargar toda la pantalla.</li>
@@ -1802,7 +1822,7 @@
  </section>
 
  <!-- ===== COSTO POR M² ===== -->
- <section class="guia-seccion" id="guia-costo-m2" role="tabpanel" aria-labelledby="guia-tab-costo-m2" data-para="usuario tecnico proveedor" hidden>
+ <section class="guia-seccion" id="guia-costo-m2" role="tabpanel" aria-labelledby="guia-tab-costo-m2" data-para="usuario profesional" hidden>
  <div class="guia-head">
  <span class="soon-badge">Precios estimativos · en prueba</span>
  <h2 class="section-title">Costo por m²: cuánto cuesta construir tu casa</h2>
@@ -1824,7 +1844,7 @@
  </article>
  </div>
 
- <div class="pilares-grid guia-pasos guia-pasos-flujo" data-para="tecnico proveedor">
+ <div class="pilares-grid guia-pasos guia-pasos-flujo" data-para="profesional">
  <article class="pilar-card">
  <span class="guia-num">1</span>
  <h3 class="pilar-title">Tu terreno</h3>
@@ -1893,7 +1913,7 @@
  </section>
 
  <!-- ===== FACTOR K ===== -->
- <section class="guia-seccion" id="guia-factor-k" role="tabpanel" aria-labelledby="guia-tab-factor-k" data-para="tecnico proveedor" hidden>
+ <section class="guia-seccion" id="guia-factor-k" role="tabpanel" aria-labelledby="guia-tab-factor-k" data-para="profesional" hidden>
  <div class="guia-head">
  <div class="subheading-accent">Factor K</div>
  <h2 class="section-title">¿Qué es el Factor K y cómo se calcula?</h2>
@@ -2741,7 +2761,7 @@
  <!-- (26/11, paquete 2) js/panel-datos.js, migración 048 -->
  <button type="button" class="admin-menu-card" data-admin-go="profesionales"><strong>Profesionales y oficios</strong><span>Verificar matrículas y aprobar el acceso a la versión profesional de la Calculadora.</span><em class="admin-menu-badge" id="admin-menu-badge-profesionales" hidden></em></button>
  <button type="button" class="admin-menu-card" data-admin-go="rendimientos"><strong>Rendimientos de mercado</strong><span>Lo que usan los usuarios frente a tu base: alertas, cortes por ciudad y rol, y decisiones.</span><em class="admin-menu-badge" id="admin-menu-badge-rendimientos" hidden></em></button>
- <button type="button" class="admin-menu-card" data-admin-go="verificaciones"><strong>Verificaciones</strong><span>Perfiles que pidieron verificarse: código por WhatsApp o "que me llamen".</span><em class="admin-menu-badge" id="admin-menu-badge-verificaciones" hidden></em></button>
+ <button type="button" class="admin-menu-card" data-admin-go="verificaciones"><strong>Verificaciones</strong><span>Perfiles que pidieron verificarse y pedidos de cambio de tipo de cuenta.</span><em class="admin-menu-badge" id="admin-menu-badge-verificaciones" hidden></em></button>
  <button type="button" class="admin-menu-card" data-admin-go="planes"><strong>Cuentas y planes</strong><span>Exigir verificación, límites y cupos por plan, pruebas de 30 días, planes y fundadores.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="aportes"><strong>Aportes de precios</strong><span>Precios que informó la comunidad, con foto del ticket: revisar, publicar o rechazar.</span><em class="admin-menu-badge" id="admin-menu-badge-aportes" hidden></em></button>
  <button type="button" class="admin-menu-card" data-admin-go="qr"><strong>QR y carteles</strong><span>Carteles con QR para los locales: generar una tanda, asignarlos y ver cuántas veces los escanean.</span></button>
@@ -3281,6 +3301,11 @@
  <details class="provider-section" open data-admin-page="verificaciones">
  <summary>Pedidos de verificación</summary>
  <div class="provider-section-body" id="admin-verif-root"></div>
+ </details>
+ <!-- (08/12) Pedidos de cambio de tipo de cuenta (migración 071) -->
+ <details class="provider-section" open data-admin-page="verificaciones">
+ <summary>Cambios de tipo de cuenta</summary>
+ <div class="provider-section-body" id="admin-tipos-root"></div>
  </details>
  <details class="provider-section" open data-admin-page="planes">
  <summary>Cuentas y planes</summary>
