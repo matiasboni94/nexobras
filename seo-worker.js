@@ -176,15 +176,25 @@ const FAQ_PRECIOS = (mes) => [
   ['¿Puedo pedirle precio a varios comercios a la vez?', 'Sí. Armá tu lista en la Calculadora de NEXOBRA y mandásela por WhatsApp a los comercios de tu zona que elijas.']
 ];
 
+const haceDias = (f) => { // días de calendario en hora de Argentina (UTC-3), igual que la ficha
+  const hoyAR = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+  const d = Math.round((Date.parse(hoyAR) - Date.parse(String(f).slice(0, 10))) / 86400000);
+  return !f || isNaN(d) ? '' : d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} días`;
+};
+/** (08/12, X01) Precio que vio un vecino: el más barato vigente, con comercio y fecha. Va aparte de los comercios. */
+const vecinosTexto = (m) => Number(m.vecinos_n) > 0 ? `${plata(m.vecinos_desde)} en ${esc(m.vecinos_comercio || 'un comercio')}${m.vecinos_fecha ? `, ${haceDias(m.vecinos_fecha)}` : ''}` : '';
+
 function tablaPrecios(items) {
   const conComercios = items.some(m => m.comercios > 0);
+  const conVecinos = items.some(m => Number(m.vecinos_n) > 0);
   return `<div class="ssr-tabla-wrap"><table class="ssr-tabla">
-    <thead><tr><th scope="col">Material</th><th scope="col">Se vende por</th><th scope="col">Precio de referencia</th>${conComercios ? '<th scope="col">En comercios</th>' : ''}</tr></thead>
+    <thead><tr><th scope="col">Material</th><th scope="col">Se vende por</th><th scope="col">Precio de referencia</th>${conComercios ? '<th scope="col">En comercios</th>' : ''}${conVecinos ? '<th scope="col">Visto por vecinos</th>' : ''}</tr></thead>
     <tbody>${items.map(m => `<tr>
       <th scope="row"><a href="${esc(materialPath(m.id, m.denomination))}">${esc(m.denomination)}</a></th>
       <td>${esc(m.sale_unit || '')}</td>
       <td class="ssr-num">${plata(m.precio) || '—'}</td>
       ${conComercios ? `<td class="ssr-num">${m.comercios > 0 ? `${plata(m.desde)}${Number(m.hasta) > Number(m.desde) ? ` a ${plata(m.hasta)}` : ''} <small>(${m.comercios} ${m.comercios === 1 ? 'comercio' : 'comercios'})</small>` : '—'}</td>` : ''}
+      ${conVecinos ? `<td class="ssr-num">${Number(m.vecinos_n) > 0 ? vecinosTexto(m) : '—'}</td>` : ''}
     </tr>`).join('')}</tbody></table></div>`;
 }
 const linksTemas = (actual) => `<section class="ssr-rel"><h2>Otros precios de materiales</h2><ul class="ssr-chips">${Object.entries(TEMAS).filter(([s]) => s !== actual).map(([s, t]) => `<li><a href="/precios/${s}">${esc(t.titulo)}</a></li>`).join('')}</ul></section>`;
@@ -229,7 +239,7 @@ export function paginaTema(origin, slug, items) {
     <h1>${esc(t.titulo)} en ${esc(ZONA)} · ${esc(mes)}</h1>
     <p class="ssr-lead">${esc(t.intro)} ${desde ? `Este mes, el precio de referencia arranca en <b>${plata(desde)}</b>.` : ''}</p>
     ${items.length ? tablaPrecios(items) : '<p>Todavía no tenemos precios para este tema.</p>'}
-    <p class="ssr-nota">Precios de referencia de ${esc(mes)}, con IVA, sin flete. ${comercios ? 'La columna "En comercios" muestra el más barato y el más caro entre los comercios que cargaron su precio en los últimos 90 días.' : 'Todavía no hay comercios de la zona con precio cargado para estos materiales.'} Tocá un material para ver su historial y los comercios.</p>
+    <p class="ssr-nota">Precios de referencia de ${esc(mes)}, con IVA, sin flete. ${comercios ? 'La columna "En comercios" muestra el más barato y el más caro entre los comercios que cargaron su precio en los últimos 90 días.' : 'Todavía no hay comercios de la zona con precio cargado para estos materiales.'}${items.some(m => Number(m.vecinos_n) > 0) ? ' "Visto por vecinos" es el precio más bajo que informó la gente de la zona en los últimos 45 días: confirmalo antes de comprar.' : ''} Tocá un material para ver su historial y los comercios.</p>
     ${COMUNIDAD}
     ${linksGuias(t.guias)}
     ${faqHtml(faq)}
@@ -299,7 +309,7 @@ export function bloqueMaterial(origin, m) {
   const migasItems = [['Inicio', '/'], ['Precios', '/precios'], ...(tema ? [[TEMAS[tema].titulo, `/precios/${tema}`]] : []), [m.denomination, canonical]];
   const precio = plata(m.precio);
   const faq = [
-    [`¿Cuánto cuesta ${m.denomination}?`, precio ? `El precio de referencia de ${mes} en ${ZONA} es ${precio} por ${m.sale_unit || 'unidad'}${m.comercios ? `. En ${m.comercios} ${m.comercios === 1 ? 'comercio' : 'comercios'} de la zona va de ${plata(m.desde)} a ${plata(m.hasta)}` : ''}.` : `Todavía no tenemos un precio de referencia para ${mes}.`],
+    [`¿Cuánto cuesta ${m.denomination}?`, precio ? `El precio de referencia de ${mes} en ${ZONA} es ${precio} por ${m.sale_unit || 'unidad'}${m.comercios ? `. En ${m.comercios} ${m.comercios === 1 ? 'comercio' : 'comercios'} de la zona va de ${plata(m.desde)} a ${plata(m.hasta)}` : ''}${Number(m.vecinos_n) > 0 ? `. Lo más barato que vio un vecino: ${plata(m.vecinos_desde)}` : ''}.` : `Todavía no tenemos un precio de referencia para ${mes}.`],
     ...FAQ_PRECIOS(mes).slice(0, 2)
   ];
   const html = `<section class="ssr-pagina ssr-material" aria-label="Resumen de precio">
@@ -308,8 +318,9 @@ export function bloqueMaterial(origin, m) {
     <dl class="ssr-resumen">
       ${precio ? `<div><dt>Precio de referencia</dt><dd>${precio} <small>por ${esc(m.sale_unit || 'unidad')}</small></dd></div>` : ''}
       ${m.comercios ? `<div><dt>Más barato</dt><dd>${plata(m.desde)}</dd></div><div><dt>Promedio</dt><dd>${plata(m.promedio)}</dd></div><div><dt>Más caro</dt><dd>${plata(m.hasta)}</dd></div>` : ''}
+      ${Number(m.vecinos_n) > 0 ? `<div><dt>Visto por vecinos</dt><dd>${vecinosTexto(m)}</dd></div>` : ''}
     </dl>
-    <p class="ssr-nota">${m.comercios ? `Entre ${m.comercios} ${m.comercios === 1 ? 'comercio' : 'comercios'} con precio cargado en los últimos 90 días.` : 'Todavía no hay comercios de la zona con precio cargado para este material.'} El precio de referencia es con IVA y sin flete.</p>
+    <p class="ssr-nota">${m.comercios ? `Entre ${m.comercios} ${m.comercios === 1 ? 'comercio' : 'comercios'} con precio cargado en los últimos 90 días.` : 'Todavía no hay comercios de la zona con precio cargado para este material.'}${Number(m.vecinos_n) > 0 ? ` ${m.vecinos_n === 1 ? 'Un vecino informó' : `${m.vecinos_n} vecinos informaron`} lo que pagaron en los últimos 45 días (promedio ${plata(m.vecinos_promedio)}): confirmalo antes de comprar.` : ''} El precio de referencia es con IVA y sin flete.</p>
     ${faqHtml(faq)}
     ${tema ? `<p><a class="ssr-link" href="/precios/${tema}">Ver todos: ${esc(TEMAS[tema].titulo.toLowerCase())}</a></p>` : ''}
   </section>`;

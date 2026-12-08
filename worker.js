@@ -96,6 +96,12 @@ const ROUTES = {
     description: 'Contenedores, volquetes, retroexcavadoras, baños químicos y camionetas: precios de alquiler de los comercios de Oberá y la zona, por hora, día, semana o mes.',
     index: true, priority: '0.7'
   },
+  // (08/12) Para comercios: qué gana un corralón, ferretería, oficio o alquiler de equipos
+  '/para-comercios': {
+    title: 'Sumá tu corralón, ferretería u oficio a NEXOBRA: gratis | NEXOBRA',
+    description: 'Aparecé en el mapa con poner tu ciudad, recibí pedidos con cantidades por WhatsApp, cargá tus precios y mirá quién te busca. Gratis durante el lanzamiento.',
+    index: true, priority: '0.6'
+  },
   '/mi-cuenta': { title: 'Mi perfil | NEXOBRA', index: false },
   '/mis-presupuestos': { title: 'Listas anteriores (Mi Cómputo) | NEXOBRA', index: false },
   '/mis-presupuestos-de-obra': { title: 'Mis presupuestos | NEXOBRA', index: false },

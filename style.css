@@ -2560,3 +2560,47 @@ p.alq-muted{margin:0}
 html[data-theme=dark] .ok{color:#34D399}
 @media (prefers-color-scheme:dark){html:not([data-theme=light]) .ok{color:#34D399}}
 .modal-header p{color:#A1A1AA!important}
+.config-ayuda{display:block;margin-top:4px;font-size:.75rem;color:var(--text-muted)}
+
+/* (08/12, X01) Precios que vieron los vecinos en la ficha y en "Elegir proveedor" */
+.vecinos-linea{margin:0 0 10px;font-size:.9375rem;line-height:1.45}
+.vecinos-linea small{color:var(--text-muted)}
+.vecinos-tag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--com-bg, var(--bg-app));border:1px solid var(--com-borde, var(--border-light));color:var(--com-txt, var(--text-main))}
+.vecinos-bloque{margin-top:14px;padding:12px 14px;border:1px dashed var(--border-light);border-radius:12px}
+.vecinos-titulo{margin:0 0 6px;font-size:.875rem}
+.vecinos-titulo small{font-weight:400;color:var(--text-muted);margin-left:4px}
+.vecinos-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:.8125rem}
+.vecinos-lista li{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.vecinos-lista li span{color:var(--text-muted);min-width:0;overflow-wrap:anywhere}
+.vecinos-lista li b{white-space:nowrap}
+.vecinos-lista small{font-weight:400;color:var(--text-muted)}
+.vecinos-nota{margin:8px 0 0;font-size:.75rem;color:var(--text-muted)}
+.footer-links a{color:var(--text-subtle);text-decoration:none}
+.footer-links a:hover{color:var(--text-inverse);text-decoration:underline}
+
+/* (08/12) Para comercios (/para-comercios) */
+.pcom-hero{max-width:760px;margin-bottom:2rem}
+.pcom-hero .catalog-title{margin-top:10px}
+.pcom-lead{font-size:1.0625rem;line-height:1.55;color:var(--text-muted);margin:8px 0 16px}
+.pcom-ctas{display:flex;flex-wrap:wrap;gap:10px}
+.pcom-sec{margin:0 0 2.25rem}
+.pcom-h{font-size:1.25rem;margin:0 0 12px}
+.pcom-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.pcom-card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-lg);padding:16px 18px}
+.pcom-card h4{margin:0 0 6px;font-size:1rem}
+.pcom-card p{margin:0;font-size:.9rem;line-height:1.5;color:var(--text-muted)}
+.pcom-card a{color:inherit;text-decoration:underline}
+.pcom-ejemplo{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center}
+.pcom-ejemplo-txt p{margin:0;color:var(--text-muted);line-height:1.55}
+.pcom-mock{position:relative;margin:0;background:var(--bg-card);border:1px solid var(--border-light);border-radius:var(--radius-lg);padding:28px 16px 14px}
+.pcom-mock-tag{position:absolute;top:8px;right:10px;font-size:.6875rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted)}
+.pcom-mock-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pcom-mock-cards div{background:var(--bg-app);border-radius:10px;padding:10px;text-align:center}
+.pcom-mock-cards strong{display:block;font-size:1.375rem}
+.pcom-mock-cards span{font-size:.75rem;color:var(--text-muted)}
+.pcom-mock figcaption{margin-top:10px;font-size:.8125rem;color:var(--text-muted)}
+.pcom-pasos{margin:0;padding-left:1.25rem;display:flex;flex-direction:column;gap:8px;line-height:1.5}
+.pcom-faq details{border-bottom:1px solid var(--border-light);padding:10px 0}
+.pcom-faq summary{cursor:pointer;font-weight:600}
+.pcom-faq p{margin:8px 0 0;color:var(--text-muted);line-height:1.5}
+@media (max-width:720px){.pcom-ejemplo{grid-template-columns:1fr}}
