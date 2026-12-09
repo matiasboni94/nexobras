@@ -573,7 +573,7 @@ import * as ST from './state.js';
  </div>
  </div>
  </section>
- <section class="material-card" aria-labelledby="material-history-title">
+ <section class="material-card" id="material-history-card" aria-labelledby="material-history-title">
  <div class="material-card-head">
  <h2 id="material-history-title">Cómo varió el precio</h2>
  <span id="material-history-summary" class="material-muted"></span>
@@ -583,7 +583,7 @@ import * as ST from './state.js';
  </div>
  <aside class="material-card material-where" aria-labelledby="material-where-title">
  <h2 id="material-where-title">Dónde comprarlo</h2>
- <p class="material-muted">Precios cargados por cada corralón o relevados por NEXOBRA. Zona piloto: Oberá.</p>
+ <p class="material-muted">Precios cargados por cada corralón o relevados por NEXOBRA.</p>
  <div id="material-offers" class="material-offers"><p class="material-muted">Buscando corralones...</p></div>
  <div id="material-comunidad" class="material-comunidad"></div>
  </aside>
@@ -608,7 +608,9 @@ import * as ST from './state.js';
  .order('target_month');
  if (materialPageState.id !== item.id) return; // ya se fue a otra ficha
  if (error || !data || data.length < 2) {
- box.innerHTML = '<p class="material-muted">Todavía no hay suficiente historial de precios para este material.</p>';
+ // (09/12) Sin historial: una línea, no una tarjeta vacía
+ document.getElementById('material-history-card')?.classList.add('mh-vacia');
+ box.innerHTML = '<p class="material-muted">Todavía no hay suficiente historial para ver cómo varió el precio.</p>';
  return;
  }
  const rows = data.slice(-12);
@@ -646,8 +648,7 @@ import * as ST from './state.js';
  box.innerHTML = `
  <div class="material-offers-empty">
  <p>Todavía ningún corralón cargó su precio para este material.</p>
- <p class="material-muted">¿Tenés un corralón o vendés materiales? Cargá tus precios gratis y aparecé acá.</p>
- <button type="button" class="btn-action-drawer" onclick="window.nexoBraApp.startProviderSignup()">Sumá tu negocio</button>
+ <p class="material-muted">¿Tenés un corralón o vendés materiales? <button type="button" class="link-button" onclick="window.nexoBraApp.startProviderSignup()">Cargá tus precios gratis</button> y aparecé acá.</p>
  </div>`;
  return;
  }

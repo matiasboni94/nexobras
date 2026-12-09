@@ -40,6 +40,7 @@ import * as MapModule from './map.js';
 import * as Pricing from './pricing.js';
 import * as Provider from './provider.js';
 import * as ST from './state.js';
+import * as Instalar from './instalar.js'; // (09/12) Instalá NEXOBRA
 
  /**
  * Modo claro/oscuro. Por defecto sigue la preferencia del sistema (ver el
@@ -108,6 +109,7 @@ import * as ST from './state.js';
  trabajos: '/pedi-presupuesto',
  alquiler: '/alquiler-de-equipos',
  comercios: '/para-comercios', // (08/12) qué gana un comercio al sumarse
+ app: '/app', // (09/12) Instalá NEXOBRA (PWA)
  cuenta: '/mi-cuenta',
  };
  const PATH_TO_VIEW = Object.fromEntries(Object.entries(VIEW_ROUTES).map(([view, path]) => [path, view]));
@@ -133,6 +135,7 @@ import * as ST from './state.js';
  trabajos: 'Pedí presupuesto a albañiles, pintores y techistas de tu zona | NEXOBRA',
  alquiler: 'Alquiler de equipos para la obra: precios por día, semana y mes | NEXOBRA',
  comercios: 'Sumá tu corralón, ferretería u oficio a NEXOBRA: gratis | NEXOBRA',
+ app: 'Instalá NEXOBRA en tu celular o tu compu | NEXOBRA',
  cuenta: 'Mi perfil | NEXOBRA',
  };
 
@@ -146,7 +149,7 @@ import * as ST from './state.js';
  apu: ['apu'], 'my-apu-budgets': ['apu'], 'my-computations': ['apu'],
  'providers-directory': ['proveedores'], 'provider-public': ['proveedores'],
  'costo-m2': ['costo-m2'], trabajos: ['proveedores'], alquiler: ['proveedores'], comercios: ['proveedores'], provider: ['mi-negocio'],
- about: ['about'], guide: ['guide'], contact: ['contact'],
+ about: ['about'], guide: ['guide'], contact: ['contact'], app: ['app'],
  };
  const MATERIAL_PATH_RE = /^\/material\/([A-Za-z]+-\d+)(?:-[a-z0-9-]*)?\/?$/;
  const SSR_PATH_RE = /^\/(precios|cuanto-cuesta)(\/[a-z0-9-]+)?$/; // (07/12, Ronda C) páginas de precios del servidor
@@ -288,6 +291,9 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  const alquilerViewEl = document.getElementById('alquiler-view');
  if (alquilerViewEl) alquilerViewEl.style.display = viewName === 'alquiler' ? 'block' : 'none';
  if (viewName === 'alquiler') Alquiler.loadAlquilerView();
+ const appViewEl = document.getElementById('app-view'); // (09/12) Instalá NEXOBRA
+ if (appViewEl) appViewEl.style.display = viewName === 'app' ? 'block' : 'none';
+ if (viewName === 'app') Instalar.pintar();
  const comerciosViewEl = document.getElementById('comercios-view'); // (08/12) Para comercios
  if (comerciosViewEl) comerciosViewEl.style.display = viewName === 'comercios' ? 'block' : 'none';
  // (24/11) Mi cuenta: configuración inicial y avisos por mail
@@ -493,6 +499,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
 
  export function init() {
  Ver.marcarSiEsApp(); // (01/12) en la app de Android no se muestran precios ni compras de planes
+ Instalar.initInstalar(); // (09/12) instalar como app (después de marcar la TWA)
  Lanzamiento.initLanzamiento(); // (30/11) franja "versión de prueba" y "Avisame cuando lance"
  import('./ayuda.js').then(m => m.initAyuda()).catch(() => {}); // (01/12) botón de Ayuda y recorridos guiados
  // Presupuesto compartido por link público (?share=TOKEN): se muestra una
@@ -1283,10 +1290,12 @@ if ('serviceWorker' in navigator) {
  if (!nuevoWorker) return;
  nuevoWorker.addEventListener('statechange', () => {
  if (nuevoWorker.state === 'activated' && navigator.serviceWorker.controller) {
- ST.showToast('Hay una versión nueva de NEXOBRA. Recargá la página para actualizar.');
+ ST.showToast('Hay una versión nueva de NEXOBRA.', { actionLabel: 'Actualizar', onAction: () => location.reload() });
  }
  });
  });
+ // (09/12) La app instalada suele quedar abierta días: al volver a ella, buscar si hay versión nueva.
+ document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
  }).catch((err) => {
  console.warn('No se pudo registrar el service worker (modo offline no disponible):', err);
  });

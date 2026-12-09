@@ -10,6 +10,7 @@ import * as Apu from './apu.js';
 import * as ST from './state.js';
 import * as Perfil from './perfil.js'; // (01/12) avatar en las reseñas
 import * as Ver from './verificacion.js'; // (01/12) reseñas solo con perfil verificado (migración 054)
+import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
 
  export function initProviderMap() {
  if (ST.mapState.initialized || typeof L === 'undefined') return;
@@ -668,82 +669,8 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  // dos bloques (ficha del mapa + página pública) existen a la vez en el
  // DOM, aunque uno esté oculto -- ver advertencia #20.
  export async function loadBranchReviews(branchId, providerId, containerId = 'branch-reviews-body', prefix = 'review') {
- const container = document.getElementById(containerId);
- if (!container) return;
- container.innerHTML = '<p style="font-size:.8125rem; color:var(--text-muted); margin-top:10px;">Cargando reseñas...</p>';
-
- const { data: reviews, error } = await ST.supabaseClient
- .from('provider_reviews')
- .select('id, user_id, rating, comment, created_at, reply, replied_at')
- .eq('provider_id', providerId)
- .order('created_at', { ascending: false })
- .limit(10);
-
- if (error) {
- container.innerHTML = `<p style="color:var(--txt-error); font-size:.8125rem; margin-top:10px;">${ST.friendlyError(error, "cargar reseñas")}</p>`;
- return;
- }
-
- // Los apodos se traen aparte, desde una vista pública que solo expone
- // el apodo (nunca el nombre completo, teléfono, etc. de terceros).
- const userIds = [...new Set((reviews || []).map(r => r.user_id))];
- const displayNames = {};
- if (userIds.length > 0) {
- const { data: names } = await ST.supabaseClient
- .from('public_display_names')
- .select('id, display_name')
- .in('id', userIds);
- (names || []).forEach(n => { displayNames[n.id] = n.display_name; });
- }
- // (01/12) foto o ícono de quien escribió la reseña (migración 052; sin ella, iniciales)
- const avatares = {};
- if (userIds.length > 0) {
- try {
- const { data: av } = await ST.supabaseClient.rpc('avatares_publicos', { p_ids: userIds });
- (av || []).forEach(a => { avatares[a.id] = a; });
- } catch (e) { /* sin la 052 */ }
- }
- const avatarDe = (uid) => Perfil.avatarHtml({ ...(avatares[uid] || {}), public_nickname: displayNames[uid] || 'U' }, 22, 'review-avatar');
- // (02/12) insignia "Verificado" pública (migración 060; sin ella, no se muestra)
- const verificados = await idsVerificados('verificados_publicos', userIds);
- const miId = ST.authState.user?.id;
- const puedeDenunciarFoto = (uid) => miId && uid !== miId && avatares[uid]?.avatar_tipo === 'foto';
-
- const reviewsHtml = (reviews || []).length === 0
- ? '<p style="font-size:.8125rem; color:var(--text-muted); margin-top:10px;">Todavía nadie dejó una reseña. ¡Sé el primero!</p>'
- : reviews.map(r => `
- <div class="review-row">
- <div class="review-row-header">
- <span class="star-rating-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
- <span class="review-autor" style="font-size:.75rem; color:var(--text-subtle);">${avatarDe(r.user_id)}${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'}${verificados.has(r.user_id) ? INSIGNIA_VERIFICADO : ''} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
- </div>
- ${r.comment ? `<p class="review-row-comment">${ST.escapeHtml(r.comment)}</p>` : ''}
- ${r.reply ? `
- <div class="review-reply-box">
- <strong style="font-size:0.75rem;">Respuesta del proveedor:</strong>
- <p style="font-size:.8125rem; margin-top:2px;">${ST.escapeHtml(r.reply)}</p>
- </div>
- ` : ''}
- ${ST.authState.user ? `<div class="review-acciones"><button class="review-report-link" onclick="window.nexoBraApp.reportReview(${ST.escAttr(r.id)})">Reportar</button>${puedeDenunciarFoto(r.user_id) ? `<button class="review-report-link" onclick="window.nexoBraApp.denunciarFoto(${ST.escAttr(r.user_id)})">Denunciar foto</button>` : ''}</div>` : ''}
- </div>
- `).join('');
-
- const formHtml = !ST.authState.user ? `
- <p style="font-size:.8125rem; color:var(--text-muted); margin-top:12px;">Iniciá sesión para dejar tu reseña.</p>
- ` : `
- <div class="review-form" style="margin-top:14px;">
- <label style="font-size:.8125rem; font-weight:700; display:block; margin-bottom:6px;">Tu calificación</label>
- <div class="review-star-picker" id="${prefix}-star-picker" data-value="0">
- ${[1,2,3,4,5].map(n => `<span class="review-star-option" data-star="${n}" onclick="window.nexoBraApp.setReviewStars(${n}, '${prefix}')">☆</span>`).join('')}
- </div>
- <textarea id="${prefix}-comment-input" class="form-select" placeholder="Comentario corto (opcional)" rows="2" maxlength="300" style="width:100%; margin-top:8px; resize:vertical;" oninput="document.getElementById('${prefix}-char-count').textContent = this.value.length"></textarea>
- <span id="${prefix}-char-count" style="font-size:.6875rem; color:var(--text-subtle); float:right;">0</span>/300
- <button class="btn-computo" style="margin-top:8px; width:100%; justify-content:center;" onclick="window.nexoBraApp.submitReview(${ST.escAttr(providerId)}, ${ST.escAttr(branchId)}, '${containerId}', '${prefix}')">Publicar reseña</button>
- ${Ver.esVerificado() ? '' : '<p class="ver-nota-chica">Para publicar reseñas tenés que tener el <button type="button" class="casa-link" onclick="window.nexoBraApp.irAVerificar()">perfil verificado</button>.</p>'}
- </div>
- `;
-
- container.innerHTML = reviewsHtml + formHtml;
+ // (09/12) Reseñas por criterios, con fotos y "Me sirvió": todo en js/resenas.js (migración 072; sin ella, como antes)
+ return Resenas.cargar(branchId, providerId, containerId, prefix);
  }
 
  export function setReviewStars(n, prefix = 'review') {
@@ -755,31 +682,9 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  });
  }
 
+ // (09/12) El envío ahora lo hace js/resenas.js (formulario con criterios y fotos). Queda por compatibilidad.
  export async function submitReview(providerId, branchId, containerId = 'branch-reviews-body', prefix = 'review') {
- if (!ST.authState.user) {
- ST.showToast('Iniciá sesión para dejar una reseña.');
- return;
- }
- const picker = document.getElementById(`${prefix}-star-picker`);
- const rating = parseInt(picker?.dataset.value || '0', 10);
- if (rating < 1) {
- ST.showToast('Elegí de 1 a 5 estrellas.');
- return;
- }
- const comment = document.getElementById(`${prefix}-comment-input`)?.value.trim() || null;
- if (!(await Ver.exigirVerificado('publicar una reseña'))) return; // (01/12)
-
- const { error } = await ST.supabaseClient
- .from('provider_reviews')
- .upsert({ provider_id: providerId, user_id: ST.authState.user.id, rating, comment }, { onConflict: 'provider_id,user_id' });
-
- if (error) {
- if (Ver.manejarError(error)) return;
- ST.showToast('No se pudo publicar la reseña: ' + error.message);
- return;
- }
- ST.showToast('¡Gracias por tu reseña!');
- loadBranchReviews(branchId, providerId, containerId, prefix);
+ return Resenas.cargar(branchId, providerId, containerId, prefix);
  }
 
  /** (02/12) Insignia pública. El texto es corto para que entre en una línea de reseña o tarjeta. */

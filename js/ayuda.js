@@ -112,14 +112,10 @@ export function buscar(texto) {
 // Botón y panel
 // ---------------------------------------------------------
 export function initAyuda() {
-  if (document.getElementById('ayuda-boton')) return;
-  const b = document.createElement('button');
-  b.id = 'ayuda-boton'; b.type = 'button'; b.className = 'ayuda-boton';
-  b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-controls', 'ayuda-panel');
-  b.innerHTML = '<span aria-hidden="true">?</span><span class="ayuda-boton-txt">Ayuda</span>';
-  b.title = 'Ayuda: preguntas frecuentes y recorridos';
-  b.addEventListener('click', () => abrirPanel());
-  document.body.appendChild(b);
+  // (09/12) Una sola ayuda: el "?" del encabezado abre este panel (ya no hay botón flotante que tape contenido).
+  if (document.getElementById('ayuda-panel')) return;
+  const b = document.getElementById('btn-header-guia');
+  b?.addEventListener('click', () => { const p = document.getElementById('ayuda-panel'); if (p && !p.hidden) cerrarPanel(); else abrirPanel(); });
 
   const p = document.createElement('div');
   p.id = 'ayuda-panel'; p.className = 'ayuda-panel'; p.hidden = true;
@@ -153,8 +149,13 @@ export function abrirPanel(texto = '') {
   if (!p) return;
   quitarInvitacion();
   traerRemoto();
+  // (09/12) Se abre debajo del encabezado (que puede tener arriba la franja de "Versión de prueba")
+  const hdr = document.querySelector('.header');
+  const tope = hdr ? Math.max(8, Math.round(hdr.getBoundingClientRect().bottom) + 8) : 84;
+  p.style.top = tope + 'px';
+  p.style.maxHeight = `min(620px, calc(100vh - ${tope + 12}px))`;
   p.hidden = false;
-  document.getElementById('ayuda-boton')?.setAttribute('aria-expanded', 'true');
+  document.getElementById('btn-header-guia')?.setAttribute('aria-expanded', 'true');
   const input = p.querySelector('#ayuda-buscar');
   input.value = texto;
   pantalla = { nivel: 'inicio' };
@@ -165,7 +166,7 @@ export function cerrarPanel() {
   const p = document.getElementById('ayuda-panel');
   if (!p) return;
   p.hidden = true;
-  document.getElementById('ayuda-boton')?.setAttribute('aria-expanded', 'false');
+  document.getElementById('btn-header-guia')?.setAttribute('aria-expanded', 'false');
 }
 
 // (01/12-f) El panel va por pasos: buscador + "sobre esta pantalla" + temas; al tocar un tema,
@@ -218,7 +219,8 @@ function pintarPantalla() {
       ${aqui.length ? `<h3>Sobre esta pantalla</h3><div class="ayuda-lista">${aqui.map(botonPregunta).join('')}</div>` : ''}
       <h3>O elegí un tema</h3>
       <div class="ayuda-temas">${temas.map(k => `<button type="button" class="ayuda-chip" data-tema="${k}">${ST.escapeHtml(TEMAS[k])}</button>`).join('')}</div>
-      <button type="button" class="ayuda-rec-link" data-recorridos="1"><span aria-hidden="true">▶</span> Ver un recorrido guiado por la pantalla</button>`;
+      <button type="button" class="ayuda-rec-link" data-recorridos="1"><span aria-hidden="true">▶</span> Ver un recorrido guiado por la pantalla</button>
+      <a href="/guia-de-uso" class="ayuda-guia-link" data-guia="1">Guía de uso completa, con ejemplos <span aria-hidden="true">→</span></a>`;
   }
   enganchar(cuerpo);
 }

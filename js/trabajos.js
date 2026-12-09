@@ -17,6 +17,7 @@
 // pedir precio a comercios. El vecino compara más barata, promedio y más cara.
 // ============================================================================
 import * as Apu from './apu.js';
+import * as Resenas from './resenas.js'; // (09/12) calificación con criterios y fotos
 import * as Auth from './auth.js';
 import * as ST from './state.js';
 import * as Ver from './verificacion.js';
@@ -30,6 +31,8 @@ const SERVICIO_TXT = { general: 'obra general', albanileria: 'albañilería', co
  carpinteria: 'carpintería', seco: 'construcción en seco', plomeria_gas: 'plomería y gas', electricidad: 'electricidad', herreria: 'herrería' };
 // (07/12) Calificación de las dos partes, atada al pedido (migración 065)
 function formCalif(trabajoId, aQuien, ejemplo) {
+ // (09/12) El vecino califica con criterios y fotos (js/resenas.js); queda en la ficha del prestador. Se llena después de render().
+ if (aQuien === 'al que hizo el trabajo') return `<div class="trb-calif trb-calif-rs" data-rs-trabajo="${esc(trabajoId)}"></div>`;
  const c = S.calif[trabajoId] || { r: 0, txt: '' };
  return `<div class="trb-calif"><p><b>Calificá ${esc(aQuien)}</b> <small class="trb-muted">(queda como trabajo concretado por NEXOBRA)</small></p>
  <div class="trb-estrellas" role="radiogroup" aria-label="Calificación">${[1, 2, 3, 4, 5].map(n => `<button type="button" role="radio" aria-checked="${c.r === n}" aria-label="${n} ${n === 1 ? 'estrella' : 'estrellas'}" class="${n <= c.r ? 'on' : ''}" data-trb="estrella:${trabajoId}|${n}">★</button>`).join('')}</div>
@@ -138,7 +141,7 @@ const LOCALIDADES = ['Oberá', 'Posadas', 'Leandro N. Alem', 'Campo Viera', 'Ari
 const S = {
  tab: 'pedir', tipo: 'vereda', tipoOk: false, paso: 1, medidas: {}, q: '', verTodos: false, servicio: 'albanileria', otroCant: '1', otroUnidad: 'gl', materiales: 'prestador', localidad: 'Oberá', barrio: '', descripcion: '', publicando: false,
  fotos: [], urls: {},
- servicios: null, resenas: {}, calif: {}, avisoMail: null, pushEstado: null, pushPrefs: { pedidos: false, mis_trabajos: false }, pushExplica: '', pushMotivo: '', pushActivando: false, // (07/12) servicios del prestador, reseñas ya hechas por mí (por pedido) y borradores de calificación // (07/12) fotos elegidas para el pedido (File + vista previa) y links firmados de las fotos guardadas
+ servicios: null, resenas: {}, calif: {}, califRs: {}, avisoMail: null, pushEstado: null, pushPrefs: { pedidos: false, mis_trabajos: false }, pushExplica: '', pushMotivo: '', pushActivando: false, // (07/12) servicios del prestador, reseñas ya hechas por mí (por pedido) y borradores de calificación // (07/12) fotos elegidas para el pedido (File + vista previa) y links firmados de las fotos guardadas
  mios: null, abierto: '', ofertas: {}, nOfertas: {},
  paraOfertar: null, misOfertas: null, prestador: undefined, rubroPrestador: '', filtro: 'mio', borradores: {}, errorOfertar: ''
 };
@@ -209,6 +212,48 @@ function render() {
  </div>
  ${tabs}
  ${cuerpo}`;
+ montarCalifs(root);
+}
+
+// (09/12) Calificación del vecino con criterios, fotos y texto (migración 072; sin ella, como antes)
+function montarCalifs(root) {
+ root.querySelectorAll('[data-rs-trabajo]').forEach(host => {
+ const id = host.dataset.rsTrabajo;
+ const st = S.califRs[id] || (S.califRs[id] = Resenas.nuevoForm('services'));
+ const pintarUno = () => {
+ host.innerHTML = `<p><b>¿Cómo te fue con el que hizo el trabajo?</b> <small class="trb-muted">(tu opinión queda en su ficha como trabajo concretado por NEXOBRA)</small></p>`
+ + Resenas.formHtml(st, { idBase: 'trb-' + id.slice(0, 8), boton: 'Enviar calificación' });
+ };
+ pintarUno();
+ Resenas.engancharForm(host, st, { onCambio: pintarUno, onEnviar: () => calificarV2(id, pintarUno) });
+ });
+}
+async function calificarV2(id, repintar) {
+ const st = S.califRs[id];
+ if (!st || st.enviando) return;
+ if (!Resenas.formCompleto(st)) { ST.showToast('Completá la nota general y los 4 criterios.'); return; }
+ st.enviando = true; repintar();
+ let subidas = { rutas: [], nuevas: [] };
+ try { if (st.fotos.length) subidas = await Resenas.subirFotos(st); }
+ catch (err) { subidas = null; }
+ const args = { p_trabajo: id, p_rating: st.general, p_comentario: st.txt.trim() || null };
+ let { error } = subidas
+ ? await ST.supabaseClient.rpc('trabajo_resenar_v2', { ...args, p_criterios: Resenas.criteriosDe(st), p_fotos: subidas.rutas })
+ : { error: { message: 'trabajo_resenar_v2' } };
+ if (error && /trabajo_resenar_v2|function|schema cache/i.test(error.message || '')) {
+ // Sin la 072: se guarda como antes (estrellas y comentario), sin criterios ni fotos
+ if (subidas && subidas.nuevas.length) ST.supabaseClient.storage.from('resenas').remove(subidas.nuevas).catch(() => {});
+ ({ error } = await ST.supabaseClient.rpc('trabajo_resenar', args));
+ } else if (error && subidas && subidas.nuevas.length) {
+ ST.supabaseClient.storage.from('resenas').remove(subidas.nuevas).catch(() => {});
+ }
+ st.enviando = false;
+ if (error) { repintar(); ST.showToast(/trabajo_resenar/.test(error.message || '') ? 'Falta correr la migración 065.' : errTxt(error, 'enviar la calificación')); return; }
+ st.fotos.forEach(f => { if (f.blob) URL.revokeObjectURL(f.url); });
+ delete S.califRs[id];
+ S.resenas[id] = true;
+ ST.showToast('¡Gracias por calificar! Tu opinión ya se ve en su ficha.');
+ render();
 }
 
 const ICO_INFO = '<svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.3v.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';

@@ -3,6 +3,7 @@
 import * as Auth from './auth.js';
 import * as Excel from './excel.js';
 import * as Main from './main.js';
+import * as Resenas from './resenas.js'; // (09/12) criterios y fotos de las reseñas
 import * as ST from './state.js';
 
  export function isProvider() {
@@ -218,6 +219,19 @@ import * as ST from './state.js';
  * OpenStreetMap) y mueve el pin ahí. Si no encuentra nada, el usuario
  * igual puede marcar el lugar a mano haciendo clic en el mapa.
  */
+ /** Centro de una ciudad (OpenStreetMap). Sin provincia, prueba primero en Misiones. */
+ async function geocodeCiudad(localidad, provincia) {
+ if (!localidad) return null;
+ const intentos = provincia ? [[localidad, provincia, 'Argentina']] : [[localidad, 'Misiones', 'Argentina'], [localidad, 'Argentina']];
+ for (const partes of intentos) {
+ try {
+ const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(partes.join(', '))}`);
+ const r = await res.json();
+ if (r && r[0]) return { lat: parseFloat(r[0].lat), lng: parseFloat(r[0].lon) };
+ } catch (e) { /* sin conexión con el buscador de mapas */ }
+ }
+ return null;
+ }
  export async function geocodeBranchAddress() {
  const address = document.getElementById('branch-address').value.trim();
  const locality = document.getElementById('branch-locality').value.trim();
@@ -350,11 +364,13 @@ import * as ST from './state.js';
  const container = document.getElementById('provider-own-reviews-list');
  if (!container) return;
 
- const { data: reviews, error } = await ST.supabaseClient
+ // (09/12) con criterios, fotos y sello de trabajo concretado (migración 072; sin ella, como antes)
+ let { data: reviews, error } = await ST.supabaseClient
  .from('provider_reviews')
- .select('id, user_id, rating, comment, created_at, reply')
+ .select('id, user_id, rating, comment, created_at, reply, criterios, fotos, trabajo_id')
  .eq('provider_id', providerId)
  .order('created_at', { ascending: false });
+ if (error) ({ data: reviews, error } = await ST.supabaseClient.from('provider_reviews').select('id, user_id, rating, comment, created_at, reply').eq('provider_id', providerId).order('created_at', { ascending: false }));
 
  if (error || !reviews || reviews.length === 0) {
  container.innerHTML = '';
@@ -375,7 +391,10 @@ import * as ST from './state.js';
  <span class="star-rating-stars">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)}</span>
  <span style="font-size:.75rem; color:var(--text-subtle);">${ST.escapeHtml(displayNames[r.user_id]) || 'Usuario de NEXOBRA'} · ${new Date(r.created_at).toLocaleDateString('es-AR')}</span>
  </div>
+ ${r.trabajo_id ? '<span class="rs-sello">Trabajo concretado por NEXOBRA</span>' : ''}
+ ${r.criterios ? `<div class="rs-item-crit">${Object.entries(r.criterios).map(([k, v]) => `<span>${ST.escapeHtml(Resenas.CORTO[k] || k)} <b>${Number(v)}</b></span>`).join('')}</div>` : ''}
  ${r.comment ? `<p class="review-row-comment">${ST.escapeHtml(r.comment)}</p>` : ''}
+ ${(r.fotos || []).length ? `<div class="rs-item-fotos">${r.fotos.map((f, i) => `<a class="rs-foto" href="${ST.escapeHtml(Resenas.urlFoto(f))}" target="_blank" rel="noopener"><img src="${ST.escapeHtml(Resenas.urlFoto(f))}" alt="Foto ${i + 1} de la reseña" loading="lazy"></a>`).join('')}</div>` : ''}
  ${r.reply ? `
  <div class="review-reply-box">
  <strong style="font-size:0.75rem;">Tu respuesta:</strong>
@@ -517,6 +536,12 @@ import * as ST from './state.js';
  }
  await guardarCuit(provider.id, providerPayload.tax_id); // (02/12) migración 061
 
+ // (08/12, V01) Comercios de cualquier ciudad: si no marcó el punto en el mapa,
+ // se ubica en el centro de su ciudad para que aparezca igual.
+ if (!(parseFloat(document.getElementById('branch-lat').value) && parseFloat(document.getElementById('branch-lng').value))) {
+ const c = await geocodeCiudad(document.getElementById('branch-locality').value.trim(), document.getElementById('branch-province').value.trim());
+ if (c) setBranchLatLng(c.lat, c.lng);
+ }
  const branchPayload = {
  provider_id: provider.id,
  name: document.getElementById('branch-name').value.trim(),

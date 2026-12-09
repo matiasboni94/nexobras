@@ -1511,16 +1511,16 @@ function geometryModeForUnidad(unidad) {
 // oscuro sin duplicar código, ver advertencia #10 del proyecto).
 function renderApuDiagramSVG(mode, uid) {
  const arrowId = `apu-arrow-${uid}`;
- const defs = `<defs><marker id="${arrowId}" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--brand-yellow)"/></marker></defs>`;
+ const defs = `<defs><marker id="${arrowId}" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="var(--perfil,var(--brand-yellow))"/></marker></defs>`;
  if (mode === 'area') {
  return `
  <svg viewBox="0 0 200 120" style="width:100%; max-width:200px; display:block; margin:0 auto 6px;">
  ${defs}
  <rect x="42" y="22" width="120" height="78" fill="var(--border-light)" stroke="var(--text-main)" stroke-width="1.5"/>
  <rect x="70" y="68" width="22" height="32" fill="var(--bg-card)" stroke="var(--text-main)" stroke-width="1"/>
- <line x1="42" y1="12" x2="162" y2="12" stroke="var(--brand-yellow)" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
+ <line x1="42" y1="12" x2="162" y2="12" stroke="var(--perfil,var(--brand-yellow))" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
  <text x="102" y="8" text-anchor="middle" font-size="10" fill="var(--text-main)">Largo</text>
- <line x1="30" y1="22" x2="30" y2="100" stroke="var(--brand-yellow)" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
+ <line x1="30" y1="22" x2="30" y2="100" stroke="var(--perfil,var(--brand-yellow))" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
  <text x="30" y="61" text-anchor="middle" font-size="10" fill="var(--text-main)" transform="rotate(-90 20 61)">Alto</text>
  <text x="81" y="90" text-anchor="middle" font-size="8" fill="var(--text-muted)">vano</text>
  </svg>`;
@@ -1532,9 +1532,9 @@ function renderApuDiagramSVG(mode, uid) {
  <polygon points="40,70 130,70 150,50 60,50" fill="var(--border-light)" stroke="var(--text-main)" stroke-width="1.5"/>
  <rect x="40" y="70" width="90" height="22" fill="var(--bg-card)" stroke="var(--text-main)" stroke-width="1.5"/>
  <polygon points="130,70 150,50 150,72 130,92" fill="var(--border-light)" stroke="var(--text-main)" stroke-width="1.5"/>
- <line x1="40" y1="100" x2="130" y2="100" stroke="var(--brand-yellow)" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
+ <line x1="40" y1="100" x2="130" y2="100" stroke="var(--perfil,var(--brand-yellow))" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
  <text x="85" y="112" text-anchor="middle" font-size="10" fill="var(--text-main)">Largo</text>
- <line x1="20" y1="50" x2="20" y2="92" stroke="var(--brand-yellow)" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
+ <line x1="20" y1="50" x2="20" y2="92" stroke="var(--perfil,var(--brand-yellow))" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
  <text x="20" y="71" text-anchor="middle" font-size="10" fill="var(--text-main)" transform="rotate(-90 10 71)">Ancho</text>
  <text x="142" y="64" text-anchor="middle" font-size="9" fill="var(--text-main)">Espesor</text>
  </svg>`;
@@ -1544,7 +1544,7 @@ function renderApuDiagramSVG(mode, uid) {
  <svg viewBox="0 0 200 70" style="width:100%; max-width:200px; display:block; margin:0 auto 6px;">
  ${defs}
  <line x1="20" y1="35" x2="180" y2="35" stroke="var(--text-main)" stroke-width="2"/>
- <line x1="20" y1="24" x2="180" y2="24" stroke="var(--brand-yellow)" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
+ <line x1="20" y1="24" x2="180" y2="24" stroke="var(--perfil,var(--brand-yellow))" stroke-width="2" marker-start="url(#${arrowId})" marker-end="url(#${arrowId})"/>
  <text x="100" y="16" text-anchor="middle" font-size="10" fill="var(--text-main)">Largo de un tramo</text>
  <text x="100" y="52" text-anchor="middle" font-size="9" fill="var(--text-muted)">× cantidad de tramos iguales</text>
  </svg>`;
@@ -1884,11 +1884,20 @@ function hideApuAddedConfirm() {
 }
 
 /** "¿Algo más?": abre el bloque de material o mano de obra sueltos y lleva el foco ahí. */
-export function openApuExtra(kind) {
+export function openApuExtra(kind, forzar = false) {
+ // (09/12) Los botones de "¿Algo más?" abren o cierran su bloque (uno a la vez).
  const id = kind === 'labor' ? 'apu-direct-labor-section' : 'apu-direct-material-section';
  const det = document.getElementById(id);
  if (!det) return;
- det.open = true;
+ const abrir = forzar || det.hidden;
+ ['material', 'labor'].forEach(k => {
+  const panel = document.getElementById(k === 'labor' ? 'apu-direct-labor-section' : 'apu-direct-material-section');
+  const btn = document.getElementById('btn-apu-extra-' + k);
+  const on = abrir && k === (kind === 'labor' ? 'labor' : 'material');
+  if (panel) panel.hidden = !on;
+  if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+ });
+ if (!abrir) return;
  det.scrollIntoView({ behavior: 'smooth', block: 'center' });
  const target = det.querySelector(kind === 'labor' ? '#apu-direct-labor-role' : '#apu-direct-material-search');
  if (target) setTimeout(() => target.focus({ preventScroll: true }), 250);

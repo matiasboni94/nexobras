@@ -4,6 +4,7 @@
 // nadie puede autoasignarse ese rol desde la web (ver 001_initial_schema.sql
 // y el trigger de registro), solo se activa a mano por SQL.
 
+import * as Resenas from './resenas.js'; // (09/12) fotos de las reseñas
 import * as ST from './state.js';
 import * as Provider from './provider.js';
 import * as Apu from './apu.js';
@@ -1361,11 +1362,13 @@ export async function loadReportedReviews() {
  if (!container) return;
  container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
- const { data, error } = await ST.supabaseClient
+ // (09/12) también trae las fotos de la reseña (migración 072; sin ella, como antes)
+ let { data, error } = await ST.supabaseClient
  .from('review_reports')
- .select('id, reason, created_at, provider_reviews(id, rating, comment, provider_id, providers(business_name))')
+ .select('id, reason, created_at, provider_reviews(id, rating, comment, fotos, provider_id, providers(business_name))')
  .eq('status', 'pending')
  .order('created_at');
+ if (error) ({ data, error } = await ST.supabaseClient.from('review_reports').select('id, reason, created_at, provider_reviews(id, rating, comment, provider_id, providers(business_name))').eq('status', 'pending').order('created_at'));
 
  if (error) {
  container.innerHTML = `<p style="color:var(--txt-error); font-size:.875rem;">${ST.escapeHtml(error.message)}</p>`;
@@ -1386,6 +1389,7 @@ export async function loadReportedReviews() {
  <span style="display:block;">
  <strong>${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</strong>
  ${review.comment ? `<br>"${ST.escapeHtml(review.comment)}"` : ''}
+ ${(review.fotos || []).length ? `<span class="rs-item-fotos">${review.fotos.map((f, i) => `<a class="rs-foto" href="${ST.escapeHtml(Resenas.urlFoto(f))}" target="_blank" rel="noopener"><img src="${ST.escapeHtml(Resenas.urlFoto(f))}" alt="Foto ${i + 1} de la reseña reportada" loading="lazy"></a>`).join('')}</span>` : ''}
  <br><span style="color:var(--text-muted); font-size:0.75rem;">Reportada ${formatDateTime(r.created_at)}${r.reason ? ` · Motivo: ${ST.escapeHtml(r.reason)}` : ''}</span>
  </span>
  </div>
@@ -1400,8 +1404,12 @@ export async function loadReportedReviews() {
 
 export async function deleteReportedReview(reviewId, reportId) {
  if (!confirm('¿Eliminar esta reseña? No se puede deshacer.')) return;
+ // (09/12) Sus fotos se borran del bucket después (Storage no deja borrarlas por SQL)
+ let fotos = [];
+ try { const { data: rv } = await ST.supabaseClient.from('provider_reviews').select('fotos').eq('id', reviewId).maybeSingle(); fotos = rv?.fotos || []; } catch (e) { /* sin la 072 */ }
  const { error } = await ST.supabaseClient.from('provider_reviews').delete().eq('id', reviewId);
  if (error) { ST.showToast('No se pudo eliminar: ' + error.message); return; }
+ if (fotos.length) await Resenas.borrarFotos(fotos);
  await ST.supabaseClient.from('review_reports').update({ status: 'reviewed' }).eq('id', reportId);
  ST.showToast('Reseña eliminada.');
  loadReportedReviews();
