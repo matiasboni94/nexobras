@@ -18,15 +18,19 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="icon" type="image/png" href="/assets/nexobra-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
   <header class="header" id="main-header">
     <div class="container header-container">
-      <a href="index.html" class="brand-wrapper">
+      <a href="/" class="brand-wrapper" id="nav-brand-logo">
         <div class="brand-logo-icon">
-          <img src="assets/nexobra-icon.png" alt="NEXOBRA" width="36" height="36" style="display:block; object-fit: contain;">
+          <svg class="nx-icono" viewBox="0 0 459 416" width="36" height="36" role="img" aria-label="NEXOBRA"><polygon class="nx-icono-acento" points="32,6 449,208 32,409 32,342 309,208 32,74"/><polygon class="nx-icono-base" points="433,7 16,208 433,409 433,342 155,208 433,74"/></svg>
         </div>
         <div class="brand-title-group">
           <div class="brand-name">NEX<span class="accent">OBRA</span></div>
@@ -34,13 +38,12 @@
         </div>
       </a>
 
-      <nav class="nav-links-desktop">
-        <a href="index.html?view=about" class="nav-link">Quiénes Somos</a>
-        <a href="index.html?view=guide" class="nav-link">Guía de Uso</a>
-        <a href="index.html?view=catalog" class="nav-link">Catálogo Completo</a>
-        <a href="index.html?view=providers-directory" class="nav-link">Proveedores</a>
-        <a href="index.html?view=labor" class="nav-link">Mano de Obra</a>
-        <a href="index.html?view=contact" class="nav-link">Contacto</a>
+      <!-- (09/12) Mismo menú que el sitio: Precios · Calculadora · Proveedores · Costo por m² -->
+      <nav class="nav-links-desktop" aria-label="Principal">
+        <a href="/catalogo" class="nav-link">Precios</a>
+        <a href="/calculadora-de-obra" class="nav-link">Calculadora</a>
+        <a href="/proveedores" class="nav-link">Proveedores</a>
+        <a href="/costo-m2" class="nav-link">Costo por m²</a>
       </nav>
 
       <div class="header-actions">
@@ -107,6 +110,7 @@
       <h2>4. Con quién compartimos información</h2>
       <ul>
         <li><strong>Entre usuarios:</strong> si sos Corralón, tu información comercial (nombre, ubicación, precios, contacto) es visible públicamente para los usuarios de la plataforma — ese es el propósito del servicio. Si sos usuario Normal, tus datos de contacto no se comparten con los corralones salvo que vos mismo inicies el contacto.</li>
+        <li><strong>Opiniones:</strong> si dejás una opinión sobre un comercio o un prestador, se ven públicamente tu apodo, tus notas, tu texto y las fotos que subas (antes de subirlas se achican y se les borra la ubicación). Podés editarla cuando quieras.</li>
         <li><strong>Proveedores tecnológicos:</strong> compartimos los datos estrictamente necesarios con Supabase (base de datos y autenticación) y con nuestro proveedor de hosting/CDN, únicamente para poder operar el servicio.</li>
         <li><strong>Autoridades:</strong> solo si una ley o una orden judicial nos obliga a hacerlo.</li>
       </ul>
@@ -125,45 +129,21 @@
     </div>
   </main>
 
-  <footer class="footer">
+  <!-- (09/12) Pie mínimo, igual al del sitio -->
+  <footer class="footer footer-min">
     <div class="container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <div class="brand-name" style="margin-bottom: 8px;">NEX<span class="accent">OBRA</span></div>
-          <p>
-            Planificador de obra: el nexo entre tu obra y los proveedores de tu zona. Precios de referencia trazables, cálculo por tarea y pedidos directos a corralones, sin intermediación en la compra.
-          </p>
-          <p style="margin-top: 10px; font-size: 0.72rem; font-weight:700; text-transform:uppercase; width: 160px; text-align: justify; text-align-last: justify;">
-            Parte del ecosistema
-          </p>
-          <a href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener" style="display:inline-block; margin-top: 6px;">
-            <img src="assets/hidear-logo.png" alt="HIDEAR Construcciones" style="width: 160px; height: auto; filter: brightness(0) invert(1);">
-          </a>
-        </div>
-        <div class="footer-col">
-          <h5>Transparencia</h5>
-          <ul>
-            <li>• Precio, mes y fuente base</li>
-            <li>• Factor y fórmula visibles</li>
-            <li>• UOCRA solo para mano de obra</li>
-            <li>• Fecha de actualización informada</li>
-          </ul>
-        </div>
-        <div class="footer-col">
-          <h5>Contacto</h5>
-          <ul>
-            <li>• Sugerencias y consultas:</li>
-            <li><a href="mailto:nexobra.info@gmail.com" style="color: inherit; text-decoration: underline;">nexobra.info@gmail.com</a></li>
-          </ul>
-        </div>
+      <div class="footer-fila">
+        <div class="brand-name">NEX<span class="accent">OBRA</span></div>
+        <nav class="footer-nav" aria-label="Pie de página">
+          <a href="/quienes-somos">Quiénes somos</a>
+          <a href="/guia-de-uso">Guía de uso</a>
+          <a href="/para-comercios">Para comercios</a>
+          <a href="/contacto">Contacto</a>
+          <a href="/app">La app</a>
+        </nav>
+        <a class="footer-hidear" href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener"><span>Un desarrollo de</span><img src="/assets/hidear-logo.png" alt="HIDEAR Construcciones" width="96"></a>
       </div>
-      <div class="footer-bottom">
-        &copy; 2026 NEXOBRA • Todos los derechos reservados. Desarrollado para profesionales y constructores.
-        <br>
-        <a href="/privacidad" style="color: inherit; text-decoration: underline;">Política de Privacidad</a>
-        &nbsp;·&nbsp;
-        <a href="/terminos" style="color: inherit; text-decoration: underline;">Términos y Condiciones</a>
-      </div>
+      <div class="footer-legal"><p>NEXOBRA no vende materiales: los precios son de referencia, sin IVA ni flete. Confirmalos antes de comprar.</p><p>&copy; 2026 NEXOBRA · <a href="/privacidad">Privacidad</a> · <a href="/terminos">Términos</a></p></div>
     </div>
   </footer>
 
