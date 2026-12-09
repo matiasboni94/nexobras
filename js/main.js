@@ -302,7 +302,8 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  MapModule.loadCategoryAlertIds().then(() =>MapModule.updateCategoryAlertButton());
  }
 
- const navKeys = VIEW_NAV[viewName] || [];
+ const navKeys = [...(VIEW_NAV[viewName] || [])];
+ if (viewName === 'providers-directory') navKeys.push('proveedores-' + (ST.directoryState.grupo || 'materiales')); // (09/12) grupo en el menú del celular
  document.querySelectorAll('[data-nav]').forEach(btn => btn.classList.toggle('active', navKeys.includes(btn.dataset.nav)));
  document.querySelectorAll('.precios-tab').forEach(tab => {
  const on = tab.dataset.gotoView === (viewName === 'material' ? 'catalog' : viewName);
@@ -572,10 +573,35 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  if (ST.navBtnManoObra) ST.navBtnManoObra.addEventListener('click', () => switchView('labor'));
  const navBtnApu = document.getElementById('nav-btn-apu');
  if (navBtnApu) navBtnApu.addEventListener('click', () => switchView('apu'));
+ // (09/12) Proveedores abre un menú con Materiales / Oficios / Profesionales (cada opción va con data-goto-view + data-dir-grupo)
  const navBtnProveedores = document.getElementById('nav-btn-proveedores');
- if (navBtnProveedores) navBtnProveedores.addEventListener('click', () => switchView('providers-directory'));
- const mobileNavBtnProveedores = document.getElementById('mobile-nav-btn-proveedores');
- if (mobileNavBtnProveedores) mobileNavBtnProveedores.addEventListener('click', () => { closeMobileMenuPanel(); switchView('providers-directory'); });
+ const navProvLista = document.getElementById('nav-proveedores-lista');
+ const cerrarMenuProv = (foco = false) => { if (!navProvLista || navProvLista.hidden) return; navProvLista.hidden = true; navBtnProveedores?.setAttribute('aria-expanded', 'false'); if (foco) navBtnProveedores?.focus(); };
+ if (navBtnProveedores && navProvLista) {
+ navBtnProveedores.addEventListener('click', (e) => {
+ e.stopPropagation();
+ const abrir = navProvLista.hidden;
+ navProvLista.hidden = !abrir;
+ navBtnProveedores.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+ if (abrir) navProvLista.querySelector('button')?.focus();
+ });
+ navProvLista.addEventListener('click', () => cerrarMenuProv());
+ navProvLista.addEventListener('keydown', (e) => {
+ const items = [...navProvLista.querySelectorAll('button')]; const i = items.indexOf(document.activeElement);
+ if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length]?.focus(); }
+ if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
+ });
+ document.addEventListener('click', (e) => { if (!e.target.closest('.nav-menu')) cerrarMenuProv(); });
+ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarMenuProv(true); });
+ }
+ // Pestañas del Directorio
+ document.querySelector('.dir-grupos')?.addEventListener('click', (e) => { const b = e.target.closest('[data-dir-tab]'); if (b) MapModule.setDirectoryGrupo(b.dataset.dirTab); });
+ document.querySelector('.dir-grupos')?.addEventListener('keydown', (e) => {
+ if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+ const tabs = [...document.querySelectorAll('[data-dir-tab]')]; const i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');
+ const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+ if (n) { n.focus(); MapModule.setDirectoryGrupo(n.dataset.dirTab); }
+ });
 
  const btnDirectoryUseLocation = document.getElementById('btn-directory-use-location');
  if (btnDirectoryUseLocation) btnDirectoryUseLocation.addEventListener('click', MapModule.requestDirectoryUserLocation);
@@ -606,10 +632,13 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // (08/12) Si es un link (<a href>), se navega dentro de la app; con Ctrl/Cmd se deja abrir en otra pestaña.
  if (btn.tagName === 'A') { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); }
  const view = btn.dataset.gotoView;
+ if (btn.dataset.dirGrupo) MapModule.setDirectoryGrupo(btn.dataset.dirGrupo, false); // (09/12) Proveedores › Materiales / Oficios / Profesionales
  if (view === 'catalog') switchView('catalog', 'Todos', '');
  else switchView(view);
  if (btn.closest('#mobile-menu-panel')) closeMobileMenuPanel();
  window.scrollTo({ top: 0 });
+ // (09/12) data-ir-a: después de abrir la vista, baja a esa parte (ej. "Cómo calculamos los precios")
+ if (btn.dataset.irA) setTimeout(() => document.getElementById(btn.dataset.irA)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
  }));
  function closeMobileMenuPanel() {
  document.getElementById('mobile-menu-panel')?.classList.remove('open');
@@ -1054,6 +1083,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // --- RENDER SUBAREAS EN EL HOME ---
  // --- PUBLIC API EXPOSURE ---
  window.nexoBraApp = {
+ setDirectoryGrupo: (g, recargar) => MapModule.setDirectoryGrupo(g, recargar), // (09/12) Proveedores por grupo
  switchView,
  goToProviderPublicPage,
  openMaterialPage,

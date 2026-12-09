@@ -318,7 +318,7 @@ export const RECORRIDOS = {
       { vista: 'home', sel: '#btn-geolocate', alt: ['#provider-map'], titulo: 'Comercios cerca tuyo', texto: 'Usá tu ubicación y elegí el radio para ver corralones, ferreterías y oficios en el mapa.' },
       { vista: 'home', sel: '#nav-btn-catalogo', alt: MENU_MOVIL, titulo: 'Precios', texto: 'El catálogo completo de materiales y los jornales de mano de obra de cada mes.' },
       { vista: 'home', sel: '#nav-btn-apu', alt: MENU_MOVIL, titulo: 'Calculadora', texto: 'Contale qué querés hacer y cuánto mide: te dice qué materiales comprar y cuánto sale.' },
-      { vista: 'home', sel: '#nav-btn-proveedores', alt: MENU_MOVIL, titulo: 'Proveedores', texto: 'El directorio de comercios y oficios de la zona, con reseñas y WhatsApp.' },
+      { vista: 'home', sel: '#nav-btn-proveedores', alt: MENU_MOVIL, titulo: 'Proveedores', texto: 'Elegís Materiales, Oficios o Profesionales y ves los de tu zona, con reseñas y WhatsApp.' },
       { vista: 'home', sel: '#btn-open-auth-modal', titulo: 'Tu cuenta, gratis', texto: 'Para guardar presupuestos, armar alertas de precio y dejar reseñas.' },
       { vista: 'home', sel: '#ayuda-boton', titulo: 'Ayuda a mano', texto: 'Si algo no te queda claro, tocá acá: hay preguntas frecuentes y podés volver a ver este recorrido.' },
     ],

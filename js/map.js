@@ -1530,6 +1530,44 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  // Directorio de Proveedores (fichas por distancia + rubro)
  // ============================================================
 
+ // (09/12) Pedido de Matías: Proveedores se abre en tres grupos -- Materiales, Oficios y Profesionales --
+ // desde el menú principal. Las categorías de comercio (provider_categories) no tienen el grupo:
+ // kind 'services' es oficio o profesional y se separan por el nombre del rubro (a validar con la
+ // lista real de rubros). Lo demás (materiales, alquiler de equipos) va en Materiales.
+ export const GRUPOS_DIR = {
+ materiales: { titulo: 'Materiales', vacio: 'comercios de materiales', sub: 'Corralones, ferreterías, pinturerías, alquiler de equipos y demás comercios de la zona.' },
+ oficios: { titulo: 'Oficios', vacio: 'oficios', sub: 'Albañiles, electricistas, plomeros, pintores, techistas y demás oficios de la zona.' },
+ profesionales: { titulo: 'Profesionales', vacio: 'profesionales', sub: 'Arquitectos, ingenieros, maestros mayores de obra y técnicos de la zona.' }
+ };
+ const RE_PROFESIONAL = /arquitect|ingenier|maestro mayor|\bmmo\b|t[eé]cnic[oa]s? (constructor|en construcc)|agrimens|profesional|proyectist|calculist|direcci[oó]n de obra/i;
+ export function grupoDeCategoria(kind, nombre) {
+ if (kind !== 'services') return 'materiales';
+ return RE_PROFESIONAL.test(nombre || '') ? 'profesionales' : 'oficios';
+ }
+ const enGrupo = (p) => grupoDeCategoria(p.category_kind, p.category_name) === (ST.directoryState.grupo || 'materiales');
+ // Link directo: /proveedores?tipo=oficios
+ try { const t = new URLSearchParams(window.location.search).get('tipo'); if (GRUPOS_DIR[t]) ST.directoryState.grupo = t; } catch (e) { /* sin URL */ }
+ if (!GRUPOS_DIR[ST.directoryState.grupo]) ST.directoryState.grupo = 'materiales';
+
+ /** Cambia el grupo (pestañas del Directorio y menú). recargar=false cuando después se abre la vista (switchView ya carga). */
+ export function setDirectoryGrupo(grupo, recargar = true) {
+ if (!GRUPOS_DIR[grupo]) return;
+ const cambio = ST.directoryState.grupo !== grupo;
+ ST.directoryState.grupo = grupo;
+ if (cambio) ST.directoryState.categoryId = null;
+ pintarGrupoDirectorio();
+ if (recargar) { loadDirectoryCategories(); if (cambio) loadProvidersDirectory(); else renderDirectoryList(); updateCategoryAlertButton(); }
+ }
+ export function pintarGrupoDirectorio() {
+ const g = ST.directoryState.grupo;
+ document.querySelectorAll('[data-dir-tab]').forEach(b => { const on = b.dataset.dirTab === g; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
+ document.querySelectorAll('[data-dir-solo]').forEach(el => { el.hidden = el.dataset.dirSolo !== g; });
+ const sub = document.getElementById('directory-subtitle');
+ if (sub) sub.textContent = GRUPOS_DIR[g].sub;
+ const enDir = ST.state.currentView === 'providers-directory';
+ document.querySelectorAll('[data-nav^="proveedores-"]').forEach(b => b.classList.toggle('active', enDir && b.dataset.nav === 'proveedores-' + g));
+ }
+
  export async function loadDirectoryCategories() {
  const container = document.getElementById('directory-category-pills');
  if (!container || !ST.supabaseClient) return;
@@ -1549,7 +1587,10 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  </button>
  `;
 
- container.innerHTML = pill(null, 'Todos') + ST.directoryState.categories.map(c => pill(c.id, c.name)).join('');
+ // (09/12) solo los rubros del grupo elegido (Materiales / Oficios / Profesionales)
+ const delGrupo = ST.directoryState.categories.filter(c => grupoDeCategoria(c.kind, c.name) === ST.directoryState.grupo);
+ container.innerHTML = delGrupo.length > 1 ? pill(null, 'Todos') + delGrupo.map(c => pill(c.id, c.name)).join('') : '';
+ pintarGrupoDirectorio();
 
  container.querySelectorAll('button[data-cat-id]').forEach(btn => {
  btn.addEventListener('click', () => {
@@ -1587,7 +1628,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  return;
  }
  if (!data || data.length === 0) {
- status.textContent = 'No hay proveedores cargados en esta zona/rubro todavía.';
+ status.textContent = `Todavía no hay ${GRUPOS_DIR[ST.directoryState.grupo].vacio} cargados en esta zona.`;
  container.innerHTML = '';
  directoryDataCache = [];
  return;
@@ -1648,7 +1689,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  // alguien efectivamente vio la ficha (no solo la buscó por WhatsApp/web).
  // Sobre TODOS los resultados de la zona/rubro, no solo los que matchean
  // el buscador de texto (ese es solo un filtro visual en el cliente).
- data.forEach(p =>ST.logProviderInteraction(p.branch_id, p.provider_id, 'directory_view', null, null, p.distance_km));
+ data.filter(enGrupo).forEach(p =>ST.logProviderInteraction(p.branch_id, p.provider_id, 'directory_view', null, null, p.distance_km)); // (09/12) solo los del grupo que se ve
  }
 
  function directoryCardMatchesSearch(p, tokens) {
@@ -1664,11 +1705,12 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  if (!container) return;
 
  const tokens = ST.normalizeText(ST.directoryState.searchQuery || '').split(' ').filter(Boolean);
- const filtered = directoryDataCache.filter(p => directoryCardMatchesSearch(p, tokens));
+ const delGrupo = directoryDataCache.filter(enGrupo); // (09/12) Materiales / Oficios / Profesionales
+ const filtered = delGrupo.filter(p => directoryCardMatchesSearch(p, tokens));
 
  if (filtered.length === 0) {
- status.textContent = directoryDataCache.length === 0
- ? 'No hay proveedores cargados en esta zona/rubro todavía.'
+ status.textContent = delGrupo.length === 0
+ ? `Todavía no hay ${GRUPOS_DIR[ST.directoryState.grupo].vacio} cargados en esta zona.`
  : 'Ningún proveedor coincide con esa búsqueda.';
  container.innerHTML = '';
  return;

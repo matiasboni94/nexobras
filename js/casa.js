@@ -505,7 +505,7 @@ function ilumLocal(T, r) {
 }
 // Planilla de iluminación y ventilación (como la del legajo municipal)
 // (07/12, M10) Ancho de cada puerta
-const ANCHOS_PUERTA = [0.6, 0.7, 0.8, 0.9, 1.0, 1.2];
+const ANCHOS_PUERTA = [0.7, 0.8, 0.9, 1.0]; // (08/12, M15) los que eligió Matías
 function nombrePuerta(T, d) {
  const r = T.rooms.find(z => z.id === d.r);
  if (!r) return 'Puerta';
@@ -516,10 +516,10 @@ function nombrePuerta(T, d) {
 function puertasHtml(T) {
  return `<label class="casa-label">Ancho de las puertas</label>
  <div class="casa-puertas">${T.doors.map(d => {
- const k = `${S.tipo}.${d.r}.${d.e}`, lista = [...new Set([...ANCHOS_PUERTA, r2(d.w)])].sort((a, b) => a - b);
+ const k = `${S.tipo}.${d.r}.${d.e}`, lista = ANCHOS_PUERTA;
  return `<label class="casa-puerta"><span>${esc(nombrePuerta(T, d))}</span><select data-casa-puerta="${esc(k)}" aria-label="Ancho de la puerta: ${esc(nombrePuerta(T, d))}">${lista.map(a => `<option value="${a}"${Math.abs(a - d.w) < 0.005 ? ' selected' : ''}>${f(a, 2)} m</option>`).join('')}</select></label>`;
  }).join('')}</div>
- <p class="casa-muted">Por defecto: baños 0,70 m, dormitorios 0,80 m y entrada 0,90 m. Para silla de ruedas conviene 0,90 m o más (a validar con la norma). El cómputo usa la medida comercial más cercana.</p>`;
+ <p class="casa-muted">Por defecto: baños 0,70 m, dormitorios 0,80 m y entrada 0,90 m. El cómputo usa la medida comercial más cercana.</p>`;
 }
 function planillaHtml(T) {
  const filas = planillaIlum(T);
@@ -1427,6 +1427,9 @@ function miniPlanta(T) {
  const W = u1 - u0, H = v1 - v0;
  return `<svg class="casa-tipo-planta" viewBox="${(u0 - 0.3).toFixed(2)} ${(v0 - 0.3).toFixed(2)} ${(W + 0.6).toFixed(2)} ${(H + 0.6).toFixed(2)}" role="img" aria-label="Planta esquemática">${R.map(r => `<rect x="${r.u0}" y="${r.v0}" width="${(r.u1 - r.u0).toFixed(2)}" height="${(r.v1 - r.v0).toFixed(2)}" class="${r.semi ? 'semi' : r.banio ? 'humedo' : r.cocina ? 'humedo' : ''}"/>`).join('')}</svg>`;
 }
+// (09/12) Pedido de Matías: el Factor K se muestra solo a profesionales y oficios. Al resto, qué incluye
+// el precio y que es una estimación.
+const verK = () => ['profesional', 'oficio'].includes(document.documentElement.dataset.modo || '');
 function tiposHtml() {
  const lista = tiposCalculados();
  if (!lista.length) return '';
@@ -1438,7 +1441,9 @@ function tiposHtml() {
  <p class="casa-muted">Casas ya armadas, con lo que sale construirlas este mes en Oberá. Tocá una para ver sus planos, qué tiene y cuánto cuesta.</p>
  </div>
  </div>
- ${aviso(`<b>Precios estimativos, en prueba.</b> Incluyen materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (Factor K ${f(lista[0].K, 3)}). No incluyen terreno, proyecto, dirección de obra, permisos ni conexiones de servicios. Sirven para tener una idea: <b>no reemplazan el proyecto ni el presupuesto de un profesional.</b>`)}
+ ${aviso(verK()
+ ? `<b>Precios estimativos, en prueba.</b> Incluyen materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (Factor K ${f(lista[0].K, 3)}). No incluyen terreno, proyecto, dirección de obra, permisos ni conexiones de servicios. Sirven para tener una idea: <b>no reemplazan el proyecto ni el presupuesto de un profesional.</b>`
+ : `<b>Es una estimación, en prueba.</b> El precio incluye los materiales, la mano de obra, los equipos, los gastos y la ganancia de quien construye y los impuestos. No incluye el terreno, el proyecto, los permisos ni las conexiones de servicios. Sirve para darte una idea: <b>el precio real depende del proyecto y de quién construya.</b>`)}
  <div class="casa-tipos-grid">
  ${lista.map(r => `
  <a class="casa-tipo" href="/costo-m2/${r.t.slug}" data-tipo-link="${r.t.id}">
@@ -1502,7 +1507,7 @@ function puertaArmaHtml(cerrada = false) {
  <h3 id="casa-arma-tit">Armá tu casa</h3>
  <p>Configurá una vivienda a medida en 5 pasos: el terreno y la forma, cómo se construye, las instalaciones y las terminaciones. Ves la planta, las fachadas y el 3D mientras la armás, y el presupuesto sale de las APU con los precios del mes.</p>
  ${quien}
- <div class="casa-arma-acciones">${acciones}${ok ? '' : '<a class="btn-action-drawer btn-copy" href="/proveedores" data-casa-dir>Buscar un profesional</a>'}</div>
+ <div class="casa-arma-acciones">${acciones}${ok ? '' : '<a class="btn-action-drawer btn-copy" href="/proveedores?tipo=profesionales" data-casa-dir>Buscar un profesional</a>'}</div>
  </div>
  <ol class="casa-arma-pasos" aria-label="Los pasos">
  <li><b>1</b>Terreno y casa</li><li><b>2</b>Cómo se construye</li><li><b>3</b>Instalaciones</li><li><b>4</b>Terminaciones</li><li><b>5</b>Presupuesto</li>
@@ -1589,7 +1594,7 @@ function renderPaginaTipo(t) {
  <strong class="vt-precio-m2">${money(r.porM2)}</strong>
  <div class="vt-precio-fila"><span>Total de la casa</span><b>${money(r.total)}</b></div>
  <div class="vt-precio-fila"><span>Superficie</span><b>${f(r.m2Cub)} m²${r.semi ? ` + ${f(r.semi)} m² semicub.` : ''}</b></div>
- <p class="casa-muted">Con los precios de ${esc(mes)} en Oberá. Semicubiertos al 50 %. Incluye materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (K ${f(r.K, 3)}).</p>
+ <p class="casa-muted">Con los precios de ${esc(mes)} en Oberá. Semicubiertos al 50 %. ${verK() ? `Incluye materiales, mano de obra (UOCRA), equipos, gastos generales, beneficio e impuestos (K ${f(r.K, 3)}).` : 'Es una estimación: incluye materiales, mano de obra, equipos, gastos, ganancia de quien construye e impuestos. El precio real depende del proyecto y de quién construya.'}</p>
  ${r.sinPrecio ? `<p class="casa-tipo-nota">${r.sinPrecio} ítem${r.sinPrecio === 1 ? '' : 's'} todavía sin precio: no ${r.sinPrecio === 1 ? 'suma' : 'suman'} al total.</p>` : ''}
  ${puedeArmar() ? `<button type="button" class="btn-computo" data-casa="verTipo:${t.id}">Cambiarle cosas en Armá tu casa</button>` : ''}
  <a class="btn-action-drawer btn-copy vt-btn" href="/proveedores">Buscar quién la construya</a>
@@ -1758,7 +1763,7 @@ function onClick(e) {
  e.preventDefault();
  if (link.dataset.tipoLink) abrirPaginaTipo(link.dataset.tipoLink);
  else if (link.hasAttribute('data-arma-link')) abrirArma();
- else if (link.hasAttribute('data-casa-dir')) { window.nexoBraApp?.switchView?.('providers-directory'); window.scrollTo({ top: 0 }); }
+ else if (link.hasAttribute('data-casa-dir')) { window.nexoBraApp?.setDirectoryGrupo?.('profesionales', false); window.nexoBraApp?.switchView?.('providers-directory'); window.scrollTo({ top: 0 }); }
  else volverACostoM2(!enArma());
  return;
  }
