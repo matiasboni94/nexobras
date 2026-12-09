@@ -214,8 +214,8 @@
  <div class="portada-inner">
  <p class="portada-kicker anim" data-modos="visitante">Planificador de obra · Oberá, Misiones</p>
  <p class="portada-kicker portada-hola anim" id="portada-hola" data-modos="usuario oficio profesional materiales">Hola</p>
- <h1 id="portada-titulo" class="portada-marca anim d1">NEX<span>OBRA</span></h1>
- <div class="portada-trazo" aria-hidden="true"></div>
+ <!-- (09/12-d) Pedido de Matías: sin el NEXOBRA gigante (ya está en el encabezado) para que el mapa entre en pantalla. El h1 queda para lectores de pantalla y Google. -->
+ <h1 id="portada-titulo" class="sr-only">NEXOBRA: precios de materiales de construcción, proveedores y cálculo de obra en Oberá y Misiones</h1>
  <p class="portada-frase anim d2" data-modos="visitante usuario">Precios de materiales, quién te hace el trabajo y cuánto cuesta construir. En tu zona, en un solo lugar.</p>
  <p class="portada-frase anim d2" data-modos="profesional">Tus presupuestos, los precios del mes y la mano de obra UOCRA, con la Calculadora de Obra.</p>
  <p class="portada-frase anim d2" data-modos="oficio">Calculá los materiales de cada trabajo y mantené tu ficha al día para que te llamen.</p>
@@ -3227,42 +3227,21 @@
  <div class="toast-container" id="toast-container"></div>
 
  <!-- FOOTER -->
- <!-- (09/12) Pie reorganizado (pedido de Matías: "tiene demasiadas cosas"). Tres columnas: marca y contacto,
-      precios (links que lee Google) y NEXOBRA. Lo de "Transparencia" quedó en "Cómo calculamos los precios". -->
- <footer class="footer">
+ <!-- (09/12-d) Pie mínimo (pedido de Matías: "termina siendo muy alta esta parte"). Una fila: marca, 4 links y HIDEAR;
+      abajo, el aviso corto y lo legal. Sin columnas de links ni el mail (el contacto va por "Contacto"). -->
+ <footer class="footer footer-min">
  <div class="container">
- <div class="footer-grid footer-grid-3">
- <div class="footer-brand">
+ <div class="footer-fila">
  <div class="brand-name">NEX<span class="accent">OBRA</span></div>
- <p>Precios de materiales, proveedores y presupuestos de obra de tu zona, en un solo lugar.</p>
- <p class="footer-contacto"><a href="mailto:nexobra.info@gmail.com">nexobra.info@gmail.com</a></p>
- <a class="footer-hidear" href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener"><span>Parte del ecosistema</span><img src="/assets/hidear-logo.png" alt="HIDEAR Construcciones" width="120"></a>
+ <nav class="footer-nav" aria-label="Pie de página">
+ <a href="/quienes-somos" data-goto-view="about">Quiénes somos</a>
+ <a href="/guia-de-uso" data-goto-view="guide">Guía de uso</a>
+ <a href="/para-comercios" data-goto-view="comercios">Para comercios</a>
+ <a href="/contacto" data-goto-view="contact">Contacto</a>
+ </nav>
+ <a class="footer-hidear" href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener"><span>Un desarrollo de</span><img src="/assets/hidear-logo.png" alt="HIDEAR Construcciones" width="96"></a>
  </div>
- <div class="footer-col">
- <h5>Precios</h5>
- <ul class="footer-links footer-links-a">
- <li><a href="/precios">Precios de materiales</a></li>
- <li><a href="/precios/cemento">Precio del cemento</a></li>
- <li><a href="/precios/ladrillos">Precio de los ladrillos</a></li>
- <li><a href="/precios/hierro">Precio del hierro</a></li>
- <li><a href="/cuanto-cuesta/contrapiso">Cuánto cuesta un contrapiso</a></li>
- </ul>
- </div>
- <div class="footer-col">
- <h5>NEXOBRA</h5>
- <ul class="footer-links">
- <li><a href="/quienes-somos" data-goto-view="about">Quiénes somos</a></li>
- <li><a href="/quienes-somos#como-se-calcula" data-goto-view="about" data-ir-a="como-se-calcula">Cómo calculamos los precios</a></li>
- <li><a href="/guia-de-uso" data-goto-view="guide">Guía de uso</a></li>
- <li><a href="/para-comercios" data-goto-view="comercios">Para comercios</a></li>
- <li><a href="/contacto" data-goto-view="contact">Contacto</a></li>
- </ul>
- </div>
- </div>
- <div class="footer-bottom">
- <p>NEXOBRA no vende materiales ni garantiza stock: te muestra precios para comparar y te conecta directo con cada comercio. Los precios son de referencia: confirmalos antes de comprar.</p>
- <p>&copy; 2026 NEXOBRA · <a href="/privacidad">Privacidad</a> · <a href="/terminos">Términos y condiciones</a></p>
- </div>
+ <div class="footer-legal"><p>NEXOBRA no vende materiales: los precios son de referencia, sin IVA ni flete. Confirmalos antes de comprar.</p><p>&copy; 2026 NEXOBRA · <a href="/privacidad">Privacidad</a> · <a href="/terminos">Términos</a></p></div>
  </div>
  </footer>
 

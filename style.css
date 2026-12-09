@@ -2681,3 +2681,35 @@ html[data-modo="usuario"] .guia-tipos-lista [data-tipo="usuario"] b::after,html[
 .about-cta-acc{display:flex;gap:10px;flex-wrap:wrap}
 .about-cta-acc a{text-decoration:none}
 .about-nuevo .hidear-badge span{text-align:left;text-align-last:left;width:auto}
+
+/* (09/12-d) Pie mínimo: una fila + línea legal */
+.footer.footer-min{padding:1.25rem 0 1rem}
+.footer-fila{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.footer-fila .brand-name{margin:0;font-size:1.125rem}
+.footer-nav{display:flex;flex-wrap:wrap;gap:4px 18px}
+.footer-nav a{color:var(--text-subtle);text-decoration:none;font-size:.875rem;padding:6px 0}
+.footer-nav a:hover{color:var(--text-inverse);text-decoration:underline}
+.footer-min .footer-hidear{flex-direction:row;align-items:center;gap:8px;margin:0;font-size:.625rem}
+.footer-min .footer-hidear img{width:96px}
+.footer-legal{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--brand-dark-border);font-size:.75rem;line-height:1.5;color:var(--text-subtle);text-align:center}
+.footer-legal a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+@media (max-width:720px){.footer-fila{flex-direction:column;text-align:center}.footer-nav{justify-content:center}.footer-nav a{padding:8px 4px}.footer-min .footer-legal a{display:inline;padding:0;min-height:0}}
+/* (09/12-d) pie lo más fino posible: los textos usan todo el ancho */
+.footer.footer-min{padding:.875rem 0 .75rem}
+.footer-legal{display:flex;justify-content:space-between;align-items:baseline;gap:4px 24px;flex-wrap:wrap;text-align:left;margin-top:8px;padding-top:8px}
+.footer-legal p{margin:0}
+@media (max-width:720px){.footer-legal{justify-content:center;text-align:center}}
+/* celular: marca y HIDEAR en una fila, los 4 links en otra; lugar para el botón Ayuda */
+@media (max-width:720px){
+.footer-fila{flex-direction:row;justify-content:space-between;text-align:left;gap:6px 12px}
+.footer-nav{order:3;flex-basis:100%;justify-content:space-between;gap:0 10px}
+.footer-nav a{font-size:.8125rem;padding:6px 0}
+.footer.footer-min{padding-bottom:64px}
+}
+@media (min-width:721px){.footer-legal{padding-right:150px}}
+@media (max-width:720px){.footer-nav{gap:0}.footer-nav a{font-size:.78125rem}}
+/* (09/12-d) Portada sin la marca gigante: más baja para que el mapa entre en pantalla */
+.portada{padding:20px 0 22px}
+.portada-inner{gap:10px}
+.portada-frase{margin:0;font-size:clamp(1rem,2vw,1.2rem)}
+@media (max-width:720px){.portada{padding:14px 0 16px}}
