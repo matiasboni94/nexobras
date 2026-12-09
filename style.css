@@ -2630,3 +2630,54 @@ html[data-modo="usuario"] .guia-tipos-lista [data-tipo="usuario"] b::after,html[
 .cta-tipo-actual small{color:var(--text-muted);font-size:.8125rem}
 .cta-tipo-pedir{margin-top:8px;display:flex;flex-direction:column;gap:10px}
 .cta-tipo .btn-action-drawer{width:auto;align-self:flex-start;border:1px solid var(--border-light);background:var(--bg-card);color:var(--text-main)}
+
+/* (09/12) Home más limpio: una franja corta por perfil debajo de las 3 opciones */
+.home-franjas{padding:0 0 2.5rem}
+.home-franjas .container{display:flex;flex-direction:column;gap:12px}
+.home-franja{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;border:1px solid var(--border-light);background:var(--bg-card);border-radius:var(--radius-lg);padding:14px 18px}
+.home-franja p{margin:0;font-size:.9375rem;color:var(--text-muted);line-height:1.5;flex:1 1 320px}
+.home-franja p b{color:var(--text-main)}
+.home-franja-acc{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.comunidad-en-about{margin:2.5rem 0 0}
+
+/* (09/12) Pie en tres columnas */
+.footer-grid.footer-grid-3{grid-template-columns:2fr 1fr 1fr;gap:2rem}
+.footer-brand .brand-name{margin-bottom:8px}
+.footer-brand p{margin:0 0 8px;max-width:420px}
+.footer-contacto a,.footer-bottom a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.footer-hidear{display:inline-flex;flex-direction:column;gap:6px;margin-top:10px;font-size:.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-subtle);text-decoration:none}
+.footer-hidear img{width:120px;height:auto;filter:brightness(0) invert(1);opacity:.85}
+.footer-bottom p{margin:0 0 6px;line-height:1.5}
+.footer-bottom p:first-child{max-width:720px;margin-left:auto;margin-right:auto}
+@media (max-width:720px){.footer-grid.footer-grid-3{grid-template-columns:1fr 1fr}.footer-grid.footer-grid-3 .footer-brand{grid-column:1/-1}}
+
+/* (09/12) Proveedores: menú con tres grupos y pestañas en el Directorio */
+.nav-menu{position:relative;display:inline-flex}
+.nav-chevron{margin-left:2px;vertical-align:middle;transition:transform .15s ease}
+.nav-link[aria-expanded="true"] .nav-chevron{transform:rotate(180deg)}
+.nav-submenu{position:absolute;top:calc(100% + 10px);left:50%;transform:translateX(-50%);min-width:280px;background:var(--bg-card);border:1px solid var(--border-light);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;z-index:70;display:flex;flex-direction:column}
+.nav-submenu[hidden]{display:none}
+.nav-submenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:10px 12px;font:inherit;color:var(--text-main);cursor:pointer}
+.nav-submenu button b{font-size:.9375rem}
+.nav-submenu button span{font-size:.8125rem;color:var(--text-muted)}
+.nav-submenu button:hover,.nav-submenu button:focus-visible{background:var(--bg-subtle)}
+.mobile-menu-titulo{margin:0;padding:14px 20px 4px;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted)}
+.dir-grupos{display:inline-flex;gap:4px;padding:4px;background:var(--bg-subtle);border:1px solid var(--border-light);border-radius:999px;margin:10px 0 8px;max-width:100%;overflow-x:auto}
+.dir-grupo{border:none;background:none;border-radius:999px;padding:8px 18px;font:inherit;font-size:.9375rem;font-weight:700;color:var(--text-muted);cursor:pointer;white-space:nowrap;min-height:40px}
+.dir-grupo[aria-selected="true"]{background:var(--bg-card);color:var(--text-main);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.trb-cta[hidden]{display:none}
+.section-map-home + .home-franjas{margin-top:-1.25rem}
+
+/* (09/12) Quiénes somos nuevo */
+.about-nuevo{padding-bottom:3rem}
+.about-h3{font-size:1.25rem;margin-bottom:10px}
+.about-sec{margin:2.5rem 0 1.25rem}
+.about-pasos{margin:0 0 1rem;padding-left:1.25rem;display:flex;flex-direction:column;gap:10px;line-height:1.55;color:var(--text-muted)}
+.about-pasos b{color:var(--text-main)}
+.about-formula{display:block;margin-top:6px;font-weight:600;color:var(--text-main);padding:8px 12px;background:var(--brand-yellow-light);border:1px solid var(--brand-yellow-border);border-radius:8px}
+.about-no{margin:2.5rem 0 1.5rem;padding:16px 18px;border-left:4px solid var(--brand-yellow);background:var(--bg-card);border-radius:0 12px 12px 0}
+.about-no-tit{font-size:1.125rem;margin:0 0 6px}
+.about-no p{margin:0;color:var(--text-muted);line-height:1.55}
+.about-cta-acc{display:flex;gap:10px;flex-wrap:wrap}
+.about-cta-acc a{text-decoration:none}
+.about-nuevo .hidear-badge span{text-align:left;text-align-last:left;width:auto}

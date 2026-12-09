@@ -172,6 +172,7 @@ const faqHtml = (faq) => `<section class="ssr-faq"><h2>Preguntas frecuentes</h2>
 const COMUNIDAD = '<div class="nx-aviso nx-aviso-comunidad ssr-aviso" role="note"><div><b>Los precios los construimos entre todos.</b> NEXOBRA arranca con precios de referencia propios, que se actualizan mes a mes. Con los precios que cargan los comercios y los que cuentan los usuarios, cada vez son más reales y de tu zona.</div></div>';
 const FAQ_PRECIOS = (mes) => [
   ['¿De dónde salen estos precios?', `Son precios de referencia de NEXOBRA para ${mes}: parten de relevamientos de precios y se actualizan mes a mes con el índice de precios de materiales. Cuando hay comercios de la zona con precio cargado, también te mostramos el más barato, el promedio y el más caro.`],
+  ['¿Los precios incluyen IVA?', 'No. Los precios de referencia de NEXOBRA son sin IVA ni otros impuestos y sin flete, y la mano de obra es sin cargas sociales. Cuando pidas precio, preguntale a cada comercio si el suyo incluye IVA.'],
   ['¿Por qué el precio de mi corralón es distinto?', 'Cada comercio pone su precio según la marca, la cantidad, la forma de pago y si incluye flete. El precio de referencia sirve para saber si lo que te pasan está en un rango razonable.'],
   ['¿Puedo pedirle precio a varios comercios a la vez?', 'Sí. Armá tu lista en la Calculadora de NEXOBRA y mandásela por WhatsApp a los comercios de tu zona que elijas.']
 ];
@@ -239,7 +240,7 @@ export function paginaTema(origin, slug, items) {
     <h1>${esc(t.titulo)} en ${esc(ZONA)} · ${esc(mes)}</h1>
     <p class="ssr-lead">${esc(t.intro)} ${desde ? `Este mes, el precio de referencia arranca en <b>${plata(desde)}</b>.` : ''}</p>
     ${items.length ? tablaPrecios(items) : '<p>Todavía no tenemos precios para este tema.</p>'}
-    <p class="ssr-nota">Precios de referencia de ${esc(mes)}, con IVA, sin flete. ${comercios ? 'La columna "En comercios" muestra el más barato y el más caro entre los comercios que cargaron su precio en los últimos 90 días.' : 'Todavía no hay comercios de la zona con precio cargado para estos materiales.'}${items.some(m => Number(m.vecinos_n) > 0) ? ' "Visto por vecinos" es el precio más bajo que informó la gente de la zona en los últimos 45 días: confirmalo antes de comprar.' : ''} Tocá un material para ver su historial y los comercios.</p>
+    <p class="ssr-nota">Precios de referencia de ${esc(mes)}, sin IVA ni otros impuestos y sin flete. ${comercios ? 'La columna "En comercios" muestra el más barato y el más caro entre los comercios que cargaron su precio en los últimos 90 días.' : 'Todavía no hay comercios de la zona con precio cargado para estos materiales.'}${items.some(m => Number(m.vecinos_n) > 0) ? ' "Visto por vecinos" es el precio más bajo que informó la gente de la zona en los últimos 45 días: confirmalo antes de comprar.' : ''} Tocá un material para ver su historial y los comercios.</p>
     ${COMUNIDAD}
     ${linksGuias(t.guias)}
     ${faqHtml(faq)}
@@ -320,7 +321,7 @@ export function bloqueMaterial(origin, m) {
       ${m.comercios ? `<div><dt>Más barato</dt><dd>${plata(m.desde)}</dd></div><div><dt>Promedio</dt><dd>${plata(m.promedio)}</dd></div><div><dt>Más caro</dt><dd>${plata(m.hasta)}</dd></div>` : ''}
       ${Number(m.vecinos_n) > 0 ? `<div><dt>Visto por vecinos</dt><dd>${vecinosTexto(m)}</dd></div>` : ''}
     </dl>
-    <p class="ssr-nota">${m.comercios ? `Entre ${m.comercios} ${m.comercios === 1 ? 'comercio' : 'comercios'} con precio cargado en los últimos 90 días.` : 'Todavía no hay comercios de la zona con precio cargado para este material.'}${Number(m.vecinos_n) > 0 ? ` ${m.vecinos_n === 1 ? 'Un vecino informó' : `${m.vecinos_n} vecinos informaron`} lo que pagaron en los últimos 45 días (promedio ${plata(m.vecinos_promedio)}): confirmalo antes de comprar.` : ''} El precio de referencia es con IVA y sin flete.</p>
+    <p class="ssr-nota">${m.comercios ? `Entre ${m.comercios} ${m.comercios === 1 ? 'comercio' : 'comercios'} con precio cargado en los últimos 90 días.` : 'Todavía no hay comercios de la zona con precio cargado para este material.'}${Number(m.vecinos_n) > 0 ? ` ${m.vecinos_n === 1 ? 'Un vecino informó' : `${m.vecinos_n} vecinos informaron`} lo que pagaron en los últimos 45 días (promedio ${plata(m.vecinos_promedio)}): confirmalo antes de comprar.` : ''} El precio de referencia es sin IVA ni otros impuestos y sin flete.</p>
     ${faqHtml(faq)}
     ${tema ? `<p><a class="ssr-link" href="/precios/${tema}">Ver todos: ${esc(TEMAS[tema].titulo.toLowerCase())}</a></p>` : ''}
   </section>`;

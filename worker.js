@@ -69,7 +69,7 @@ const ROUTES = {
   },
   '/quienes-somos': {
     title: 'Quiénes somos | NEXOBRA',
-    description: 'NEXOBRA es un planificador de obra: el nexo entre tu obra y los proveedores de tu zona, con precios de referencia trazables y cálculo por tarea.',
+    description: 'NEXOBRA, un desarrollo de HIDEAR Construcciones: precios de materiales del mes, proveedores de tu zona y cálculo de obra. Cómo calculamos los precios (sin IVA, sin comisiones).',
     index: true, priority: '0.4'
   },
   '/contacto': {
@@ -233,6 +233,11 @@ async function servePage(request, env, meta, status = 200) {
     <meta name="twitter:card" content="summary_large_image">
   `;
   let rw = new HTMLRewriter();
+  // (09/12) Datos estructurados sueltos (inicio y fichas de comercios): no se ven, los lee Google
+  if (meta.ld && meta.ld.length) {
+    const ldTags = meta.ld.map(SEO.jsonLd).join('');
+    rw = rw.on('head', { element(el) { el.append(ldTags, { html: true }); } });
+  }
   // (07/12) Contenido armado en el servidor (Ronda C): una página propia o un bloque bajo la ficha del material
   if (meta.ssr) {
     const ld = (meta.ssr.ld || []).map(SEO.jsonLd).join('');
@@ -258,6 +263,32 @@ async function servePage(request, env, meta, status = 200) {
   return new Response(transformed.body, { status, headers });
 }
 
+// (09/12) Para Google: quién es NEXOBRA (sitio y organización, desarrollada por HIDEAR Construcciones).
+function ldInicio(origin) {
+  return [
+    { '@context': 'https://schema.org', '@type': 'WebSite', name: 'NEXOBRA', alternateName: 'Nexobra', url: `${origin}/`, inLanguage: 'es-AR' },
+    {
+      '@context': 'https://schema.org', '@type': 'Organization', name: 'NEXOBRA', url: `${origin}/`, logo: `${origin}/assets/icon-512.png`,
+      description: 'Precios de materiales de construcción, proveedores y presupuestos de obra de Oberá y Misiones.',
+      email: 'nexobra.info@gmail.com', areaServed: 'Misiones, Argentina',
+      parentOrganization: { '@type': 'Organization', name: 'HIDEAR Construcciones', url: 'https://www.hidearconstrucciones.com.ar/' }
+    }
+  ];
+}
+// (09/12) Ficha de un comercio para Google: nombre, rubro, dirección y teléfono (lo mismo que ya muestra la ficha pública)
+function ldComercio(origin, slug, branch, provider) {
+  const tel = branch.whatsapp_phone || provider.contact_phone || null;
+  const ld = {
+    '@context': 'https://schema.org', '@type': 'LocalBusiness', name: provider.business_name, url: `${origin}/proveedor/${slug}`,
+    address: { '@type': 'PostalAddress', addressCountry: 'AR', addressRegion: branch.province || 'Misiones', ...(branch.locality ? { addressLocality: branch.locality } : {}), ...(branch.address ? { streetAddress: branch.address } : {}) }
+  };
+  if (provider.description) ld.description = provider.description.slice(0, 300);
+  if (provider.logo_url) ld.image = provider.logo_url;
+  if (tel) ld.telephone = tel;
+  if (provider.rubro) ld.knowsAbout = provider.rubro;
+  return [ld];
+}
+
 const NOT_FOUND_META = {
   title: 'Página no encontrada | NEXOBRA',
   description: 'Esta página no existe o se movió. Buscá materiales, proveedores y precios de referencia en NEXOBRA.',
@@ -267,16 +298,21 @@ const NOT_FOUND_META = {
 async function serveProvider(request, env, slug) {
   try {
     const rows = await supabaseGet(`provider_branches?slug=eq.${encodeURIComponent(slug)}&active=eq.true`
-      + `&select=name,locality,providers(business_name,description,logo_url)`);
+      + `&select=name,locality,province,address,whatsapp_phone,providers(business_name,description,logo_url,contact_phone,category_id))`);
     const branch = Array.isArray(rows) ? rows[0] : null;
     if (!branch || !branch.providers) return servePage(request, env, NOT_FOUND_META, 404);
     const provider = branch.providers;
+    // (09/12) Rubro para los datos de Google (aparte: si falla, la página sale igual)
+    if (provider.category_id) {
+      try { const c = await supabaseGet(`provider_categories?id=eq.${encodeURIComponent(provider.category_id)}&select=name`); provider.rubro = Array.isArray(c) && c[0] ? c[0].name : null; } catch (e) { /* sin rubro */ }
+    }
     return servePage(request, env, {
       title: `${provider.business_name}${branch.locality ? ' en ' + branch.locality : ''} | NEXOBRA`,
       description: (provider.description ? provider.description.slice(0, 160) : '')
         || `Lista de precios y contacto de ${provider.business_name} en ${branch.locality || 'tu zona'}, en NEXOBRA, el nexo entre tu obra y los proveedores de tu zona.`,
       image: provider.logo_url || null,
       canonical: `/proveedor/${slug}`,
+      ld: ldComercio(new URL(request.url).origin, slug, branch, provider),
     });
   } catch (err) {
     return servePage(request, env, { canonical: `/proveedor/${slug}` });
@@ -585,7 +621,8 @@ async function handleRequest(request, env) {
       const r = ROUTES[path];
       // Los links compartidos (?share= / ?apu_share=) son de una persona: no se indexan.
       const privado = r.index === false || url.searchParams.has('share') || url.searchParams.has('apu_share');
-      return servePage(request, env, { ...r, index: !privado, canonical: path });
+      const ld = path === '/' && !privado ? ldInicio(url.origin) : null; // (09/12)
+      return servePage(request, env, { ...r, index: !privado, canonical: path, ld });
     }
 
     // (01/12) QR dinámicos de los carteles: /q/<código> (migración 051)

@@ -87,7 +87,15 @@
  <button class="nav-link" id="nav-btn-mi-negocio" data-nav="mi-negocio" data-accion-modo="negocio" data-modos="oficio materiales">Mi negocio</button>
  <button class="nav-link" id="nav-btn-catalogo" data-nav="precios" title="Precios de materiales y mano de obra">Precios</button>
  <button class="nav-link" id="nav-btn-apu" data-cuenta="usar la Calculadora de Obra" data-cuenta-vista="apu" data-modos="visitante usuario profesional oficio" data-nav="apu" title="Calculadora de Obra">Calculadora</button>
- <button class="nav-link" id="nav-btn-proveedores" data-nav="proveedores">Proveedores</button>
+ <!-- (09/12) Proveedores: menú con tres grupos (pedido de Matías) -->
+ <div class="nav-menu">
+ <button class="nav-link" id="nav-btn-proveedores" data-nav="proveedores" aria-haspopup="true" aria-expanded="false" aria-controls="nav-proveedores-lista">Proveedores <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg></button>
+ <div class="nav-submenu" id="nav-proveedores-lista" hidden>
+ <button type="button" data-goto-view="providers-directory" data-dir-grupo="materiales"><b>Materiales</b><span>Corralones, ferreterías y alquiler de equipos</span></button>
+ <button type="button" data-goto-view="providers-directory" data-dir-grupo="oficios"><b>Oficios</b><span>Albañiles, electricistas, pintores, techistas…</span></button>
+ <button type="button" data-goto-view="providers-directory" data-dir-grupo="profesionales"><b>Profesionales</b><span>Arquitectos, ingenieros, MMO y técnicos</span></button>
+ </div>
+ </div>
  <button class="nav-link" id="nav-btn-costo-m2" data-modos="visitante usuario profesional" data-nav="costo-m2" data-goto-view="costo-m2">Costo por m²</button>
  </nav>
 
@@ -180,7 +188,10 @@
  <button class="mobile-menu-link" id="mobile-nav-btn-catalogo" data-nav="precios-materiales">Precios de materiales</button>
  <button class="mobile-menu-link mobile-menu-sublink" id="mobile-nav-btn-manoobra" data-nav="precios-mano-obra" data-modos="visitante profesional oficio">Mano de obra (UOCRA)</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-apu" data-cuenta="usar la Calculadora de Obra" data-cuenta-vista="apu" data-modos="visitante usuario profesional oficio" data-nav="apu">Calculadora de Obra</button>
- <button class="mobile-menu-link" id="mobile-nav-btn-proveedores" data-nav="proveedores">Proveedores</button>
+ <p class="mobile-menu-titulo" aria-hidden="true">Proveedores</p>
+ <button class="mobile-menu-link mobile-menu-sublink" id="mobile-nav-btn-proveedores" data-nav="proveedores-materiales" data-goto-view="providers-directory" data-dir-grupo="materiales">Materiales</button>
+ <button class="mobile-menu-link mobile-menu-sublink" data-nav="proveedores-oficios" data-goto-view="providers-directory" data-dir-grupo="oficios">Oficios</button>
+ <button class="mobile-menu-link mobile-menu-sublink" data-nav="proveedores-profesionales" data-goto-view="providers-directory" data-dir-grupo="profesionales">Profesionales</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-costo-m2" data-modos="visitante usuario profesional" data-nav="costo-m2" data-goto-view="costo-m2">Costo por m²</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-guia" data-nav="guide">Guía de uso</button>
  <button class="mobile-menu-link mobile-menu-cta" id="mobile-nav-btn-sumate" data-modos="visitante" type="button">Sumá tu negocio</button>
@@ -261,37 +272,6 @@
  cada vez que se pinta la ficha de un proveedor distinto. -->
  <div id="compare-bar" class="compare-bar" style="display:none;"></div>
 
- <div style="display:flex; justify-content:center; gap:10px; margin-top: 1.5rem; flex-wrap:wrap;">
- <button class="btn-action-drawer btn-copy" id="btn-catalog-from-map" type="button">Ver catálogo completo &rarr;
- </button>
- <button class="btn-action-drawer btn-copy" id="btn-methodology-from-map" type="button">
- ¿Cómo se obtiene el valor? &rarr;
- </button>
- </div>
-
- <p class="quick-tags-label" style="margin-top: 1.5rem;">NEXOBRA no vende materiales ni garantiza stock: te muestra información para comparar y te conecta directamente con el proveedor.
- </p>
-
- <!-- (08/12) Pedido de Matías: buscador + mapa siempre juntos → la comunidad → opciones del perfil → lo demás -->
- <div class="comunidad-en-mapa">
- <div class="comunidad-card">
- <div class="comunidad-txt">
- <span class="comunidad-et"><svg class="comunidad-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 15c.9-.6 1.9-.9 3-.9 2.2 0 3.9 1.3 4.5 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Precios de la comunidad</span>
- <h2 id="comunidad-tit">Los índices de la construcción, armados entre todos</h2>
- <p>NEXOBRA arranca con precios de referencia propios: análisis de precios por tarea, IPC y jornales UOCRA. Pero la idea es otra: que cada comercio que carga sus precios, cada vecino que cuenta lo que pagó y cada prestador que oferta un trabajo vayan afinando los números. Así los índices dejan de ser nuestros y pasan a ser de la comunidad: más reales y de tu zona.</p>
- </div>
- <ol class="comunidad-pasos">
- <li><b>Arrancamos nosotros</b><span>Referencias calculadas y trazables, mes a mes.</span></li>
- <li><b>Suman los comercios</b><span>Sus precios de mostrador, en el mapa y el catálogo.</span></li>
- <li><b>Sumás vos</b><span>Lo que pagaste, lo que cobrás, cómo te fue.</span></li>
- </ol>
- <div class="comunidad-acc">
- <button type="button" class="btn-computo" onclick="window.nexoBraApp.abrirAportar()" data-modos="visitante usuario profesional oficio">Contá un precio que viste</button>
- <button type="button" class="btn-action-drawer btn-copy" data-goto-view="trabajos" data-modos="visitante usuario">Pedí presupuesto</button>
- <button type="button" class="btn-computo" data-accion-modo="negocio" data-modos="materiales">Cargá tus precios</button>
- </div>
- </div>
- </div>
 
  <!-- (26/11-f) Opciones del perfil DEBAJO del mapa (pedido de Matías): portada (bienvenida + buscador) → mapa → opciones del perfil. -->
  <div class="portada-opciones" role="region" aria-label="Qué querés hacer">
@@ -301,9 +281,9 @@
  <span class="pc-texto"><strong>Buscar materiales</strong><span class="pc-desc">El precio de referencia del mes y qué corralones de la zona lo tienen.</span></span>
  <span class="pc-ir">Ver precios <span aria-hidden="true">→</span></span>
  </button>
- <button type="button" class="portada-card anim d4" data-goto-view="providers-directory">
+ <button type="button" class="portada-card anim d4" data-goto-view="providers-directory" data-dir-grupo="oficios">
  <span class="pc-cabeza"><span class="portada-icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.7 2.5 3 5.2"></path></svg></span></span>
- <span class="pc-texto"><strong>Encontrar quién lo haga</strong><span class="pc-desc">Corralones, oficios y profesionales cerca tuyo. Les escribís directo por WhatsApp.</span></span>
+ <span class="pc-texto"><strong>Encontrar quién lo haga</strong><span class="pc-desc">Albañiles, electricistas, pintores y profesionales cerca tuyo. Les escribís directo por WhatsApp.</span></span>
  <span class="pc-ir">Ver proveedores <span aria-hidden="true">→</span></span>
  </button>
  <button type="button" class="portada-card anim d5" data-goto-view="costo-m2">
@@ -318,9 +298,9 @@
  <span class="pc-texto"><strong>Buscar materiales</strong><span class="pc-desc">El precio de referencia del mes y qué corralones de la zona lo tienen.</span></span>
  <span class="pc-ir">Ver precios <span aria-hidden="true">→</span></span>
  </button>
- <button type="button" class="portada-card anim d4" data-goto-view="providers-directory">
+ <button type="button" class="portada-card anim d4" data-goto-view="providers-directory" data-dir-grupo="oficios">
  <span class="pc-cabeza"><span class="portada-icono"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.7.8 2.7 2.5 3 5.2"></path></svg></span></span>
- <span class="pc-texto"><strong>Encontrar quién lo haga</strong><span class="pc-desc">Corralones, oficios y profesionales cerca tuyo. Les escribís directo por WhatsApp.</span></span>
+ <span class="pc-texto"><strong>Encontrar quién lo haga</strong><span class="pc-desc">Albañiles, electricistas, pintores y profesionales cerca tuyo. Les escribís directo por WhatsApp.</span></span>
  <span class="pc-ir">Ver proveedores <span aria-hidden="true">→</span></span>
  </button>
  <button type="button" class="portada-card anim d5" data-goto-view="apu">
@@ -384,95 +364,24 @@
  <div><h2>Con tu cuenta gratis, además</h2><p>La Calculadora de Obra, tu presupuesto guardado, pedidos a los corralones por WhatsApp y alertas de precio.</p></div>
  <button type="button" class="portada-cuenta-btn" data-accion-modo="registro">Crear cuenta gratis</button>
  </div>
- <p class="hero-modo-nota" data-modos="profesional oficio materiales">El sitio está acomodado para tu tipo de cuenta; lo demás sigue en el menú.</p>
  </div>
 
-  <div class="home-computo-cta" data-modos="profesional oficio">
- <div class="home-computo-cta-icon"></div>
- <div>
- <h3 class="pilar-title" style="margin-bottom: 4px;">¿Ya sabés qué necesitás?</h3>
- <p class="pilar-text" style="margin-bottom: 0;">Armá tu presupuesto: sumá materiales o tareas completas, y elegí un proveedor cuando quieras comprar de verdad.</p>
- </div>
- <button class="btn-computo" id="btn-start-computo-home" data-cuenta="armar tu presupuesto" data-cuenta-vista="apu" type="button" style="flex-shrink:0;">Armar mi presupuesto
- </button>
- </div>
  </div>
  </section>
 
 
 
- <!-- BANNER: COTIZADOR DE EXCEL -->
- <section class="section-excel-cta" data-modos="profesional oficio">
+ <!-- (09/12) Pedido de Matías: home más limpio. Debajo de las 3 opciones de cada perfil, a lo sumo una franja corta.
+      Antes: banners de Excel y Calculadora, "¿Ya sabés qué necesitás?", el llamado grande a comercios y la comunidad (pasó a Quiénes somos). -->
+ <section class="home-franjas">
  <div class="container">
- <div class="excel-banner-card">
- <div class="excel-banner-content">
- <h3 class="excel-banner-title">¿Ya tenés tu listado de materiales en Excel?</h3>
- <p class="excel-banner-text">Subí tu propia planilla de cómputo métrico (.xlsx o .csv) y NEXOBRA te devolverá el archivo cotizado y actualizado a la fecha o mes que elijas en segundos.
- </p>
- <div class="excel-banner-buttons">
- <button class="btn-computo" type="button" data-action="open-excel" data-cuenta="cotizar tu lista en Excel">
- <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
- <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
- <polyline points="17 8 12 3 7 8"></polyline>
- <line x1="12" y1="3" x2="12" y2="15"></line>
- </svg>
- <span>Subir y Cotizar Excel Ahora</span>
- </button>
+ <div class="home-franja" data-modos="visitante">
+ <p><b>¿Tenés un corralón, una ferretería o un oficio?</b> Sumalo gratis y que te encuentren los de tu zona.</p>
+ <div class="home-franja-acc"><button type="button" class="btn-computo" id="home-btn-sumate">Sumá tu negocio</button><a href="/para-comercios" class="link-button" data-goto-view="comercios">Qué ganás</a></div>
  </div>
- </div>
- <div class="excel-banner-visual">
- <div class="mock-excel-sheet" tabindex="0" role="region" aria-label="Ejemplo de planilla">
- <div class="mock-sheet-row head"><span>Item</span><span>Cant.</span><span>Precio Unit.</span><span>Subtotal</span></div>
- <div class="mock-sheet-row"><span>Cemento Portland 50kg</span><span>30 bl</span><span>$ 17.292</span><span>$ 518.760</span></div>
- <div class="mock-sheet-row"><span>Arena gruesa m3</span><span>6 m3</span><span>$ 31.703</span><span>$ 190.218</span></div>
- <div class="mock-sheet-row"><span>Hierro ADN420 8mm</span><span>25 b</span><span>$ 13.877</span><span>$ 346.925</span></div>
- <div class="mock-sheet-row total"><span>TOTAL GENERAL</span><span></span><span></span><span>$ 1.055.903</span></div>
- </div>
- </div>
- </div>
- </div>
- </section>
-
- <!-- BANNER: CALCULADORA DE OBRA (APU) -- (06/11, a pedido del usuario: la función solo se veía desde el menú de arriba, le faltaba visibilidad en el home). Reusa las mismas clases que el banner de "Excel" de arriba (.excel-banner-card/.mock-excel-sheet), solo cambia el contenido. -->
- <section class="section-excel-cta" data-modos="profesional oficio">
- <div class="container">
- <div class="excel-banner-card excel-banner-card--claro"><!-- (01/12, auditoría) claro: antes eran tres bloques oscuros seguidos -->
- <div class="excel-banner-content">
- <h3 class="excel-banner-title">¿Tenés que presupuestar una obra completa?</h3>
- <p class="excel-banner-text">Armá tu obra tarea por tarea con la Calculadora de Obra (APU): cada tarea trae su desglose de materiales, mano de obra y equipos, agrupado por rubro y por fase, con el Factor K que vos cargues.
- </p>
- <div class="excel-banner-buttons">
- <button class="btn-computo" id="btn-start-apu-home" data-cuenta="usar la Calculadora de Obra" data-cuenta-vista="apu" type="button">
- Ir a la Calculadora de Obra &rarr;
- </button>
- </div>
- </div>
- <div class="excel-banner-visual">
- <div class="mock-excel-sheet" tabindex="0" role="region" aria-label="Ejemplo de planilla">
- <div class="mock-sheet-row head"><span>Tarea</span><span>Materiales</span><span>Mano de obra</span><span>Equipos</span></div>
- <div class="mock-sheet-row"><span>Mampostería 15cm</span><span>$ 212.400</span><span>$ 98.650</span><span>$ 4.200</span></div>
- <div class="mock-sheet-row"><span>Contrapiso</span><span>$ 156.300</span><span>$ 71.900</span><span>$ 3.100</span></div>
- <div class="mock-sheet-row total"><span>TOTAL ESTIMADO</span><span></span><span></span><span>$ 546.550</span></div>
- </div>
- </div>
- </div>
- </div>
- </section>
-
- <!-- (18/11, auditoría 12/11) Llamado para proveedores en el home. -->
- <section class="section-provider-cta" data-modos="visitante">
- <div class="container">
- <div class="provider-cta-card">
- <div class="provider-cta-text">
- <span class="soon-badge">Para corralones, ferreterías y oficios</span>
- <h3>¿Tenés un negocio de la construcción?</h3>
- <p>Sumalo gratis a NEXOBRA: tu página con lista de precios, fotos y reseñas, y pedidos que te llegan directo por WhatsApp desde los presupuestos de la gente. Si ya armamos tu ficha, reclamala y administrala vos.</p>
- </div>
- <div class="provider-cta-actions">
- <button type="button" class="btn-computo" id="home-btn-sumate">Sumá tu negocio</button>
- <button type="button" class="btn-action-drawer" data-goto-view="providers-directory">Ver proveedores</button>
- <a href="/para-comercios" class="link-button provider-cta-fuera" data-goto-view="comercios">Qué gana tu negocio →</a>
- </div>
+ <div class="home-franja" data-modos="profesional oficio">
+ <p><b>¿Ya tenés tu listado de materiales en Excel?</b> Subilo y te lo devolvemos cotizado con los precios del mes.</p>
+ <div class="home-franja-acc"><button class="btn-computo" type="button" data-action="open-excel" data-cuenta="cotizar tu lista en Excel">Cotizar mi Excel</button></div>
  </div>
  </div>
  </section>
@@ -1307,7 +1216,7 @@
  <p class="pcom-lead">La gente de tu zona busca precios, arma su lista de materiales en NEXOBRA y se la manda por WhatsApp a los comercios que elige. Sumá tu corralón, ferretería, oficio o alquiler de equipos para que te encuentren y te escriban a vos.</p>
  <div class="pcom-ctas">
  <button type="button" class="btn-computo" id="comercios-btn-sumate">Sumá tu negocio gratis</button>
- <button type="button" class="btn-action-drawer" data-goto-view="providers-directory">Ver los comercios que ya están</button>
+ <button type="button" class="btn-action-drawer" data-goto-view="providers-directory" data-dir-grupo="materiales">Ver los comercios que ya están</button>
  </div>
  </section>
 
@@ -1388,153 +1297,98 @@
  <!-- =========================================================================
  VISTA: QUIÉNES SOMOS (incluye "Cómo se calcula el valor" y "Cómo usar NEXOBRA")
  ========================================================================= -->
+ <!-- (09/12) Quiénes somos nuevo (aprobado por Matías): más corto y en lenguaje simple.
+      Por qué existe · Qué podés hacer · Comunidad · Cómo calculamos los precios · Lo que no hacemos · Contacto. -->
  <div id="about-view" class="view-section" style="display: none;">
- <div class="container">
+ <div class="container about-nuevo">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Quiénes Somos</h2>
- <p class="catalog-subtitle">El puente digital entre el proyecto técnico, el costo real y la red regional de proveedores.</p>
+ <h2 class="catalog-title">Quiénes somos</h2>
+ <p class="catalog-subtitle">Que saber cuánto sale tu obra y dónde comprar sea fácil.</p>
  </div>
  </div>
 
  <div class="about-origen-card">
  <div class="hidear-badge" style="margin: 0;">
- <span>Parte del ecosistema</span>
+ <span>Un desarrollo de</span>
  <a href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener">
  <img src="/assets/hidear-logo.png" alt="HIDEAR Construcciones" class="hidear-logo-img">
  </a>
  </div>
  <div class="about-origen-text">
- <h3 class="pilar-title" style="font-size: 1.25rem; margin-bottom: 10px;">Un desarrollo nacido en la práctica profesional</h3>
- <p class="pilar-text">NEXOBRA nace como una iniciativa de innovación aplicada impulsada por <strong>HIDEAR Construcciones</strong>, una firma enfocada en la ingeniería, el diseño y la gestión eficiente de obras.
- </p>
- <p class="pilar-text">En la práctica diaria de la construcción, detectamos una problemática recurrente: la enorme dispersión de precios, la disparidad en las denominaciones comerciales y el tiempo que insume transformar una lista de insumos en un cómputo métrico real.
- </p>
- <p class="pilar-text" style="margin-bottom: 0;">Para resolver esta brecha, desarrollamos un entorno enfocado en normalizar y transparentar la información de costos de la construcción. NEXOBRA combina rigor de ingeniería, bases de datos parametrizadas y colaboración comunitaria para conectar a profesionales, constructores y corralones en una misma plataforma.
- </p>
+ <h3 class="pilar-title about-h3">Por qué existe NEXOBRA</h3>
+ <p class="pilar-text">NEXOBRA es un desarrollo de <strong>HIDEAR Construcciones</strong>, una firma de ingeniería, diseño y gestión de obras.</p>
+ <p class="pilar-text">En el día a día de la obra veíamos siempre lo mismo: cada corralón tiene su precio, el mismo material se llama distinto en cada lado y pasar una lista de materiales a un presupuesto lleva horas.</p>
+ <p class="pilar-text" style="margin-bottom: 0;">Por eso armamos un lugar donde ver los precios del mes, encontrar quién vende o quién hace el trabajo y calcular una obra, todo junto.</p>
  </div>
  </div>
 
- <div class="section-heading-center" style="margin-bottom: 1.5rem;">
- <div class="subheading-accent">Nuestra Propuesta de Valor</div>
- <h2 class="section-title">El núcleo de innovación de NEXOBRA</h2>
- <p class="section-desc">Resolvemos el proceso analógico, lento y fragmentado de cotización de materiales en tres pilares fundamentales:</p>
+ <div class="section-heading-center about-sec">
+ <h2 class="section-title">Qué podés hacer</h2>
  </div>
-
  <div class="pilares-grid">
- <div class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">1. Indexación Inteligente por Tags</h3>
- <p class="pilar-text">Eliminamos la disparidad entre nombres comerciales, marcas y nomenclaturas técnicas. Nuestro motor asocia términos coloquiales como <em>"durlock"</em>, <em>"ceresita"</em> o <em>"sintenax"</em> con el material técnico exacto de la base de datos.
- </p>
- </div>
- <div class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">2. Dualidad Venta vs. Cómputo</h3>
- <p class="pilar-text">Consultá tanto el precio comercial por bulto/envase (bolsa, lata, barra, rollo) como el valor por unidad de cómputo métrico (m², m³, ml, kg), agilizando el cálculo de rendimientos y presupuestos de obra.
- </p>
- </div>
- <div class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">3. Red Colaborativa de Proveedores</h3>
- <p class="pilar-text">Construimos un mapa de precios transparente en tiempo real. Los corralones y proveedores regionales cargan sus listas actualizadas, permitiendo a los usuarios calcular valores promedio representativos, comparar alternativas y elegir la opción óptima para su obra.
- </p>
- </div>
- </div>
-
- <div class="pilares-grid" style="margin-top: 1.5rem;">
- <div class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">Para Profesionales y Constructores</h3>
- <p class="pilar-text">Subí tu cómputo en Excel, cotizá con precios promedio actualizados de tu zona o elegí proveedores específicos para armar presupuestos ejecutivos al instante.
- </p>
- </div>
- <div class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">Para Corralones y Proveedores</h3>
- <p class="pilar-text">Digitalizá tu catálogo de precios, ganá visibilidad geográfica ante profesionales de tu región y conectá de forma directa con obras en ejecución.
- </p>
- </div>
- </div>
-
- <hr style="margin: 3rem 0; border: none; border-top: 1px solid var(--border-light, #eee);">
-
- <!-- CÓMO SE CALCULA EL VALOR -->
- <div class="section-heading-center" style="margin-bottom: 1.5rem;">
- <div class="subheading-accent">Transparencia de datos</div>
- <h2 class="section-title">Cómo se calcula el valor</h2>
- <p class="section-desc">De dónde sale cada precio actualizado y qué fórmula usamos.</p>
- </div>
-
- <div class="pilares-grid" style="margin-bottom: 2rem;">
  <article class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">Precio de referencia NEXOBRA</h3>
- <p class="pilar-text">Parte de un precio y mes base. Mostramos el factor acumulado y la fórmula: <strong>precio base × factor de actualización</strong>.</p>
+ <h3 class="pilar-title">Ver precios</h3>
+ <p class="pilar-text">El precio de referencia de cada material, mes a mes, y lo que cobra cada comercio de la zona.</p>
  </article>
  <article class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">Índices con vigencia visible</h3>
- <p class="pilar-text">Los índices se cargan y validan mes a mes. Cada actualización queda identificada por su fuente, período y fecha de publicación.</p>
+ <h3 class="pilar-title">Encontrar quién</h3>
+ <p class="pilar-text">Corralones, oficios y profesionales cerca tuyo, con reseñas y WhatsApp directo.</p>
  </article>
  <article class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">Ofertas de proveedores locales</h3>
- <p class="pilar-text">Cuando estén disponibles, se mostrarán separadas del promedio, con proveedor, sucursal, fecha informada y disponibilidad a confirmar.</p>
+ <h3 class="pilar-title">Calcular tu obra</h3>
+ <p class="pilar-text">Qué materiales comprar, cuántos y cuánto sale, con la mano de obra.</p>
  </article>
  </div>
 
+ <div class="comunidad-en-mapa comunidad-en-about" id="comunidad">
+ <div class="comunidad-card">
+ <div class="comunidad-txt">
+ <span class="comunidad-et"><svg class="comunidad-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 15c.9-.6 1.9-.9 3-.9 2.2 0 3.9 1.3 4.5 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Precios de la comunidad</span>
+ <h2 id="comunidad-tit">Los índices de la construcción, armados entre todos</h2>
+ <p>NEXOBRA arranca con precios de referencia propios: análisis de precios por tarea, IPC y jornales UOCRA. Pero la idea es otra: que cada comercio que carga sus precios, cada vecino que cuenta lo que pagó y cada prestador que oferta un trabajo vayan afinando los números. Así los índices dejan de ser nuestros y pasan a ser de la comunidad: más reales y de tu zona.</p>
+ </div>
+ <ol class="comunidad-pasos">
+ <li><b>Arrancamos nosotros</b><span>Referencias calculadas y trazables, mes a mes.</span></li>
+ <li><b>Suman los comercios</b><span>Sus precios de mostrador, en el mapa y el catálogo.</span></li>
+ <li><b>Sumás vos</b><span>Lo que pagaste, lo que cobrás, cómo te fue.</span></li>
+ </ol>
+ <div class="comunidad-acc">
+ <button type="button" class="btn-computo" onclick="window.nexoBraApp.abrirAportar()" data-modos="visitante usuario profesional oficio">Contá un precio que viste</button>
+ <button type="button" class="btn-action-drawer btn-copy" data-goto-view="trabajos" data-modos="visitante usuario">Pedí presupuesto</button>
+ <button type="button" class="btn-computo" data-accion-modo="negocio" data-modos="materiales">Cargá tus precios</button>
+ </div>
+ </div>
+ </div>
+
+ <div class="section-heading-center about-sec">
+ <div class="subheading-accent">Transparencia</div>
+ <h2 class="section-title" id="como-se-calcula">Cómo calculamos los precios</h2>
+ <p class="section-desc">Cada precio muestra su mes y de dónde sale.</p>
+ </div>
  <div class="ipc-explainer">
  <div class="ipc-explainer-text">
- <h3 class="pilar-title">El proceso, paso a paso</h3>
- <p class="pilar-text">Cada mes, NEXOBRA calcula el precio de referencia de cada material de dos maneras posibles, según qué dato haya disponible:
- </p>
- <p class="pilar-text">
- <strong>1) Precio de mercado real:</strong> si <strong>3 o más proveedores distintos</strong> cargaron precio para ese material en el mes en cuestión, tomamos la <strong>mediana</strong> de esos valores — el precio que realmente está cobrando el mercado en tu zona de proveedores activos.
- </p>
- <p class="pilar-text">
- <strong>2) Proyección por IPC:</strong> si no hay suficientes proveedores cargando ese material todavía, tomamos los índices de precios al consumidor que publica el INDEC para la <strong>Zona Noreste (NEA)</strong>, sacamos su promedio, y proyectamos el último precio real conocido (de mercado o el precio base original) con la fórmula:
- </p>
- <p class="pilar-text" style="font-weight: 600; padding: 10px 14px; background: rgba(245,176,0,0.12); border-radius: 8px; display: inline-block;">
- precio actualizado = precio base × (índice del mes elegido ÷ índice del mes base)
- </p>
- <p class="pilar-text">Con el tiempo, a medida que más proveedores reales carguen precios, cada vez más materiales van a depender del mercado real en vez de la proyección por IPC.
- </p>
- <p class="pilar-text">La mano de obra funciona distinto: los jornales de UOCRA Zona A ya vienen expresados en pesos mes a mes, así que no hace falta ningún factor — se toma el valor directo del mes elegido.
- </p>
- <p class="pilar-text">Elegí un mes desde el catálogo o la sección de Mano de Obra, o hacé clic sobre un punto del gráfico para ver cómo cambia el índice.</p>
+ <ol class="about-pasos">
+ <li><b>Precio del mercado.</b> Si 3 o más comercios cargaron precio para un material en el mes, mostramos el del medio (la mediana): lo que cobra el mercado de verdad.</li>
+ <li><b>Actualización por índice.</b> Si todavía no hay suficientes, tomamos el último precio conocido y lo actualizamos con el índice de precios del INDEC para el NEA: <span class="about-formula">precio del mes = precio base × (índice del mes ÷ índice del mes base)</span></li>
+ <li><b>Mano de obra.</b> Sale directo de los jornales UOCRA (Zona A) de cada mes.</li>
+ </ol>
+ <p class="pilar-text">Todos los precios son <b>sin IVA ni otros impuestos, sin cargas sociales y sin flete</b>. En el gráfico ves cómo viene el índice: tocá un punto para ver el mes.</p>
  </div>
  <div class="ipc-chart-wrapper">
- <canvas id="ipc-evolution-chart" height="220"></canvas>
+ <canvas id="ipc-evolution-chart" height="220" role="img" aria-label="Evolución del índice de precios de materiales"></canvas>
  </div>
  </div>
 
- <div class="section-heading-center" style="margin: 2.5rem 0 1.5rem;">
- <div class="subheading-accent">Ejemplos de aplicación</div>
- <h2 class="section-title" style="font-size: 1.5rem;">Cómo se ve esto en la práctica</h2>
+ <div class="about-no">
+ <h2 class="about-no-tit">Lo que no hacemos</h2>
+ <p>No vendemos materiales, no cobramos comisión y no garantizamos stock: te conectamos directo con cada comercio. Confirmá siempre el precio antes de comprar.</p>
  </div>
 
- <div class="pilares-grid">
- <article class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">Ejemplo: precio de mercado</h3>
- <p class="pilar-text">5 proveedores cargaron cemento este mes, con precios entre $17.000 y $18.500. Como son 3 o más, NEXOBRA muestra la <strong>mediana</strong> de esos valores como precio de referencia — no un promedio de NEXOBRA "inventado", sino lo que el mercado real está cobrando.</p>
- </article>
- <article class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">Ejemplo: proyección por IPC</h3>
- <p class="pilar-text">Un material puntual (ej: un caño de PVC de una medida poco común) todavía no tiene 3 proveedores cargándolo. NEXOBRA toma el último precio real conocido y lo ajusta según cuánto subió el IPC desde ese mes hasta hoy.</p>
- </article>
- <article class="pilar-card">
- <div class="pilar-icon-box"></div>
- <h3 class="pilar-title">Ejemplo: comparar un proveedor puntual</h3>
- <p class="pilar-text">Un proveedor cerca tuyo tiene el hierro un 12% más barato que la referencia de la zona. Podés verlo en el catálogo (activando "Comparar con proveedores cercanos") o en el mapa, y elegirlo directamente para tu presupuesto.</p>
- </article>
+ <div class="trb-cta about-cta">
+ <div><b>¿Querés sumar tu negocio o tenés una sugerencia?</b><span>Escribinos o mirá qué gana tu negocio en NEXOBRA.</span></div>
+ <div class="about-cta-acc"><a href="/para-comercios" class="btn-computo" data-goto-view="comercios">Para comercios</a><a href="/contacto" class="btn-action-drawer btn-copy" data-goto-view="contact">Contacto</a></div>
  </div>
-
- <p class="pilar-text nx-aviso nx-aviso-info" role="note" style="margin-top: 1.5rem;"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Fuente: INDEC (IPC, Zona Noreste), UOCRA (Zona A), y los precios reales cargados por proveedores verificados en NEXOBRA. Todos los valores son orientativos, no incluyen impuestos, cargas sociales ni flete. Confirmá siempre el precio final, la disponibilidad y las condiciones con el proveedor.</span>
- </p>
- <div class="nx-aviso nx-aviso-comunidad" role="note"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="8" cy="9" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M13.5 15c.9-.6 1.9-.9 3-.9 2.2 0 3.9 1.3 4.5 3.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><div><b>Los índices los construimos entre todos.</b> NEXOBRA arranca con referencias propias (análisis de precios, IPC y UOCRA). A medida que los comercios cargan sus precios, los usuarios cuentan lo que pagaron y los prestadores ofertan en Pedí presupuesto, los índices pasan a ser de la comunidad: cada vez más reales y más de tu zona.</div></div>
  </div>
  </div>
 
@@ -1985,16 +1839,21 @@
  <div id="providers-directory-view" class="view-section" style="display: none;">
  <div class="container" style="padding: 2rem 1.5rem 4rem;">
  <h2 class="catalog-title">Proveedores</h2>
- <p class="catalog-subtitle">Corralones, ferreterías y profesionales de la construcción cerca tuyo — con o sin precios de materiales cargados.</p>
- <button type="button" class="guia-link" data-guide-section="proveedores">¿Cómo funciona?</button>
+ <!-- (09/12) Pedido de Matías: Proveedores en tres grupos (js/map.js setDirectoryGrupo). -->
+ <div class="dir-grupos" role="tablist" aria-label="Tipo de proveedor">
+ <button type="button" class="dir-grupo" role="tab" data-dir-tab="materiales" aria-selected="true" aria-controls="directory-cards-container">Materiales</button>
+ <button type="button" class="dir-grupo" role="tab" data-dir-tab="oficios" aria-selected="false" tabindex="-1" aria-controls="directory-cards-container">Oficios</button>
+ <button type="button" class="dir-grupo" role="tab" data-dir-tab="profesionales" aria-selected="false" tabindex="-1" aria-controls="directory-cards-container">Profesionales</button>
+ </div>
+ <p class="catalog-subtitle" id="directory-subtitle">Corralones, ferreterías, pinturerías, alquiler de equipos y demás comercios de la zona.</p>
 
- <!-- (07/12) Pedí presupuesto, abierto a todos -->
- <div class="trb-cta">
- <div><b>¿Necesitás un albañil, un pintor o un techista?</b><span>Publicá el trabajo con sus medidas y fotos, y los de tu zona te mandan su precio.</span></div>
+ <!-- Un solo llamado por grupo -->
+ <div class="trb-cta" data-dir-solo="oficios" hidden>
+ <div><b>¿No sabés a quién llamar?</b><span>Publicá el trabajo con sus medidas y fotos, y los de tu zona te mandan su precio.</span></div>
  <button type="button" class="btn-computo" data-goto-view="trabajos">Pedí presupuesto</button>
  </div>
- <div class="trb-cta">
- <div><b>¿Necesitás alquilar un equipo?</b><span>Contenedores, volquetes, retroexcavadoras, baños químicos: precios por hora, día, semana o mes.</span></div>
+ <div class="trb-cta" data-dir-solo="materiales">
+ <div><b>¿Necesitás alquilar un equipo?</b><span>Contenedores, volquetes, máquinas y baños químicos, por hora, día, semana o mes.</span></div>
  <button type="button" class="btn-computo" data-goto-view="alquiler">Alquiler de equipos</button>
  </div>
 
@@ -3368,64 +3227,41 @@
  <div class="toast-container" id="toast-container"></div>
 
  <!-- FOOTER -->
+ <!-- (09/12) Pie reorganizado (pedido de Matías: "tiene demasiadas cosas"). Tres columnas: marca y contacto,
+      precios (links que lee Google) y NEXOBRA. Lo de "Transparencia" quedó en "Cómo calculamos los precios". -->
  <footer class="footer">
  <div class="container">
- <div class="footer-grid">
+ <div class="footer-grid footer-grid-3">
  <div class="footer-brand">
- <div class="brand-name" style="margin-bottom: 8px;">NEX<span class="accent">OBRA</span></div>
- <p>Planificador de obra: el nexo entre tu obra y los proveedores de tu zona. Precios de referencia trazables, cálculo por tarea y pedidos directos a corralones, sin intermediación en la compra.
- </p>
- <p style="margin-top: 10px; font-size: .75rem; font-weight:700; text-transform:uppercase; width: 160px; text-align: left; text-align-last: justify;">Parte del ecosistema
- </p>
- <a href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener" style="display:inline-block; margin-top: 6px;">
- <img src="/assets/hidear-logo.png" alt="HIDEAR Construcciones" style="width: 160px; height: auto; filter: brightness(0) invert(1);">
- </a>
- </div>
- <div class="footer-col">
- <h5>NEXOBRA</h5>
- <ul class="footer-links">
- <li><button type="button" data-goto-view="about">Quiénes somos</button></li>
- <li><button type="button" data-goto-view="guide">Guía de uso</button></li>
- <li><button type="button" data-goto-view="contact">Contacto</button></li>
- <li><button type="button" id="footer-btn-sumate">Sumá tu negocio</button></li>
- <li><a href="/para-comercios" data-goto-view="comercios">Para comercios</a></li>
- </ul>
+ <div class="brand-name">NEX<span class="accent">OBRA</span></div>
+ <p>Precios de materiales, proveedores y presupuestos de obra de tu zona, en un solo lugar.</p>
+ <p class="footer-contacto"><a href="mailto:nexobra.info@gmail.com">nexobra.info@gmail.com</a></p>
+ <a class="footer-hidear" href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener"><span>Parte del ecosistema</span><img src="/assets/hidear-logo.png" alt="HIDEAR Construcciones" width="120"></a>
  </div>
  <div class="footer-col">
  <h5>Precios</h5>
  <ul class="footer-links footer-links-a">
  <li><a href="/precios">Precios de materiales</a></li>
- <li><a href="/alquiler-de-equipos">Alquiler de equipos</a></li>
  <li><a href="/precios/cemento">Precio del cemento</a></li>
  <li><a href="/precios/ladrillos">Precio de los ladrillos</a></li>
  <li><a href="/precios/hierro">Precio del hierro</a></li>
  <li><a href="/cuanto-cuesta/contrapiso">Cuánto cuesta un contrapiso</a></li>
- <li><a href="/cuanto-cuesta/revoque-interior">Cuánto cuesta un revoque</a></li>
  </ul>
  </div>
  <div class="footer-col">
- <h5>Transparencia</h5>
- <ul>
- <li>• Precio, mes y fuente base</li>
- <li>• Factor y fórmula visibles</li>
- <li>• UOCRA solo para mano de obra</li>
- <li>• Fecha de actualización informada</li>
- </ul>
- </div>
- <div class="footer-col">
- <h5>Contacto</h5>
- <ul>
- <li>• Sugerencias y consultas:</li>
- <li><a href="mailto:nexobra.info@gmail.com" style="color: inherit; text-decoration: underline;">nexobra.info@gmail.com</a></li>
+ <h5>NEXOBRA</h5>
+ <ul class="footer-links">
+ <li><a href="/quienes-somos" data-goto-view="about">Quiénes somos</a></li>
+ <li><a href="/quienes-somos#como-se-calcula" data-goto-view="about" data-ir-a="como-se-calcula">Cómo calculamos los precios</a></li>
+ <li><a href="/guia-de-uso" data-goto-view="guide">Guía de uso</a></li>
+ <li><a href="/para-comercios" data-goto-view="comercios">Para comercios</a></li>
+ <li><a href="/contacto" data-goto-view="contact">Contacto</a></li>
  </ul>
  </div>
  </div>
  <div class="footer-bottom">
- &copy; 2026 NEXOBRA • Todos los derechos reservados. Desarrollado para profesionales y constructores.
- <br>
- <a href="/privacidad" style="color: inherit; text-decoration: underline;">Política de Privacidad</a>
- &nbsp;·&nbsp;
- <a href="/terminos" style="color: inherit; text-decoration: underline;">Términos y Condiciones</a>
+ <p>NEXOBRA no vende materiales ni garantiza stock: te muestra precios para comparar y te conecta directo con cada comercio. Los precios son de referencia: confirmalos antes de comprar.</p>
+ <p>&copy; 2026 NEXOBRA · <a href="/privacidad">Privacidad</a> · <a href="/terminos">Términos y condiciones</a></p>
  </div>
  </div>
  </footer>
