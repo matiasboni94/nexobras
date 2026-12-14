@@ -102,6 +102,12 @@ const ROUTES = {
     description: 'Aparecé en el mapa con poner tu ciudad, recibí pedidos con cantidades por WhatsApp, cargá tus precios y mirá quién te busca. Gratis durante el lanzamiento.',
     index: true, priority: '0.6'
   },
+  // (09/12) Instalá NEXOBRA como app
+  '/app': {
+    title: 'Instalá NEXOBRA en tu celular o tu compu | NEXOBRA',
+    description: 'NEXOBRA se instala como app en Android, iPhone, Windows y Mac: se abre desde su ícono, a pantalla completa, y se actualiza sola.',
+    index: true, priority: '0.4'
+  },
   '/mi-cuenta': { title: 'Mi perfil | NEXOBRA', index: false },
   '/mis-presupuestos': { title: 'Listas anteriores (Mi Cómputo) | NEXOBRA', index: false },
   '/mis-presupuestos-de-obra': { title: 'Mis presupuestos | NEXOBRA', index: false },
@@ -270,7 +276,7 @@ function ldInicio(origin) {
     {
       '@context': 'https://schema.org', '@type': 'Organization', name: 'NEXOBRA', url: `${origin}/`, logo: `${origin}/assets/icon-512.png`,
       description: 'Precios de materiales de construcción, proveedores y presupuestos de obra de Oberá y Misiones.',
-      email: 'nexobra.info@gmail.com', areaServed: 'Misiones, Argentina',
+      email: 'contacto@nexobra.com.ar', areaServed: 'Misiones, Argentina',
       parentOrganization: { '@type': 'Organization', name: 'HIDEAR Construcciones', url: 'https://www.hidearconstrucciones.com.ar/' }
     }
   ];
@@ -321,8 +327,10 @@ async function serveProvider(request, env, slug) {
 
 async function serveMaterial(request, env, id, slugGiven) {
   try {
-    const rows = await supabaseGet(`materials?id=eq.${encodeURIComponent(id)}&active=eq.true`
-      + `&select=id,denomination,rubro,category,sale_unit`);
+    const base = `materials?id=eq.${encodeURIComponent(id)}&active=eq.true&select=id,denomination,rubro,category,sale_unit`;
+    // (14/12, Ronda 1) imagen_v (migración 073); si todavía no existe la columna, como antes
+    let rows;
+    try { rows = await supabaseGet(base + ',imagen_v'); } catch (e) { rows = await supabaseGet(base); }
     const m = Array.isArray(rows) ? rows[0] : null;
     if (!m) return servePage(request, env, NOT_FOUND_META, 404);
     const canonical = materialPath(m.id, m.denomination);
@@ -332,18 +340,20 @@ async function serveMaterial(request, env, id, slugGiven) {
     if (url.pathname !== canonical) {
       return Response.redirect(`${url.origin}${canonical}${url.search}`, 301);
     }
+    const imgMeta = m.imagen_v ? `${url.origin}/img/m/${m.id}-800.webp?v=${m.imagen_v}` : undefined;
     // (07/12, Ronda C) Precio y mes en el título, y el bloque con el resumen
     try {
       const datos = await SEO.rpc(SUPABASE_URL, SUPABASE_ANON_KEY, 'seo_precios', { p_ids: [m.id], p_rubro: null, p_categoria: null, p_buscar: null, p_limite: 1 });
       if (Array.isArray(datos) && datos[0]) {
         const b = SEO.bloqueMaterial(url.origin, datos[0]);
-        return servePage(request, env, { ...b.meta, ssr: { tipo: 'material', html: b.html, ld: b.ld } });
+        return servePage(request, env, { ...b.meta, image: imgMeta, ssr: { tipo: 'material', html: b.html, ld: b.ld } });
       }
     } catch (e) { /* sin la migración 067 o Supabase caído: como antes */ }
     return servePage(request, env, {
       title: `${m.denomination}: precio de referencia | NEXOBRA`,
       description: `Precio de referencia de ${m.denomination} (${[m.rubro, m.category].filter(Boolean).join(' · ')}), actualizado mes a mes y trazable, y ofertas de proveedores locales en NEXOBRA.`,
       canonical,
+      image: imgMeta,
     });
   } catch (err) {
     return servePage(request, env, {});
@@ -419,6 +429,38 @@ async function sitemapXml(origin) {
   } catch (err) { /* sin materiales si Supabase no responde */ }
   const body = urls.map(u => `  <url><loc>${escapeHtml(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}${u.priority ? `<priority>${u.priority}</priority>` : ''}</url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}
+
+// (14/12, Ronda 1) /img/m/<ID>-<240|800>.webp y /img/a/<uuid>-240.webp: se piden a Supabase Storage
+// una sola vez y quedan en la caché de Cloudflare (así no se gasta el tráfico de Supabase). La versión
+// (?v=) cambia cada vez que el admin reemplaza la imagen, por eso se pueden guardar un año.
+const IMG_BUCKETS = { m: 'materiales', a: 'anuncios' };
+async function serveImagen(request, url, ctx, env) {
+  const m = url.pathname.match(/^\/img\/([ma])\/([A-Za-z0-9-]{3,60})-(240|800)\.webp$/);
+  if (!m || (m[1] === 'a' && m[3] !== '240')) return new Response('No encontrado', { status: 404, headers: { 'Cache-Control': 'public, max-age=300' } });
+  const conVersion = /^\d{1,6}$/.test(url.searchParams.get('v') || '');
+  const cache = (typeof caches !== 'undefined' && caches.default) || null;
+  const clave = new Request(`${url.origin}${url.pathname}${conVersion ? '?v=' + url.searchParams.get('v') : ''}`, { method: 'GET' });
+  try {
+    const guardada = cache ? await cache.match(clave) : null;
+    if (guardada) return request.method === 'HEAD' ? new Response(null, guardada) : guardada;
+  } catch (e) { /* sin caché: se pide a Supabase */ }
+  let origen;
+  try {
+    origen = await fetch(`${(env && env.IMG_ORIGEN_PRUEBA) || SUPABASE_URL}/storage/v1/object/public/${IMG_BUCKETS[m[1]]}/${m[2]}-${m[3]}.webp`, { cf: { cacheTtl: 86400, cacheEverything: true } });
+  } catch (e) {
+    return new Response('No disponible', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!origen.ok) return new Response('No encontrado', { status: 404, headers: { 'Cache-Control': 'public, max-age=300' } });
+  const res = new Response(origen.body, {
+    headers: {
+      'Content-Type': 'image/webp',
+      'Cache-Control': conVersion ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+  if (cache && ctx && ctx.waitUntil) ctx.waitUntil(cache.put(clave, res.clone()).catch(() => {}));
+  return res;
 }
 
 // (22/11, seguridad) Headers de seguridad para las respuestas del Worker. Los
@@ -565,8 +607,8 @@ async function leerTicket(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
-    return withSecurityHeaders(await handleRequest(request, env));
+  async fetch(request, env, ctx) {
+    return withSecurityHeaders(await handleRequest(request, env, ctx));
   },
 };
 
@@ -583,7 +625,7 @@ function redireccionDominio(url) {
   return null;
 }
 
-async function handleRequest(request, env) {
+async function handleRequest(request, env, ctx) {
   {
     const url = new URL(request.url);
     const path = url.pathname;
@@ -597,6 +639,9 @@ async function handleRequest(request, env) {
     }
 
     if (request.method !== 'GET' && request.method !== 'HEAD') return env.ASSETS.fetch(request);
+
+    // (14/12, Ronda 1) Imágenes de materiales y logos de la franja (migración 073)
+    if (path.startsWith('/img/')) return serveImagen(request, url, ctx, env);
 
     if (path === '/robots.txt') {
       return new Response(robotsTxt(url.origin), { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=86400' } });

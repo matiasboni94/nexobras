@@ -194,6 +194,7 @@
  <button class="mobile-menu-link mobile-menu-sublink" data-nav="proveedores-profesionales" data-goto-view="providers-directory" data-dir-grupo="profesionales">Profesionales</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-costo-m2" data-modos="visitante usuario profesional" data-nav="costo-m2" data-goto-view="costo-m2">Costo por m²</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-guia" data-nav="guide">Guía de uso</button>
+ <button class="mobile-menu-link mobile-menu-app solo-navegador" id="mobile-nav-btn-app" data-nav="app" data-goto-view="app" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>Instalá la app</button>
  <button class="mobile-menu-link mobile-menu-cta" id="mobile-nav-btn-sumate" data-modos="visitante" type="button">Sumá tu negocio</button>
  <div class="mobile-menu-secondary">
  <button class="mobile-menu-link" id="mobile-nav-btn-quienes-somos" data-nav="about">Quiénes Somos</button>
@@ -360,6 +361,8 @@
  <span class="pc-ir">Ver tus números <span aria-hidden="true">→</span></span>
  </button>
  </div>
+ <!-- (14/12, Ronda 1) Franja rotativa: hasta 5 avisos debajo de las 3 tarjetas fijas (js/franja.js, migración 073). Se administra en Admin › Franja del inicio. -->
+ <section id="franja-inicio" class="franja" aria-roledescription="carrusel" aria-label="Novedades y avisos" hidden></section>
  <div class="portada-cuenta anim d5" data-modos="visitante">
  <div><h2>Con tu cuenta gratis, además</h2><p>La Calculadora de Obra, tu presupuesto guardado, pedidos a los corralones por WhatsApp y alertas de precio.</p></div>
  <button type="button" class="portada-cuenta-btn" data-accion-modo="registro">Crear cuenta gratis</button>
@@ -1208,6 +1211,43 @@
 
  <!-- (08/12) PARA COMERCIOS (/para-comercios): qué gana un corralón, ferretería, oficio o alquiler
       de equipos al sumarse. Contenido fijo (lo lee Google). Base para captar comercios. -->
+ <!-- (09/12) Instalá NEXOBRA: la web como app en Android, Windows/Mac y iPhone (js/instalar.js). Se actualiza sola. -->
+ <div id="app-view" class="view-section" style="display: none;">
+ <div class="container app-instalar" style="padding-top: 1.5rem; padding-bottom: 3rem;">
+ <section class="app-hero">
+ <h2 class="catalog-title">Instalá NEXOBRA</h2>
+ <p class="app-lead">Usala como una app en tu celular o en tu compu: se abre desde su ícono, a pantalla completa, y casi no ocupa espacio. <strong>Se actualiza sola</strong> cada vez que publicamos mejoras: no tenés que volver a descargar nada.</p>
+ <div id="app-estado" class="app-estado" aria-live="polite"></div>
+ </section>
+ <section class="app-sec" id="app-pasos" aria-labelledby="app-pasos-tit">
+ <h3 id="app-pasos-tit" class="app-h">Cómo se instala</h3>
+ <div class="app-plat" data-plat="android">
+ <span class="app-plat-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg></span>
+ <div><h4>Celular Android</h4>
+ <ol><li>Abrí <b>nexobra.com.ar</b> en Chrome (o en el navegador de Samsung).</li><li>Tocá <b>Instalar NEXOBRA</b> arriba, o el menú <b>⋮</b> › <b>Instalar app</b> (en algunos dice «Agregar a la pantalla principal»).</li><li>Listo: queda el ícono de NEXOBRA con tus otras apps.</li></ol>
+ <p id="app-apk" class="app-apk" hidden>¿Preferís el archivo? <a href="#" download>Descargar el archivo para Android</a>. Al abrirlo, el celular te pide permiso para instalar apps de fuera de la tienda.</p>
+ </div>
+ </div>
+ <div class="app-plat" data-plat="windows">
+ <span class="app-plat-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></span>
+ <div><h4>Compu con Windows o Mac</h4>
+ <ol><li>Abrí <b>nexobra.com.ar</b> en Edge o Chrome.</li><li>Tocá <b>Instalar NEXOBRA</b> arriba, o el ícono de instalar que aparece a la derecha de la barra de direcciones.</li><li>Queda en el menú de inicio y la podés anclar a la barra de tareas.</li></ol>
+ </div>
+ </div>
+ <div class="app-plat" data-plat="iphone">
+ <span class="app-plat-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg></span>
+ <div><h4>iPhone o iPad</h4>
+ <ol><li>Abrí <b>nexobra.com.ar</b> en Safari.</li><li>Tocá el botón <b>Compartir</b> (el cuadrado con la flecha para arriba).</li><li>Elegí <b>Agregar a inicio</b> y después <b>Agregar</b>.</li></ol>
+ </div>
+ </div>
+ </section>
+ <section class="app-sec" aria-labelledby="app-act-tit">
+ <h3 id="app-act-tit" class="app-h">¿Cómo se actualiza?</h3>
+ <p class="app-texto">La app abre siempre nexobra.com.ar, así que tiene lo mismo que la web y con tu misma cuenta. Cuando publicamos una versión nueva, al abrirla te aparece el aviso «Hay una versión nueva» con el botón <b>Actualizar</b>. Si no tenés conexión, abre lo último que viste.</p>
+ </section>
+ </div>
+ </div>
+
  <div id="comercios-view" class="view-section" style="display: none;">
  <div class="container pcom" style="padding-top: 1.5rem; padding-bottom: 3rem;">
  <section class="pcom-hero">
@@ -1920,7 +1960,7 @@
  <div class="contact-info-icon"></div>
  <div>
  <h4>Contacto</h4>
- <p>Email: <a href="mailto:nexobra.info@gmail.com">nexobra.info@gmail.com</a></p>
+ <p>Email: <a href="mailto:contacto@nexobra.com.ar">contacto@nexobra.com.ar</a></p>
  </div>
  </div>
  </div>
@@ -2613,6 +2653,9 @@
  <button type="button" class="admin-menu-card" data-admin-go="pendientes"><strong>Pendientes</strong><span>Proveedores y precios para aprobar, reclamos de fichas y reseñas reportadas.</span><em class="admin-menu-badge" id="admin-menu-badge-pendientes" hidden></em></button>
  <button type="button" class="admin-menu-card" data-admin-go="indices"><strong>Índices y precios base</strong><span>Cargar IPC y UOCRA del mes, y actualizar precios base desde Excel.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="materiales"><strong>Materiales</strong><span>Editor del catálogo y sugerencias técnicas de proveedores.</span><em class="admin-menu-badge" id="admin-menu-badge-materiales" hidden></em></button>
+ <!-- (14/12, Ronda 1) migración 073 -->
+ <button type="button" class="admin-menu-card" data-admin-go="imagenes"><strong>Imágenes de materiales</strong><span>Subir de una vez la carpeta de imágenes y ver qué materiales todavía no tienen.</span></button>
+ <button type="button" class="admin-menu-card" data-admin-go="franja"><strong>Franja del inicio</strong><span>Los avisos que rotan debajo de las tarjetas del inicio: propios, de instituciones y (más adelante) pagos.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="proveedores"><strong>Proveedores</strong><span>Crear y editar fichas, cargar precios, importar Excel y transferir.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="relevamiento"><strong>Relevamiento de precios</strong><span>Canasta para pedir presupuesto a corralones y precios de la zona.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="apus"><strong>APUs de la Calculadora</strong><span>Revisar, describir y habilitar tareas.</span></button>
@@ -2733,6 +2776,9 @@
 
  <div id="admin-material-editor" style="display:none; margin-top: 18px; border-top: 2px solid var(--brand-yellow); padding-top: 16px;">
  <h4 style="margin-bottom: 12px;">Editando: <code id="admin-edit-id"></code></h4>
+ <!-- (14/12, Ronda 1) Imagen del material (js/admin-imagenes.js, migración 073) -->
+ <h5 style="margin: 0 0 8px; font-size:.875rem;">Imagen</h5>
+ <div id="admin-edit-imagen" class="adm-img-bloque"></div>
  <div class="excel-config-grid">
  <div class="config-field">
  <label for="admin-edit-denominacion">Denominación</label>
@@ -3185,6 +3231,15 @@
  <summary>Interesados en el lanzamiento</summary>
  <div class="provider-section-body" id="pd-int-root"></div>
  </details>
+ <!-- (14/12, Ronda 1) Imágenes de materiales y franja del inicio (js/admin-imagenes.js, js/admin-anuncios.js, migración 073) -->
+ <details class="provider-section" open data-admin-page="imagenes">
+ <summary>Imágenes de materiales: carga masiva</summary>
+ <div class="provider-section-body" id="admin-img-root"></div>
+ </details>
+ <details class="provider-section" open data-admin-page="franja">
+ <summary>Franja del inicio</summary>
+ <div class="provider-section-body" id="admin-anuncios-root"></div>
+ </details>
  <details class="provider-section" open data-admin-page="historial">
  <summary>Historial de cambios</summary>
  <div class="provider-section-body" id="pd-hist-root"></div>
@@ -3237,6 +3292,7 @@
  <a href="/guia-de-uso" data-goto-view="guide">Guía de uso</a>
  <a href="/para-comercios" data-goto-view="comercios">Para comercios</a>
  <a href="/contacto" data-goto-view="contact">Contacto</a>
+ <a href="/app" data-goto-view="app" class="solo-navegador">La app</a>
  </nav>
  <a class="footer-hidear" href="https://www.hidearconstrucciones.com.ar/" target="_blank" rel="noopener"><span>Un desarrollo de</span><img src="/assets/hidear-logo.png" alt="HIDEAR Construcciones" width="96"></a>
  </div>
