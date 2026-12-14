@@ -201,6 +201,7 @@ export async function openMaterialEditor(materialId) {
  .eq('material_id', materialId);
 
  adminState.editingMaterial = { material, saleBase, measurementBase };
+ import('./admin-imagenes.js').then(m => m.bloqueEditor(material)).catch(() => {}); // (14/12, Ronda 1)
 
  document.getElementById('admin-edit-id').textContent = material.id;
  document.getElementById('admin-edit-denominacion').value = material.denomination || '';
@@ -998,6 +999,9 @@ const ADMIN_PAGES = {
  planes: { title: 'Cuentas y planes', subtitle: 'Exigir verificación, límites, cupos por plan, pruebas y planes de cada cuenta.', load: () => { import('./admin-cuentas.js').then(m => m.cargarCuentasYPlanes()); } },
  aportes: { title: 'Aportes de precios', subtitle: 'Precios que informó la comunidad: revisar, publicar o rechazar.', load: () => { import('./admin-cuentas.js').then(m => m.cargarAportesAdmin()); } },
  historial: { title: 'Historial de cambios', subtitle: 'Cambios en los datos de referencia, con restaurar.', load: () => { PanelDatos.cargarHistorial(); } },
+ // (14/12, Ronda 1) migración 073
+ imagenes: { title: 'Imágenes de materiales', subtitle: 'Carga masiva desde tu carpeta y materiales que todavía no tienen imagen.', load: () => { import('./admin-imagenes.js').then(m => m.cargarImagenesMasivas()); } },
+ franja: { title: 'Franja del inicio', subtitle: 'Avisos que rotan debajo de las tarjetas del inicio (máximo 5 a la vez).', load: () => { import('./admin-anuncios.js').then(m => m.cargarAnuncios()); } },
 };
 const adminPagesLoaded = new Set();
 

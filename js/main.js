@@ -41,6 +41,7 @@ import * as Pricing from './pricing.js';
 import * as Provider from './provider.js';
 import * as ST from './state.js';
 import * as Instalar from './instalar.js'; // (09/12) Instalá NEXOBRA
+import * as Franja from './franja.js'; // (14/12, Ronda 1) franja rotativa del inicio
 
  /**
  * Modo claro/oscuro. Por defecto sigue la preferencia del sistema (ver el
@@ -511,6 +512,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  return;
  }
  Modo.initModo(); // (24/11-f) color, menú e inicio según el perfil
+ Franja.iniciar(); // (14/12, Ronda 1) avisos debajo de las 3 tarjetas del inicio (migración 073)
  const apuShareToken = new URLSearchParams(window.location.search).get('apu_share');
  if (apuShareToken) {
  Apu.renderSharedApuBudget(apuShareToken);
@@ -998,7 +1000,7 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  status.style.display = 'block';
  contactForm.reset();
  } catch (err) {
- status.textContent = 'No se pudo enviar el mensaje. Probá de nuevo o escribinos directo a nexobra.info@gmail.com.';
+ status.textContent = 'No se pudo enviar el mensaje. Probá de nuevo o escribinos directo a contacto@nexobra.com.ar.';
  status.style.color = 'var(--txt-error)';
  status.style.display = 'block';
  } finally {
@@ -1087,9 +1089,29 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  import('./qr.js').then(m => m.abrirPaginaQr(codigo)).catch(() => ST.showToast('No se pudo abrir el código.'));
  }
 
+ // (14/12, Ronda 1) Ir a una dirección interna sin recargar (avisos de la franja del inicio).
+ // Devuelve false si no es una vista conocida: ahí sigue el link normal.
+ function irARuta(destino) {
+ let u;
+ try { u = new URL(destino, window.location.origin); } catch (e) { return false; }
+ if (u.origin !== window.location.origin) return false;
+ const view = PATH_TO_VIEW[u.pathname.replace(/\/$/, '') || '/'];
+ if (!view) return false;
+ const tipo = u.searchParams.get('tipo');
+ if (view === 'providers-directory' && tipo) MapModule.setDirectoryGrupo(tipo, false);
+ if (view === 'catalog') switchView('catalog', 'Todos', ''); else switchView(view);
+ if (view === 'contact' && u.searchParams.get('asunto') === 'publicidad') {
+ const msg = document.getElementById('contact-form-message');
+ if (msg && !msg.value) msg.value = 'Hola, quiero publicitar en NEXOBRA. Mi comercio/marca es: ';
+ }
+ window.scrollTo({ top: 0 });
+ return true;
+ }
+
  // --- RENDER SUBAREAS EN EL HOME ---
  // --- PUBLIC API EXPOSURE ---
  window.nexoBraApp = {
+ irARuta, // (14/12, Ronda 1) franja del inicio
  setDirectoryGrupo: (g, recargar) => MapModule.setDirectoryGrupo(g, recargar), // (09/12) Proveedores por grupo
  switchView,
  goToProviderPublicPage,

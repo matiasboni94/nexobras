@@ -22,6 +22,55 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  ST.mapState.initialized = true;
  }
 
+ // (14/12, Ronda 1) Marcadores del mapa con el color e ícono de cada perfil (familia A):
+ // comercio bordó, oficio naranja, profesional azul; "Vos" negro con aro amarillo.
+ // El ícono distingue los tipos también sin ver el color. Hay una leyenda chica en el mapa.
+ const PERFIL_MAPA = {
+ materiales: { color: '#9F1239', nombre: 'Comercio', icono: '<path d="M4 9.5 5.5 5h13L20 9.5"/><path d="M4 9.5h16v1.5a2.5 2.5 0 0 1-4 2 2.5 2.5 0 0 1-4 0 2.5 2.5 0 0 1-4 0 2.5 2.5 0 0 1-4-2z"/><path d="M5.5 13v6h13v-6"/>' },
+ oficios: { color: '#C2410C', nombre: 'Oficio', icono: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>' },
+ profesionales: { color: '#1E40AF', nombre: 'Profesional', icono: '<path d="M12 3v4"/><path d="M12 7 6 20"/><path d="M12 7l6 13"/><path d="M8 15h8"/>' }
+ };
+ function iconoPerfil(grupo, etiqueta) {
+ const p = PERFIL_MAPA[grupo] || PERFIL_MAPA.materiales;
+ const html = `<span class="nx-pin" style="--pin:${p.color}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p.icono}</svg></span>`
+ + (etiqueta ? `<span class="nx-pin-etq">${ST.escapeHtml(etiqueta)}</span>` : '');
+ return L.divIcon({ className: 'nx-pin-wrap', html, iconSize: [32, 40], iconAnchor: [16, 38], popupAnchor: [0, -34] });
+ }
+ function marcadorVos() {
+ const icon = L.divIcon({ className: 'nx-vos-wrap', html: '<span class="nx-vos"></span>', iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -10] });
+ return L.marker([ST.mapState.center.lat, ST.mapState.center.lng], { icon, title: 'Vos (tu ubicación)', alt: 'Vos', keyboard: false, zIndexOffset: 1000 });
+ }
+ let leyendaMapa = null;
+ function ponerLeyendaMapa() {
+ if (leyendaMapa || !ST.mapState.map || !L.control) return;
+ leyendaMapa = L.control({ position: 'bottomleft' });
+ leyendaMapa.onAdd = () => {
+ const d = L.DomUtil.create('div', 'nx-leyenda');
+ d.innerHTML = Object.values(PERFIL_MAPA).map(p => `<span><i style="background:${p.color}"></i>${p.nombre}</span>`).join('') + '<span><i class="nx-leyenda-vos"></i>Vos</span>';
+ return d;
+ };
+ leyendaMapa.addTo(ST.mapState.map);
+ }
+ // Rubro de cada comercio, para el color de su marcador (cacheado)
+ let categoriasCache = null;
+ const grupoProveedorCache = new Map();
+ async function gruposDeProveedores(ids) {
+ const faltan = [...new Set(ids)].filter(id => id && !grupoProveedorCache.has(id));
+ if (faltan.length && ST.supabaseClient) {
+ try {
+ if (!categoriasCache) {
+ const { data } = await ST.supabaseClient.from('provider_categories').select('id,kind,name');
+ categoriasCache = new Map((data || []).map(c => [c.id, c]));
+ }
+ for (let i = 0; i < faltan.length; i += 150) {
+ const { data } = await ST.supabaseClient.from('providers').select('id,category_id').in('id', faltan.slice(i, i + 150));
+ (data || []).forEach(p => { const c = categoriasCache.get(p.category_id); grupoProveedorCache.set(p.id, c ? grupoDeCategoria(c.kind, c.name) : 'materiales'); });
+ }
+ } catch (e) { /* sin datos: quedan como comercio */ }
+ }
+ return (id) => grupoProveedorCache.get(id) || 'materiales';
+ }
+
  export function clearMapMarkers() {
  ST.mapState.markers.forEach(m =>ST.mapState.map.removeLayer(m));
  ST.mapState.markers = [];
@@ -248,15 +297,16 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  renderCompareBar();
 
  clearMapMarkers();
- const centerMarker = L.circleMarker([ST.mapState.center.lat, ST.mapState.center.lng], {
- radius: 7, color: '#d97757', fillColor: '#d97757', fillOpacity: 0.9
- }).addTo(ST.mapState.map).bindPopup('Tu ubicación');
+ const centerMarker = marcadorVos().addTo(ST.mapState.map).bindPopup('Vos (tu ubicación)');
  ST.mapState.markers.push(centerMarker);
+ ponerLeyendaMapa();
 
  const conCoordenadas = (data || []).filter(o => o.latitude && o.longitude);
  ST.logSearch(materialName, conCoordenadas.length, 'mapa');
  conCoordenadas.forEach(offer => {
- const marker = L.marker([offer.latitude, offer.longitude]).addTo(ST.mapState.map);
+ // (14/12, Ronda 1) Las ofertas de materiales son de comercios: pin bordó con el precio abajo
+ const etiqueta = offer.amount ? ST.formatMoney(offer.amount) : '';
+ const marker = L.marker([offer.latitude, offer.longitude], { icon: iconoPerfil('materiales', etiqueta), title: `${offer.business_name || 'Comercio'}${etiqueta ? ' · ' + etiqueta : ''}`, alt: offer.business_name || 'Comercio' }).addTo(ST.mapState.map);
  // Sin popup propio de Leaflet: el detalle se muestra siempre en el panel
  // lateral (#map-branch-panel), así hay un solo lugar de verdad y nunca
  // queda desincronizado entre lo que muestra el popup y lo que muestra el panel.
@@ -548,16 +598,18 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  return;
  }
 
+ const grupoDe = await gruposDeProveedores((data || []).map(b => b.provider_id));
  clearMapMarkers();
 
- const centerMarker = L.circleMarker([ST.mapState.center.lat, ST.mapState.center.lng], {
- radius: 7, color: '#d97757', fillColor: '#d97757', fillOpacity: 0.9
- }).addTo(ST.mapState.map).bindPopup('Tu ubicación');
+ const centerMarker = marcadorVos().addTo(ST.mapState.map).bindPopup('Vos (tu ubicación)');
  ST.mapState.markers.push(centerMarker);
+ ponerLeyendaMapa();
 
  (data || []).forEach(branch => {
  if (!branch.latitude || !branch.longitude) return;
- const marker = L.marker([branch.latitude, branch.longitude]).addTo(ST.mapState.map);
+ // (14/12, Ronda 1) color e ícono según el perfil (comercio, oficio, profesional)
+ const grupo = grupoDe(branch.provider_id);
+ const marker = L.marker([branch.latitude, branch.longitude], { icon: iconoPerfil(grupo), title: `${branch.business_name} · ${(PERFIL_MAPA[grupo] || PERFIL_MAPA.materiales).nombre}`, alt: branch.business_name }).addTo(ST.mapState.map);
  marker.bindPopup(`<strong>${ST.escapeHtml(branch.business_name)}</strong><br>${ST.escapeHtml(branch.branch_name)} · ${branch.distance_km.toFixed(1)} km<br>${branch.offers_count} material${branch.offers_count === 1 ? '' : 'es'} cargado${branch.offers_count === 1 ? '' : 's'}`);
  marker.on('click', () => showBranchDetail(branch.branch_id, branch));
  ST.mapState.markers.push(marker);

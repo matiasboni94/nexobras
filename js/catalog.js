@@ -6,6 +6,7 @@ import * as Main from './main.js';
 import * as MapModule from './map.js';
 import * as Pricing from './pricing.js';
 import * as ST from './state.js';
+import * as Img from './imagenes.js'; // (14/12) imagen de cada material
 
  export const RUBROS_METADATA = {
  "Básicos": {
@@ -401,6 +402,7 @@ import * as ST from './state.js';
  }
  return `
  <article class="product-card product-card-v2" id="card-${item.id}">
+ <a class="card-img-link" href="${ST.materialPath(item.id, item.denominacion)}" onclick="return window.nexoBraApp.openMaterialPage('${ST.escapeHtml(item.id)}', event)" tabindex="-1" aria-hidden="true">${Img.imgMaterialHtml(item, 'mat-img-card')}</a>
  <div class="card-top">
  <span class="card-rubro-badge">${ST.escapeHtml(item.rubro)}</span>
  <span class="card-code">${item.id}</span>
@@ -439,9 +441,12 @@ import * as ST from './state.js';
  return `
  <tr>
  <td><span class="card-code">${item.id}</span></td>
- <td>
+ <td><div class="td-con-img">
+ ${Img.imgMaterialHtml(item, 'mat-img-fila')}
+ <span>
  <a class="product-title-link" href="${ST.materialPath(item.id, item.denominacion)}" onclick="return window.nexoBraApp.openMaterialPage('${ST.escapeHtml(item.id)}', event)"><strong>${ST.escapeHtml(item.denominacion)}</strong></a>
  <div style="font-size: .75rem; color: var(--text-subtle);">${ST.escapeHtml(item.subcategoria)}</div>
+ </span></div>
  </td>
  <td>
  <span class="card-rubro-badge">${ST.escapeHtml(item.rubro)}</span>
@@ -548,7 +553,9 @@ import * as ST from './state.js';
  </nav>
  <div class="material-layout">
  <div class="material-main">
- <section class="material-card material-hero">
+ <section class="material-card material-hero${item.imagenV ? ' con-img' : ''}">
+ ${item.imagenV ? `<div class="material-hero-img">${Img.imgMaterialHtml(item, 'mat-img-ficha', Img.TAM.grande, item.denominacion)}</div>` : ''}
+ <div class="material-hero-txt">
  <span class="card-rubro-badge">${ST.escapeHtml(item.rubro)} · ${ST.escapeHtml(item.id)}</span>
  <h1>${ST.escapeHtml(item.denominacion)}</h1>
  ${arbol ? `<p class="material-tree">${arbol}</p>` : ''}
@@ -570,6 +577,7 @@ import * as ST from './state.js';
  </div>
  <span class="material-add-unit">${ST.escapeHtml(unidad)}</span>
  <button type="button" class="btn-add-computo material-add-btn" id="material-page-add" onclick="window.nexoBraApp.addMaterialPageToBudget(null)">Agregar a mi presupuesto</button>
+ </div>
  </div>
  </div>
  </section>

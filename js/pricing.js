@@ -568,6 +568,8 @@ import * as ST from './state.js';
  // (js/apu.js) para ofrecer todas las marcas/presentaciones que cubren
  // el mismo insumo de un APU. null = material sin variantes (singleton).
  genericName: row.generic_name || null,
+ // (14/12, Ronda 1) Versión de la imagen del material (migración 073). null = sin imagen.
+ imagenV: row.imagen_v || null,
  // Cómo tratar este material dentro de su generic_name al ofrecer el
  // selector de "cambiar presentación" (migración 027) -- 'none'
  // (default en la base) = no ofrecer el selector, la mayoría de los
@@ -605,11 +607,15 @@ import * as ST from './state.js';
  material_aliases(alias),
  material_price_bases(amount, price_kind, base_month, is_active)`;
  // (01/12) De a 1000 filas: hay más de 1000 materiales y Supabase corta ahí.
+ // (14/12) imagen_v viene de la migración 073: si no se corrió, se pide sin esa columna.
  let { data, error } = await ST.traerTodo(() => ST.supabaseClient
  .from('materials')
- .select(columnas + ', precio_estimado, precio_fuente')
+ .select(columnas + ', precio_estimado, precio_fuente, imagen_v')
  .eq('active', true)
  .order('id'));
+ if (error) {
+ ({ data, error } = await ST.traerTodo(() => ST.supabaseClient.from('materials').select(columnas + ', precio_estimado, precio_fuente').eq('active', true).order('id')));
+ }
  if (error) {
  ({ data, error } = await ST.traerTodo(() => ST.supabaseClient.from('materials').select(columnas).eq('active', true).order('id')));
  }
