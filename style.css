@@ -3087,3 +3087,8 @@ a.generico-elegir{text-decoration:none}
 .material-opciones label span{font-weight:600;color:var(--text-muted)}
 .material-opciones select{width:100%;min-height:44px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-light);background-color:var(--bg-card);color:var(--text-main);font-family:inherit;font-size:var(--fs-14);font-weight:600;cursor:pointer}
 .material-opciones select:focus{outline:2px solid var(--brand-yellow);outline-offset:1px;border-color:var(--brand-yellow)}
+
+/* (18/12) Portada con el eslogan nuevo */
+.portada-eslogan{font-family:var(--font-display);font-weight:800;font-size:clamp(1.25rem,3vw,1.75rem);line-height:1.2;color:#fff;letter-spacing:-.01em}
+.portada-bajada{margin:0;font-size:clamp(.9rem,1.8vw,1.02rem);line-height:1.45;color:#C7CDD6;max-width:640px}
+.material-nota-ref{margin:6px 0 0;font-size:var(--fs-13);line-height:1.4;color:var(--text-muted)}

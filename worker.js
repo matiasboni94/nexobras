@@ -33,8 +33,8 @@ import * as SEO from './seo-worker.js';
 const SUPABASE_URL = 'https://ibwqkfdfyfdmteheacjz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_3-UVWAW7oH2NVTd-I5A-aw_Q-BQi67_';
 
-const DEFAULT_TITLE = 'NEXOBRA | Planificador de obra: precios, cálculo y proveedores de tu zona';
-const DEFAULT_DESCRIPTION = 'Planificá tu obra con precios reales de materiales, cálculo por tarea y costo por m². NEXOBRA es el nexo entre tu obra y los proveedores de tu zona.';
+const DEFAULT_TITLE = 'NEXOBRA | Cuánto vale, quién lo hace, dónde conviene comprar';
+const DEFAULT_DESCRIPTION = 'La referencia de precios de obra, hecha por la comunidad de tu zona: precios de materiales, oficios y profesionales, y comercios cerca para comparar. Oberá, Misiones.';
 const OG_IMAGE_PATH = '/assets/og-nexobra.png';
 
 // Páginas fijas del sitio -- mismas rutas que VIEW_ROUTES en js/main.js.
