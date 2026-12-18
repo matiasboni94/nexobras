@@ -3026,12 +3026,10 @@ figure.material-hero-img{margin:0}
 
 /* (17/12) Genéricos en el catálogo (migración 079) */
 .generico-card{border-style:solid;border-color:var(--brand-yellow-border)}
-button.generico-img{border:none;padding:0;width:100%;cursor:pointer;background:transparent}
 .generico-n{font-size:var(--fs-12);font-weight:800;color:#7A5200;background:var(--brand-yellow-light);border:1px solid var(--brand-yellow-border);padding:2px 8px;border-radius:999px}
 html[data-theme=dark] .generico-n{color:var(--brand-yellow)}
 .generico-ejemplos{font-size:var(--fs-13);color:var(--text-muted);margin:0 0 8px;text-align:left;line-height:1.35}
 .generico-hasta{font-size:var(--fs-13);color:var(--text-muted);font-weight:600}
-.generico-cabecera{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--brand-yellow-light);border:1px solid var(--brand-yellow-border);border-radius:12px;padding:10px 14px;font-size:var(--fs-14)}
 
 /* (17/12) Sobrantes de obra (js/sobrantes.js) */
 .sob-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
@@ -3081,3 +3079,11 @@ html[data-theme=dark] .dir-lugar{color:#4ADE80}
 @media (prefers-color-scheme:dark){html:not([data-theme=light]) .dir-lugar{color:#4ADE80}}
 h1.catalog-title{margin:0}
 .contact-info-item h2.contact-info-tit{font-size:var(--fs-16);font-weight:700;margin-bottom:4px;color:var(--text-inverse);padding:0;background:none}
+
+/* (18/12) Genéricos: la tarjeta lleva a la ficha y ahí se elige la opción */
+a.generico-elegir{text-decoration:none}
+.material-opciones{display:flex;flex-direction:column;gap:6px;margin:0 0 18px;max-width:620px}
+.material-opciones label{font-size:var(--fs-14);font-weight:700;color:var(--text-main)}
+.material-opciones label span{font-weight:600;color:var(--text-muted)}
+.material-opciones select{width:100%;min-height:44px;padding:10px 12px;border-radius:var(--radius-md);border:1px solid var(--border-light);background-color:var(--bg-card);color:var(--text-main);font-family:inherit;font-size:var(--fs-14);font-weight:600;cursor:pointer}
+.material-opciones select:focus{outline:2px solid var(--brand-yellow);outline-offset:1px;border-color:var(--brand-yellow)}
