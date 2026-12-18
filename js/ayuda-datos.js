@@ -28,7 +28,7 @@ export const PREGUNTAS = [
   // ---------------- Lo básico ----------------
   { id: 'que-es', tema: 'general', para: 'todos',
     p: '¿Qué es NEXOBRA?',
-    r: 'Es un planificador de obra: ves el **precio de referencia** de los materiales y la mano de obra, calculás **cuánto lleva cada trabajo** y encontrás **los comercios de tu zona** para pedirles precio por WhatsApp. La compra la hacés directo con el comercio, sin comisiones.',
+    r: 'Es la referencia de precios de obra de tu zona, hecha por la comunidad: **cuánto vale** (el precio de referencia de materiales y mano de obra, y la Calculadora), **quién lo hace** (oficios y profesionales, y Pedí presupuesto) y **dónde conviene comprar** (los comercios de tu zona, para pedirles precio por WhatsApp). La compra la hacés directo con el comercio, sin comisiones.',
     claves: 'que es nexobra para que sirve como funciona pagina sitio' },
   { id: 'cuesta', tema: 'general', para: 'todos',
     p: '¿Cuánto cuesta usar NEXOBRA?',
@@ -81,7 +81,7 @@ export const PREGUNTAS = [
     ir: { vista: 'catalog', sel: '#catalog-search-input', texto: 'Escribí acá lo que buscás.' } },
   { id: 'precio-referencia', tema: 'precios', para: 'todos',
     p: '¿Qué es el "precio de referencia"?',
-    r: 'Es un precio orientativo que publicamos cada mes para cada material, **sin IVA**, para que sepas más o menos cuánto sale antes de pedir. El precio real lo da cada comercio: por eso al lado te mostramos los de la zona cuando los cargaron.',
+    r: 'Es un precio orientativo que publicamos cada mes para cada material, **sin IVA**, para que sepas más o menos cuánto sale antes de pedir. El precio final lo da cada comercio: por eso al lado te mostramos los de la zona cuando los cargaron. La referencia mejora cuanto más se usa NEXOBRA: cuando 3 o más comercios cargaron precio, pasa a ser el del medio (la mediana), y lo que cuentan los vecinos sirve para controlarla.',
     claves: 'precio referencia que significa iva real orientativo de donde sale' },
   { id: 'precio-estimado', tema: 'precios', para: 'todos',
     p: '¿Qué significa "precio provisorio, a confirmar"?',

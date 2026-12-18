@@ -172,7 +172,7 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  export function updateCatalogHeader() {
  if (ST.state.activeRubro === 'Todos') {
  ST.catalogHeaderTitle.textContent = 'Precios de materiales';
- ST.catalogHeaderSubtitle.textContent = 'Precios de referencia NEXOBRA, con los de corralones de tu zona.';
+ ST.catalogHeaderSubtitle.textContent = 'Precios de referencia, orientativos. Se ajustan con lo que suben comercios y usuarios de tu zona.';
  } else {
  const meta = RUBROS_METADATA[ST.state.activeRubro] || { icon: "", desc: "" };
  ST.catalogHeaderTitle.textContent = ST.state.activeRubro;
@@ -639,6 +639,7 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  ? '<div class="material-price-row"><span class="card-price-none">Sin precio de referencia todavía</span></div>'
  : `<div class="material-price-row"><span class="material-price-val">${ST.formatMoney(trace.currentPrice)}</span><span class="material-price-unit">/ ${ST.escapeHtml(unidad)}</span></div>`}
  <div class="material-equiv">${equiv ? ST.escapeHtml(equiv) + ' · ' : ''}<a href="/quienes-somos" onclick="event.preventDefault(); window.nexoBraApp.switchView('about')">cómo se calcula</a></div>
+ <p class="material-nota-ref">Precio de referencia, orientativo: se ajusta con lo que suben los comercios y los usuarios de tu zona.</p>
  ${item.precioEstimado ? '<div class="precio-estimado" title="Precio provisorio que cargó NEXOBRA para poder calcular. Todavía no lo confirmó ningún corralón de la zona: pedí precio antes de comprar.">Precio provisorio, a confirmar</div>' : ''}
  </div>
  <div class="material-add">

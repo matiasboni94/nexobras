@@ -120,7 +120,7 @@ import * as Franja from './franja.js'; // (14/12, Ronda 1) franja rotativa del i
  // <title> de cada vista (SEO/pestañas, 16/11) -- los mismos que pone
  // worker.js en el HTML que reciben los buscadores.
  const VIEW_TITLES = {
- home: 'NEXOBRA | Planificador de obra: precios, cálculo y proveedores de tu zona',
+ home: 'NEXOBRA | Cuánto vale, quién lo hace, dónde conviene comprar',
  catalog: 'Catálogo de materiales de construcción con precios de referencia | NEXOBRA',
  labor: 'Mano de obra UOCRA: valor de la hora por categoría | NEXOBRA',
  'my-computations': 'Listas anteriores (Mi Cómputo) | NEXOBRA',

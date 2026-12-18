@@ -2084,7 +2084,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ${branch.business_hours ? `<h4 class="pp-subtitle">Horarios</h4>${renderBusinessHours(branch.business_hours)}` : ''}
  </section>
  <section class="pp-card pp-cta">
- <p>Esta es la página de ${ST.escapeHtml(provider.business_name)} en <strong>NEXOBRA</strong>, el planificador de obra que conecta tu obra con los comercios de tu zona.</p>
+ <p>Esta es la página de ${ST.escapeHtml(provider.business_name)} en <strong>NEXOBRA</strong>, la referencia de precios de obra de tu zona: cuánto vale, quién lo hace y dónde conviene comprar.</p>
  <button type="button" class="btn-action-drawer" onclick="window.nexoBraApp.switchView('providers-directory')">Ver más proveedores</button>
  ${sinDueno ? '' : '<button type="button" class="link-button" onclick="window.nexoBraApp.startProviderSignup()">¿Tenés un negocio? Sumalo gratis</button>'}
  </section>
