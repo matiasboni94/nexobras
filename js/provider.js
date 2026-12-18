@@ -109,10 +109,15 @@ import * as ST from './state.js';
 
  await loadProviderCategoryOptions();
  pintarServicios([]);
+ pintarLocalYFletes(null, []); // (17/12)
 
  if (provider) {
  document.getElementById('prov-business-name').value = provider.business_name || '';
  document.getElementById('prov-category').value = provider.category_id || '';
+ { // (17/12) rubros, local y fletes (migración 078)
+ const { data: lk } = await ST.supabaseClient.from('provider_category_links').select('category_id').eq('provider_id', provider.id);
+ pintarLocalYFletes(provider, (lk || []).map(l => l.category_id));
+ }
  pintarServicios(provider.servicios);
  document.getElementById('prov-tax-id').value = await leerCuit(provider.id, provider.tax_id);
  document.getElementById('prov-matricula').value = provider.matricula || '';
@@ -268,26 +273,79 @@ import * as ST from './state.js';
  const select = document.getElementById('prov-category');
  if (!select) return;
  if (!categoryOptionsCache) {
- const { data } = await ST.supabaseClient
- .from('provider_categories')
- .select('id, name, kind')
- .eq('active', true)
- .order('name');
- categoryOptionsCache = data || [];
+ // (17/12) con grupo y orden (migración 078)
+ const MapModule = await import('./map.js');
+ categoryOptionsCache = (await MapModule.cargarCategorias()).map(c => ({ ...c, grupo: MapModule.grupoDeCategoria(c.kind, c.name, c.grupo) }));
+ }
+ const GRUPOS = [['materiales', 'Vendo materiales (comercio)'], ['oficios', 'Hago trabajos (oficio)'], ['profesionales', 'Soy profesional o técnico']];
+ select.innerHTML = '<option value="">Elegí tu rubro...</option>' + GRUPOS.map(([g, t]) => {
+ const cs = categoryOptionsCache.filter(c => c.grupo === g);
+ return cs.length ? `<optgroup label="${t}">${cs.map(c => `<option value="${c.id}">${ST.escapeHtml(c.name)}</option>`).join('')}</optgroup>` : '';
+ }).join('');
+ const extra = document.getElementById('prov-rubros-extra');
+ if (extra) {
+ extra.innerHTML = GRUPOS.map(([g, t]) => {
+ const cs = categoryOptionsCache.filter(c => c.grupo === g);
+ return cs.length ? `<fieldset><legend>${t}</legend>${cs.map(c => `<label><input type="checkbox" value="${c.id}" data-code="${ST.escapeHtml(c.code || '')}"> ${ST.escapeHtml(c.name)}</label>`).join('')}</fieldset>` : '';
+ }).join('');
+ if (!extra.dataset.listo) {
+ extra.dataset.listo = '1';
+ extra.addEventListener('change', (e) => {
+ const marcados = extra.querySelectorAll('input:checked');
+ if (marcados.length > 4) { e.target.checked = false; ST.showToast('Podés sumar hasta 4 rubros además del principal.'); }
+ actualizarFletes();
+ });
+ select.addEventListener('change', () => { sincronizarPrincipal(); actualizarFletes(); });
+ }
+ }
  }
 
- const materiales = categoryOptionsCache.filter(c => c.kind === 'materials');
- const servicios = categoryOptionsCache.filter(c => c.kind === 'services');
-
- select.innerHTML = `
- <option value="">Elegí tu rubro...</option>
- <optgroup label="Vendo materiales">
- ${materiales.map(c => `<option value="${c.id}">${ST.escapeHtml(c.name)}</option>`).join('')}
- </optgroup>
- <optgroup label="Ofrezco un servicio profesional">
- ${servicios.map(c => `<option value="${c.id}">${ST.escapeHtml(c.name)}</option>`).join('')}
- </optgroup>
- `;
+ // (17/12) El rubro principal no se repite en "otros rubros"; Fletes muestra sus tipos
+ function sincronizarPrincipal() {
+ const principal = document.getElementById('prov-category')?.value;
+ document.querySelectorAll('#prov-rubros-extra input').forEach(i => {
+ const es = i.value === principal;
+ i.disabled = es;
+ if (es) i.checked = false;
+ i.closest('label')?.classList.toggle('es-principal', es);
+ });
+ }
+ function rubrosElegidos() {
+ const principal = document.getElementById('prov-category')?.value || null;
+ const extras = [...document.querySelectorAll('#prov-rubros-extra input:checked')].map(i => i.value).filter(id => id !== principal);
+ return [principal, ...extras].filter(Boolean).slice(0, 5);
+ }
+ function actualizarFletes() {
+ const ids = rubrosElegidos();
+ const fletes = (categoryOptionsCache || []).find(c => c.code === 'fletes');
+ const box = document.getElementById('prov-fletes');
+ if (box) box.hidden = !(fletes && ids.includes(fletes.id));
+ }
+ function pintarLocalYFletes(provider, links) {
+ const g = (categoryOptionsCache || []).find(c => c.id === provider?.category_id)?.grupo || 'materiales';
+ const local = provider?.local_publico ?? (provider ? g === 'materiales' : null);
+ document.querySelectorAll('input[name="prov-local"]').forEach(r => { r.checked = local === null ? false : (r.value === (local ? 'si' : 'no')); });
+ document.querySelectorAll('#prov-fletes input').forEach(c => { c.checked = (provider?.flete_tipos || []).includes(c.value); });
+ const ids = new Set(links || []);
+ document.querySelectorAll('#prov-rubros-extra input').forEach(i => { i.checked = ids.has(i.value); });
+ const box = document.getElementById('prov-rubros-extra-box');
+ if (box && ids.size > 1) box.open = true;
+ sincronizarPrincipal();
+ actualizarFletes();
+ }
+ function localYFletesElegidos() {
+ const r = document.querySelector('input[name="prov-local"]:checked');
+ const fl = document.getElementById('prov-fletes');
+ return {
+ local_publico: r ? r.value === 'si' : null,
+ flete_tipos: fl && !fl.hidden ? [...fl.querySelectorAll('input:checked')].map(c => c.value) : null,
+ };
+ }
+ async function guardarRubros(providerId) {
+ const ids = rubrosElegidos();
+ const { error: e1 } = await ST.supabaseClient.from('provider_category_links').delete().eq('provider_id', providerId);
+ if (e1) return; // sin la 078
+ if (ids.length) await ST.supabaseClient.from('provider_category_links').insert(ids.map(category_id => ({ provider_id: providerId, category_id })));
  }
 
  /** Muestra (o esconde, si la sucursal todavía no tiene slug) el link a la página pública en "Datos comerciales". */
@@ -378,12 +436,7 @@ import * as ST from './state.js';
  }
 
  const userIds = [...new Set(reviews.map(r => r.user_id))];
- const displayNames = {};
- const { data: names } = await ST.supabaseClient
- .from('public_display_names')
- .select('id, display_name')
- .in('id', userIds);
- (names || []).forEach(n => { displayNames[n.id] = n.display_name; });
+ const displayNames = await Resenas.nombresPublicos(userIds); // (17/12) migración 077
 
  container.innerHTML = reviews.map(r => `
  <div class="review-row">
@@ -503,6 +556,7 @@ import * as ST from './state.js';
  business_name: document.getElementById('prov-business-name').value.trim(),
  category_id: document.getElementById('prov-category').value || null,
  ...serviciosElegidos(),
+ ...localYFletesElegidos(), // (17/12) migración 078
  tax_id: normalizarCuit(document.getElementById('prov-tax-id').value),
  matricula: document.getElementById('prov-matricula').value.trim() || null,
  website_url: document.getElementById('prov-website').value.trim() || null,
@@ -518,15 +572,19 @@ import * as ST from './state.js';
  const updatePayload = provider.verification_status === 'rejected'
  ? { ...providerPayload, verification_status: 'pending', rejection_reason: null }
  : providerPayload;
- const { error } = await ST.supabaseClient.from('providers').update(updatePayload).eq('id', provider.id);
+ let { error } = await ST.supabaseClient.from('providers').update(updatePayload).eq('id', provider.id);
+ if (error && ['PGRST204', '42703'].includes(error.code)) { // sin la 078
+ const { local_publico, flete_tipos, ...sin078 } = updatePayload; void local_publico; void flete_tipos;
+ ({ error } = await ST.supabaseClient.from('providers').update(sin078).eq('id', provider.id));
+ }
  if (error) throw error;
  ST.providerState.provider = { ...provider, ...updatePayload };
  } else {
  // Los proveedores nuevos entran en estado "pending": no aparecen en el
  // mapa ni en las búsquedas públicas hasta que un admin los apruebe.
  let { data, error } = await ST.supabaseClient.from('providers').insert({ ...providerPayload, verification_status: 'pending' }).select('*').single();
- if (error && 'servicios' in providerPayload && ['PGRST204', '42703'].includes(error.code)) { // sin la 065
- const { servicios, ...sinServicios } = providerPayload; void servicios;
+ if (error && ['PGRST204', '42703'].includes(error.code)) { // sin la 065 o la 078
+ const { servicios, local_publico, flete_tipos, ...sinServicios } = providerPayload; void servicios; void local_publico; void flete_tipos;
  ({ data, error } = await ST.supabaseClient.from('providers').insert({ ...sinServicios, verification_status: 'pending' }).select('*').single());
  }
  if (error) throw error;
@@ -535,6 +593,7 @@ import * as ST from './state.js';
  ST.showToast('Tu perfil quedó pendiente de aprobación. Te vas a poder ver en el mapa una vez que lo revisemos.');
  }
  await guardarCuit(provider.id, providerPayload.tax_id); // (02/12) migración 061
+ await guardarRubros(provider.id); // (17/12) migración 078
 
  // (08/12, V01) Comercios de cualquier ciudad: si no marcó el punto en el mapa,
  // se ubica en el centro de su ciudad para que aparezca igual.

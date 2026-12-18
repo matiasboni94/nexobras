@@ -31,6 +31,7 @@ function loadCasaView() {
 import * as CostoM2 from './costo-m2.js';
 import * as Trabajos from './trabajos.js';
 import * as Alquiler from './alquiler.js'; // (07/12) Alquiler de equipos
+import * as Sobrantes from './sobrantes.js'; // (17/12) Sobrantes de obra (migración 080)
 import * as Cuenta from './cuenta.js';
 import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y plan (migración 054)
 import * as Modo from './modo.js';
@@ -109,6 +110,7 @@ import * as Franja from './franja.js'; // (14/12, Ronda 1) franja rotativa del i
  'costo-m2': '/costo-m2',
  trabajos: '/pedi-presupuesto',
  alquiler: '/alquiler-de-equipos',
+ sobrantes: '/sobrantes', // (17/12)
  comercios: '/para-comercios', // (08/12) qué gana un comercio al sumarse
  app: '/app', // (09/12) Instalá NEXOBRA (PWA)
  cuenta: '/mi-cuenta',
@@ -135,6 +137,7 @@ import * as Franja from './franja.js'; // (14/12, Ronda 1) franja rotativa del i
  'costo-m2': 'Costo por m² de construcción: viviendas tipo y Armá tu casa | NEXOBRA',
  trabajos: 'Pedí presupuesto a albañiles, pintores y techistas de tu zona | NEXOBRA',
  alquiler: 'Alquiler de equipos para la obra: precios por día, semana y mes | NEXOBRA',
+ sobrantes: 'Sobrantes de obra: material para vender o regalar en tu zona | NEXOBRA',
  comercios: 'Sumá tu corralón, ferretería u oficio a NEXOBRA: gratis | NEXOBRA',
  app: 'Instalá NEXOBRA en tu celular o tu compu | NEXOBRA',
  cuenta: 'Mi perfil | NEXOBRA',
@@ -149,7 +152,7 @@ import * as Franja from './franja.js'; // (14/12, Ronda 1) franja rotativa del i
  labor: ['precios', 'precios-mano-obra'],
  apu: ['apu'], 'my-apu-budgets': ['apu'], 'my-computations': ['apu'],
  'providers-directory': ['proveedores'], 'provider-public': ['proveedores'],
- 'costo-m2': ['costo-m2'], trabajos: ['proveedores'], alquiler: ['proveedores'], comercios: ['proveedores'], provider: ['mi-negocio'],
+ 'costo-m2': ['costo-m2'], trabajos: ['proveedores'], alquiler: ['proveedores'], sobrantes: ['proveedores'], comercios: ['proveedores'], provider: ['mi-negocio'],
  about: ['about'], guide: ['guide'], contact: ['contact'], app: ['app'],
  };
  const MATERIAL_PATH_RE = /^\/material\/([A-Za-z]+-\d+)(?:-[a-z0-9-]*)?\/?$/;
@@ -292,6 +295,9 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  const alquilerViewEl = document.getElementById('alquiler-view');
  if (alquilerViewEl) alquilerViewEl.style.display = viewName === 'alquiler' ? 'block' : 'none';
  if (viewName === 'alquiler') Alquiler.loadAlquilerView();
+ const sobrantesViewEl = document.getElementById('sobrantes-view'); // (17/12)
+ if (sobrantesViewEl) sobrantesViewEl.style.display = viewName === 'sobrantes' ? 'block' : 'none';
+ if (viewName === 'sobrantes') Sobrantes.loadSobrantesView();
  const appViewEl = document.getElementById('app-view'); // (09/12) Instalá NEXOBRA
  if (appViewEl) appViewEl.style.display = viewName === 'app' ? 'block' : 'none';
  if (viewName === 'app') Instalar.pintar();
@@ -1112,6 +1118,8 @@ export function switchView(viewName, rubroFilter = null, searchString = null) {
  // --- PUBLIC API EXPOSURE ---
  window.nexoBraApp = {
  irARuta, // (14/12, Ronda 1) franja del inicio
+ verRubroEnMapa: (id) => MapModule.verRubroEnMapa(id), // (17/12) buscador mezclado del mapa
+ verFichaDeSucursal: (id) => MapModule.verFichaDeSucursal(id),
  setDirectoryGrupo: (g, recargar) => MapModule.setDirectoryGrupo(g, recargar), // (09/12) Proveedores por grupo
  switchView,
  goToProviderPublicPage,

@@ -189,6 +189,16 @@ function resumenLocal(reviews) {
   return { n, promedio: n ? Math.round(tot / n * 10) / 10 : null, dist, criterios, con_fotos: conFotos, n_fotos: nFotos, trabajos };
 }
 
+/** (17/12) Nombre visible de quienes opinan: función nombres_publicos (migración 077); si todavía no corrió, la vista vieja. */
+export async function nombresPublicos(ids) {
+  const m = {};
+  if (!ids || !ids.length || !ST.supabaseClient) return m;
+  let { data, error } = await ST.supabaseClient.rpc('nombres_publicos', { p_ids: ids });
+  if (error) ({ data } = await ST.supabaseClient.from('public_display_names').select('id, display_name').in('id', ids));
+  (data || []).forEach(n => { m[n.id] = n.display_name; });
+  return m;
+}
+
 export async function cargar(branchId, providerId, containerId = 'branch-reviews-body', prefix = 'review') {
   const box = document.getElementById(containerId);
   if (!box) return;
@@ -205,7 +215,7 @@ export async function cargar(branchId, providerId, containerId = 'branch-reviews
   const ids = [...new Set(reviews.map(r => r.user_id))];
   const [info, nombres, avatares, verificados, utiles] = await Promise.all([
     infoProveedor(providerId),
-    (async () => { const m = {}; if (ids.length) { const { data } = await ST.supabaseClient.from('public_display_names').select('id, display_name').in('id', ids); (data || []).forEach(n => { m[n.id] = n.display_name; }); } return m; })(),
+    nombresPublicos(ids),
     (async () => { const m = {}; if (ids.length) { try { const { data } = await ST.supabaseClient.rpc('avatares_publicos', { p_ids: ids }); (data || []).forEach(a => { m[a.id] = a; }); } catch (e) { /* sin la 052 */ } } return m; })(),
     idsVerificados(ids),
     (async () => { const m = {}; if (!sin072 && reviews.length) { try { const { data, error: e2 } = await ST.supabaseClient.rpc('resenas_utiles', { p_ids: reviews.map(r => r.id) }); if (!e2) (data || []).forEach(u => { m[u.review_id] = { n: Number(u.n), mio: !!u.mio }; }); } catch (e) { /* sin la 072 */ } } return m; })(),
@@ -216,7 +226,7 @@ export async function cargar(branchId, providerId, containerId = 'branch-reviews
     branchId, providerId, prefix, reviews, nombres, avatares, verificados, utiles, sin072,
     kind: info.kind, owner: info.owner, resumen: resumenLocal(reviews),
     filtro: 'todas', mostrar: 8, compacto: containerId !== 'provider-public-reviews-body',
-    form: nuevoForm(info.kind, mia), formAbierto: !mia,
+    form: nuevoForm(info.kind, mia), formAbierto: false, // (17/12) cerrado hasta que la persona toque "Dejar mi opinión"
   };
   pintar(containerId);
 }
@@ -277,8 +287,10 @@ function pintar(containerId) {
   let form;
   if (!miId) form = '<p class="rs-ayuda rs-login">Iniciá sesión para dejar tu opinión.</p>';
   else if (E.owner && E.owner === miId) form = '';
-  else if (!E.formAbierto) form = `<p class="rs-ayuda">Ya dejaste tu opinión. <button type="button" class="link-button" data-rs-editar>Editarla</button></p>`;
-  else form = `<div class="rs-form-host" data-rs-form>${formHtml(E.form, { idBase: E.prefix, titulo: E.form.editando ? 'Editá tu opinión' : 'Dejá tu opinión' })}${Ver.esVerificado() ? '' : '<p class="ver-nota-chica">Para publicar opiniones tenés que tener el <button type="button" class="casa-link" onclick="window.nexoBraApp.irAVerificar()">perfil verificado</button>.</p>'}${E.sin072 ? '<p class="rs-ayuda">Los criterios y las fotos se guardan cuando esté corrida la migración 072.</p>' : ''}</div>`;
+  else if (!E.formAbierto) form = E.reviews.some(r => r.user_id === miId)
+    ? `<p class="rs-ayuda">Ya dejaste tu opinión. <button type="button" class="link-button" data-rs-editar>Editarla</button></p>`
+    : '<div class="rs-abrir-fila"><button type="button" class="btn-computo rs-abrir" data-rs-editar>Dejar mi opinión</button></div>';
+  else form = `<div class="rs-form-host" data-rs-form>${formHtml(E.form, { idBase: E.prefix, titulo: E.form.editando ? 'Editá tu opinión' : 'Dejá tu opinión' })}<button type="button" class="link-button rs-cancelar" data-rs-cerrar>Cancelar</button>${Ver.esVerificado() ? '' : '<p class="ver-nota-chica">Para publicar opiniones tenés que tener el <button type="button" class="casa-link" onclick="window.nexoBraApp.irAVerificar()">perfil verificado</button>.</p>'}${E.sin072 ? '<p class="rs-ayuda">Los criterios y las fotos se guardan cuando esté corrida la migración 072.</p>' : ''}</div>`;
   box.innerHTML = `${resumen}${tiraFotos}${chips}<div class="rs-lista">${items}</div>${form}`;
   if (!box.dataset.rsEnganchado) {
     box.dataset.rsEnganchado = '1';
@@ -286,7 +298,8 @@ function pintar(containerId) {
       const Es = ESTADO[containerId]; if (!Es) return;
       const f = e.target.closest('[data-rs-filtro]'); if (f) { Es.filtro = f.dataset.rsFiltro; Es.mostrar = 8; pintar(containerId); return; }
       if (e.target.closest('[data-rs-mas]')) { Es.mostrar += 8; pintar(containerId); return; }
-      if (e.target.closest('[data-rs-editar]')) { Es.formAbierto = true; pintar(containerId); return; }
+      if (e.target.closest('[data-rs-editar]')) { Es.formAbierto = true; pintar(containerId); box.querySelector('[data-rs-form] [data-rs-star], [data-rs-form] button, [data-rs-form] textarea')?.focus(); return; }
+      if (e.target.closest('[data-rs-cerrar]')) { Es.formAbierto = false; pintar(containerId); box.querySelector('[data-rs-editar]')?.focus(); return; }
       const u = e.target.closest('[data-rs-util]'); if (u) { toggleUtil(containerId, u.dataset.rsUtil); return; }
     });
   }

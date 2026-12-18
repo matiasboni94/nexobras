@@ -309,6 +309,61 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
 
  let lastCatalogFilterSignature = null;
 
+ // (17/12) Genéricos: "Ventana corrediza de aluminio · 13 opciones". Se abren en el lugar.
+ const genericosAbiertos = new Set();
+ let gridHayMas = false;
+ const claveGenerico = (it) => it.generico ? `${it.grupoCat || ''}|${it.rubroCat || ''}|${it.generico}` : null;
+ function entradasGrid(items) {
+ if (ST.state.materialFocusId) return items.map(item => ({ item }));
+ const cuenta = new Map();
+ items.forEach(it => { const k = claveGenerico(it); if (k) cuenta.set(k, (cuenta.get(k) || 0) + 1); });
+ const out = [], usados = new Set();
+ items.forEach(it => {
+ const k = claveGenerico(it);
+ if (!k || cuenta.get(k) < 2) { out.push({ item: it }); return; }
+ if (usados.has(k)) return;
+ usados.add(k);
+ const grupo = items.filter(x => claveGenerico(x) === k);
+ if (genericosAbiertos.has(k)) { out.push({ abierto: true, clave: k, items: grupo }); grupo.forEach(x => out.push({ item: x, dentro: k })); }
+ else out.push({ clave: k, items: grupo });
+ });
+ return out;
+ }
+ function tarjetaGenerico(e) {
+ const it0 = e.items.find(x => x.imagenV) || e.items[0];
+ const nombre = e.items[0].generico;
+ const n = e.items.length;
+ if (e.abierto) {
+ return `<div class="generico-cabecera" style="grid-column: 1 / -1;"><span><b>${ST.escapeHtml(nombre)}</b> · ${n} opciones</span><button type="button" class="btn-action-drawer btn-copy" data-generico-cerrar="${ST.escapeHtml(e.clave)}">Cerrar opciones</button></div>`;
+ }
+ const precios = e.items.map(x => ({ p: Pricing.getReferencePrice(x, 'venta').currentPrice, u: x.unidadVenta })).filter(x => !isNaN(x.p) && x.p > 0);
+ const mismaUnidad = precios.length && precios.every(x => x.u === precios[0].u);
+ const min = precios.length ? Math.min(...precios.map(x => x.p)) : NaN, max = precios.length ? Math.max(...precios.map(x => x.p)) : NaN;
+ const rango = isNaN(min) ? 'Sin precio de referencia todavía'
+ : `${min === max ? '' : 'Desde '}<span class="price-main-val">${ST.formatMoney(min)}</span>${mismaUnidad ? ` <span class="price-unit-tag">/ ${ST.escapeHtml(precios[0].u || '')}</span>` : ''}${min !== max ? `<span class="generico-hasta"> hasta ${ST.formatMoney(max)}</span>` : ''}`;
+ const ejemplos = e.items.slice(0, 3).map(x => x.denominacion).join(' · ');
+ return `<article class="product-card product-card-v2 generico-card">
+ <button type="button" class="card-img-link generico-img" data-generico-abrir="${ST.escapeHtml(e.clave)}" tabindex="-1" aria-hidden="true">${Img.imgMaterialHtml(it0, 'mat-img-card')}</button>
+ <div class="card-top"><span class="card-rubro-badge">${ST.escapeHtml(e.items[0].rubroCat || e.items[0].rubro)}</span><span class="generico-n">${n} opciones</span></div>
+ <h3 class="product-title">${ST.escapeHtml(nombre)}</h3>
+ <p class="generico-ejemplos">${ST.escapeHtml(ejemplos)}${n > 3 ? '…' : ''}</p>
+ <div class="card-price-v2">${rango}</div>
+ <div class="card-source">Referencia NEXOBRA de cada medida o marca</div>
+ <div class="card-actions"><button type="button" class="btn-add-computo" data-generico-abrir="${ST.escapeHtml(e.clave)}" aria-expanded="false"><span>Ver las ${n} opciones</span></button></div>
+ </article>`;
+ }
+ // Un solo listener para abrir y cerrar
+ if (typeof document !== 'undefined') document.addEventListener('click', (ev) => {
+ const a = ev.target.closest('[data-generico-abrir]'), c = ev.target.closest('[data-generico-cerrar]');
+ if (!a && !c) return;
+ if (a) genericosAbiertos.add(a.dataset.genericoAbrir); else genericosAbiertos.delete(c.dataset.genericoCerrar);
+ const clave = (a || c).dataset[a ? 'genericoAbrir' : 'genericoCerrar'];
+ renderProducts();
+ const destino = a ? [...document.querySelectorAll('.generico-cabecera [data-generico-cerrar]')].find(b => b.dataset.genericoCerrar === clave)
+ : [...document.querySelectorAll('[data-generico-abrir].btn-add-computo')].find(b => b.dataset.genericoAbrir === clave);
+ destino?.focus();
+ });
+
  // --- RENDER PRODUCTS (GRID & TABLE) ---
  export function renderProducts() {
  // Si cambió la búsqueda, el rubro o el orden, la paginación vuelve a empezar
@@ -384,7 +439,7 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  // cantidad + Agregar. Etiquetas, ficha técnica e historial pasaron a la
  // ficha del material.
  const mesLabel = ST.state.priceMonth ? ST.monthLabel(ST.state.priceMonth) : '';
- ST.productsGrid.innerHTML = focusBanner + visible.map(item => {
+ const tarjetaMaterial = (item) => {
  const trace = Pricing.getReferencePrice(item, 'venta');
  const mainPrice = trace.currentPrice;
  const equiv = packageEquivalence(item);
@@ -432,7 +487,12 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  </div>
  </article>
  `;
- }).join('');
+ };
+ // (17/12) Las variantes de un mismo genérico van juntas en una tarjeta (migración 079)
+ const grid = entradasGrid(filtered);
+ const gridVisible = grid.slice(0, visibleCount);
+ ST.productsGrid.innerHTML = focusBanner + gridVisible.map(e => e.items ? tarjetaGenerico(e) : tarjetaMaterial(e.item)).join('');
+ gridHayMas = gridVisible.length < grid.length;
 
  // Table HTML
  ST.productsTableBody.innerHTML = visible.map(item => {
@@ -479,7 +539,7 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
 
  // Paginación: "Cargar más" + texto de estado ("Mostrando 25 de 943").
  if (btnLoadMoreCatalog) {
- btnLoadMoreCatalog.style.display = visible.length < filtered.length ? 'inline-flex' : 'none';
+ btnLoadMoreCatalog.style.display = (visible.length < filtered.length || gridHayMas) ? 'inline-flex' : 'none';
  }
  if (catalogPaginationStatus) {
  catalogPaginationStatus.textContent = `Mostrando ${visible.length} de ${filtered.length} materiales`;
@@ -554,7 +614,7 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  <div class="material-layout">
  <div class="material-main">
  <section class="material-card material-hero${item.imagenV ? ' con-img' : ''}">
- ${item.imagenV ? `<div class="material-hero-img">${Img.imgMaterialHtml(item, 'mat-img-ficha', Img.TAM.grande, item.denominacion)}</div>` : ''}
+ ${item.imagenV ? `<figure class="material-hero-img">${Img.imgMaterialHtml(item, 'mat-img-ficha', Img.TAM.grande, item.denominacion)}<figcaption class="mat-img-nota">Imagen de referencia: el producto puede variar según la marca y el comercio.</figcaption></figure>` : ''}
  <div class="material-hero-txt">
  <span class="card-rubro-badge">${ST.escapeHtml(item.rubro)} · ${ST.escapeHtml(item.id)}</span>
  <h1>${ST.escapeHtml(item.denominacion)}</h1>

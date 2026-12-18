@@ -36,6 +36,10 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  + (etiqueta ? `<span class="nx-pin-etq">${ST.escapeHtml(etiqueta)}</span>` : '');
  return L.divIcon({ className: 'nx-pin-wrap', html, iconSize: [32, 40], iconAnchor: [16, 38], popupAnchor: [0, -34] });
  }
+ function iconoPrecio(texto, barato, agotado) {
+ const html = `<span class="nx-precio${barato ? ' nx-precio-barato' : ''}${agotado ? ' nx-precio-agotado' : ''}">${barato ? '<b>Más barato</b>' : ''}${ST.escapeHtml(texto)}</span>`;
+ return L.divIcon({ className: 'nx-precio-wrap', html, iconSize: null, iconAnchor: [0, 0] });
+ }
  function marcadorVos() {
  const icon = L.divIcon({ className: 'nx-vos-wrap', html: '<span class="nx-vos"></span>', iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -10] });
  return L.marker([ST.mapState.center.lat, ST.mapState.center.lng], { icon, title: 'Vos (tu ubicación)', alt: 'Vos', keyboard: false, zIndexOffset: 1000 });
@@ -59,12 +63,13 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  if (faltan.length && ST.supabaseClient) {
  try {
  if (!categoriasCache) {
- const { data } = await ST.supabaseClient.from('provider_categories').select('id,kind,name');
+ const cs = await cargarCategorias();
+ const data = cs;
  categoriasCache = new Map((data || []).map(c => [c.id, c]));
  }
  for (let i = 0; i < faltan.length; i += 150) {
  const { data } = await ST.supabaseClient.from('providers').select('id,category_id').in('id', faltan.slice(i, i + 150));
- (data || []).forEach(p => { const c = categoriasCache.get(p.category_id); grupoProveedorCache.set(p.id, c ? grupoDeCategoria(c.kind, c.name) : 'materiales'); });
+ (data || []).forEach(p => { const c = categoriasCache.get(p.category_id); grupoProveedorCache.set(p.id, c ? grupoDeCategoria(c.kind, c.name, c.grupo) : 'materiales'); });
  }
  } catch (e) { /* sin datos: quedan como comercio */ }
  }
@@ -89,6 +94,18 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  return;
  }
  const results = Provider.searchMaterialsSimple(query, 8);
+ // (17/12) Buscador mezclado: además de materiales, rubros de comercios, oficios y profesionales
+ const rubros = await rubrosQueCoinciden(query);
+ if (input.value.trim() !== query) return; // ya escribió otra cosa
+ const bloqueRubros = rubros.length ? `<p class="mapa-busq-tit">Quién te atiende cerca</p>` + rubros.map(c => {
+ const g = grupoDeCategoria(c.kind, c.name, c.grupo);
+ const p = PERFIL_MAPA[g] || PERFIL_MAPA.materiales;
+ return `<div class="provider-search-row">
+ <div class="provider-search-row-info"><strong><span class="mapa-busq-punto" style="background:${p.color}" aria-hidden="true"></span>${ST.escapeHtml(c.name)}</strong><br><span style="color:var(--text-muted); font-size:0.75rem;">${g === 'materiales' ? 'Comercios' : g === 'oficios' ? 'Oficios' : 'Profesionales'}</span></div>
+ <div class="provider-search-row-acciones"><button type="button" class="btn-computo" style="padding:6px 12px; font-size:.8125rem;" onclick="window.nexoBraApp.verRubroEnMapa(${ST.escAttr(c.id)})">Ver en el mapa</button></div>
+ </div>`;
+ }).join('') + (results.length ? '<p class="mapa-busq-tit">Materiales</p>' : '') : '';
+ if (rubros.length && results.length === 0) { container.innerHTML = bloqueRubros; return; }
  if (results.length === 0) {
  // No es un material -- probamos si coincide con algún rubro de
  // servicio profesional (cálculo estructural, arquitectura, etc.)
@@ -112,7 +129,7 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  }
  // (26/11) El buscador de la portada es este: cada resultado va al mapa
  // (quién lo tiene cerca) o, si solo quiere el precio, al catálogo.
- container.innerHTML = results.map(item => `
+ container.innerHTML = bloqueRubros + results.map(item => `
  <div class="provider-search-row">
  <div class="provider-search-row-info">
  <strong>${ST.escapeHtml(item.denominacion)}</strong><br>
@@ -127,6 +144,84 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  <div class="provider-search-pie"><button type="button" class="link-button" onclick="window.nexoBraApp.buscarEnCatalogo(${ST.escAttr(query)})">Ver todos los precios de “${ST.escapeHtml(query)}” en el catálogo →</button></div>`;
  }
 
+ // (17/12) Palabras con las que la gente busca cada rubro (code de la migración 078)
+ const SINONIMOS_RUBRO = {
+ instalacion_electrica: 'electricista electricidad instalacion electrica luz', instalacion_sanitaria: 'plomero plomeria gasista gas agua cloacas sanitario',
+ contratista: 'albanil albañil albanileria contratista constructor obra mano de obra', pintor: 'pintor pintura pintar', techista: 'techista techo techos zingueria canaleta',
+ herrero: 'herrero herreria rejas porton soldador', carpintero: 'carpintero carpinteria muebles placard', durlero: 'durlero durlock seco cielorraso',
+ cerrajero: 'cerrajero cerrajeria llave cerradura', fletes: 'flete fletes mudanza mudanzas camion carreton traslado',
+ arquitectura: 'arquitecto arquitecta arquitectura planos', calculo_estructural: 'ingeniero ingeniera ingenieria calculista estructura estructural calculo',
+ mmo: 'maestro mayor de obras mmo', tecnicos: 'tecnico tecnica electromecanico matriculado', topografia: 'agrimensor agrimensura topografo topografia mensura',
+ higiene_seguridad: 'higiene seguridad', corralon: 'corralon materiales', aridos: 'arena piedra ripio canto rodado tosca cantera aridos',
+ hormigon: 'hormigon elaborado premoldeado vigueta', metalurgica: 'hierro hierros metalurgica perfiles caño', muebleria: 'maderera madera tirantes machimbre',
+ ferreteria: 'ferreteria tornillos herramientas', pintureria: 'pintureria pinturas', electricidad: 'electricidad iluminacion cables lamparas',
+ sanitarios: 'sanitarios griferia inodoro caños agua', ceramicos: 'ceramicos ceramica porcelanato pisos revestimientos', aberturas: 'aberturas ventanas puertas vidrios vidrieria',
+ construccion_seco: 'construccion en seco durlock aislaciones placas', alquiler_equipos: 'alquiler equipos volquete contenedor andamio hormigonera',
+ };
+ async function rubrosQueCoinciden(query) {
+ if (!ST.supabaseClient) return [];
+ const q = ST.normalizeText(query);
+ if (q.length < 3) return [];
+ const cats = await cargarCategorias();
+ return cats.filter(c => {
+ const texto = ST.normalizeText(`${c.name} ${SINONIMOS_RUBRO[c.code] || ''}`);
+ return texto.split(/\s+/).some(w => w.startsWith(q)) || texto.includes(q);
+ }).filter(c => !/^otro/i.test(c.name)).slice(0, 4);
+ }
+
+ /** (17/12) Muestra en el mapa del inicio a los de un rubro (comercios, oficios o profesionales) y la lista al costado. */
+ export async function verRubroEnMapa(categoryId) {
+ if (!ST.supabaseClient || !ST.mapState.map) return;
+ const cats = await cargarCategorias();
+ const cat = cats.find(c => c.id === categoryId);
+ if (!cat) return;
+ ST.mapState.filterMaterialId = null;
+ ST.mapState.filterCategoryId = categoryId;
+ document.getElementById('home-map-material-results').innerHTML = '';
+ document.getElementById('home-map-material-search').value = cat.name;
+ document.getElementById('btn-clear-map-material-search').style.display = 'inline-flex';
+ document.querySelector('.section-map-home .home-map-search-row')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+ ST.mapStatusMsg.textContent = `Buscando "${cat.name}" cerca tuyo...`;
+ const radio = Math.max(ST.mapState.radiusKm, 25);
+ const { data, error } = await ST.supabaseClient.rpc('nearby_providers_directory', { center_lat: ST.mapState.center.lat, center_lng: ST.mapState.center.lng, radius_km: radio, p_category_id: categoryId });
+ if (error) { ST.mapStatusMsg.textContent = ST.friendlyError(error, 'buscar en el mapa'); return; }
+ ST.logSearch(cat.name, (data || []).length, 'mapa');
+ clearMapMarkers();
+ ST.mapState.markers.push(marcadorVos().addTo(ST.mapState.map).bindPopup('Vos (tu ubicación)'));
+ ponerLeyendaMapa();
+ const lista = (data || []).filter(p => p.latitude && p.longitude);
+ lista.forEach((p, i) => {
+ const g = grupoDeCategoria(p.category_kind, p.category_name, p.category_grupo);
+ const m = L.marker([p.latitude, p.longitude], { icon: iconoPerfil(g), title: `${p.business_name} · ${(PERFIL_MAPA[g] || PERFIL_MAPA.materiales).nombre}`, alt: p.business_name }).addTo(ST.mapState.map);
+ m.on('click', () => document.getElementById(`mapa-rubro-${i}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) || document.getElementById(`mapa-rubro-${i}`)?.focus());
+ ST.mapState.markers.push(m);
+ });
+ ST.mapStatusMsg.textContent = lista.length
+ ? `${lista.length} de "${cat.name}" en ${radio} km a la redonda.`
+ : `Todavía no hay "${cat.name}" cargados en ${radio} km a la redonda.`;
+ ST.mapBranchPanel.innerHTML = lista.length ? `<div class="mapa-rubro-lista">${lista.map((p, i) => {
+ const wa = (p.whatsapp_phone || p.contact_phone || '').replace(/\D/g, '');
+ return `<article class="mapa-rubro-item" id="mapa-rubro-${i}" tabindex="-1">
+ <strong>${ST.escapeHtml(p.business_name)}</strong>
+ <span class="mapa-rubro-meta">${ST.escapeHtml((p.rubros && p.rubros.length ? p.rubros : [p.category_name]).filter(Boolean).join(' · '))}</span>
+ <span class="mapa-rubro-meta">${p.distance_km.toFixed(1)} km · ${p.local_publico === false ? `atiende en ${ST.escapeHtml(p.locality || 'la zona')} · sin local` : ST.escapeHtml(p.locality || '')}</span>
+ <div>${renderStarRating(p.avg_rating, p.review_count)}</div>
+ <div class="mapa-rubro-acc">
+ ${wa ? `<a class="btn-computo" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent('Hola, te encontré en NEXOBRA.')}" onclick="window.nexoBraApp.logProviderInteraction(${ST.escAttr(p.branch_id)}, ${ST.escAttr(p.provider_id)}, 'whatsapp_click', null, null, ${p.distance_km})">WhatsApp</a>` : ''}
+ <button type="button" class="btn-action-drawer btn-copy" onclick="window.nexoBraApp.verFichaDeSucursal(${ST.escAttr(p.branch_id)})">Ver ficha</button>
+ </div>
+ </article>`;
+ }).join('')}</div>` : `<div class="map-branch-panel-empty"><p>Todavía no hay "${ST.escapeHtml(cat.name)}" cargados cerca tuyo.</p><button type="button" class="btn-action-drawer btn-copy" onclick="window.nexoBraApp.goToProvidersDirectoryWithCategory(${ST.escAttr(categoryId)})">Ver el Directorio</button></div>`;
+ if (lista.length > 1) {
+ try { ST.mapState.map.fitBounds(L.latLngBounds(lista.map(p => [p.latitude, p.longitude]).concat([[ST.mapState.center.lat, ST.mapState.center.lng]])), { padding: [40, 40], maxZoom: 14 }); } catch (e) { /* sin bounds */ }
+ }
+ }
+ export async function verFichaDeSucursal(branchId) {
+ const slug = await fetchBranchSlug(branchId);
+ if (slug) window.nexoBraApp.goToProviderPublicPage(slug);
+ else ST.showToast('Este proveedor todavía no tiene página pública.');
+ }
+
  /**
  * Busca si el texto coincide con el NOMBRE de algún rubro de servicio
  * (ej: escribir "estructural" encuentra "Cálculo Estructural"). Se usa
@@ -134,16 +229,19 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  * el buscador del home entiende solo si la persona busca un material o
  * un servicio, sin que tenga que elegir de antemano.
  */
+ // (17/12) Rubros con su grupo y orden (migración 078). Sin la 078, como antes.
+ async function cargarCategorias() {
+ if (ST.directoryState.categories.length) return ST.directoryState.categories;
+ let { data, error } = await ST.supabaseClient.from('provider_categories').select('id, name, kind, grupo, orden, code').eq('active', true).order('orden').order('name');
+ if (error) ({ data } = await ST.supabaseClient.from('provider_categories').select('id, name, kind').eq('active', true).order('name'));
+ ST.directoryState.categories = data || [];
+ return ST.directoryState.categories;
+ }
+ export { cargarCategorias };
+
  async function buscarRubroDeServicio(query) {
  if (!ST.supabaseClient) return null;
- if (ST.directoryState.categories.length === 0) {
- const { data } = await ST.supabaseClient
- .from('provider_categories')
- .select('id, name, kind')
- .eq('active', true)
- .order('name');
- ST.directoryState.categories = data || [];
- }
+ await cargarCategorias();
  const normalizada = ST.normalizeText(query);
  return ST.directoryState.categories.find(c =>ST.normalizeText(c.name).includes(normalizada)) || null;
  }
@@ -258,6 +356,7 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  export async function selectMaterialOnMap(materialId, materialName) {
  if (!ST.supabaseClient || !ST.mapState.map) return;
  ST.mapState.filterMaterialId = materialId;
+ ST.mapState.filterCategoryId = null;
  ST.mapState.filterMaterialName = materialName;
  document.getElementById('home-map-material-results').innerHTML = '';
  document.getElementById('home-map-material-search').value = materialName;
@@ -303,10 +402,14 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
 
  const conCoordenadas = (data || []).filter(o => o.latitude && o.longitude);
  ST.logSearch(materialName, conCoordenadas.length, 'mapa');
+ // (17/12) Como Booking: el marcador es la etiqueta con el precio; el más barato (con stock) va resaltado
+ const conPrecio = conCoordenadas.filter(o => Number(o.amount) > 0 && o.stock_status !== 'agotado');
+ const minimo = conPrecio.length > 1 ? Math.min(...conPrecio.map(o => Number(o.amount))) : null;
  conCoordenadas.forEach(offer => {
- // (14/12, Ronda 1) Las ofertas de materiales son de comercios: pin bordó con el precio abajo
- const etiqueta = offer.amount ? ST.formatMoney(offer.amount) : '';
- const marker = L.marker([offer.latitude, offer.longitude], { icon: iconoPerfil('materiales', etiqueta), title: `${offer.business_name || 'Comercio'}${etiqueta ? ' · ' + etiqueta : ''}`, alt: offer.business_name || 'Comercio' }).addTo(ST.mapState.map);
+ const etiqueta = offer.amount ? '$ ' + ST.formatInt(Math.round(Number(offer.amount))) : ''; // sin centavos, como Booking
+ const barato = minimo !== null && Number(offer.amount) === minimo && offer.stock_status !== 'agotado';
+ const icon = etiqueta ? iconoPrecio(etiqueta, barato, offer.stock_status === 'agotado') : iconoPerfil('materiales');
+ const marker = L.marker([offer.latitude, offer.longitude], { icon, title: `${offer.business_name || 'Comercio'}${etiqueta ? ' · ' + etiqueta : ''}${barato ? ' · el más barato de la zona' : ''}${offer.stock_status === 'agotado' ? ' · sin stock' : ''}`, alt: offer.business_name || 'Comercio', zIndexOffset: barato ? 1300 : 1200 }).addTo(ST.mapState.map);
  // Sin popup propio de Leaflet: el detalle se muestra siempre en el panel
  // lateral (#map-branch-panel), así hay un solo lugar de verdad y nunca
  // queda desincronizado entre lo que muestra el popup y lo que muestra el panel.
@@ -517,6 +620,7 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
 
  export function clearMaterialSearchOnMap() {
  ST.mapState.filterMaterialId = null;
+ ST.mapState.filterCategoryId = null;
  ST.mapState.filterMaterialName = null;
  document.getElementById('home-map-material-search').value = '';
  document.getElementById('home-map-material-results').innerHTML = '';
@@ -526,6 +630,7 @@ import * as Resenas from './resenas.js'; // (09/12) reseñas por criterios
  ST.compareState.materialName = null;
  lastOffersById.clear();
  renderCompareBar();
+ ST.mapBranchPanel.innerHTML = '<div class="map-branch-panel-empty"><p>Buscá un material o un oficio arriba, o tocá un pin para ver la ficha del proveedor.</p></div>'; // (17/12)
  loadNearbyBranchesOnMap();
  }
 
@@ -598,7 +703,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  return;
  }
 
- const grupoDe = await gruposDeProveedores((data || []).map(b => b.provider_id));
+ const grupoDe = (data || []).every(b => b.category_grupo) ? ((id) => ((data || []).find(b => b.provider_id === id) || {}).category_grupo) : await gruposDeProveedores((data || []).map(b => b.provider_id));
  clearMapMarkers();
 
  const centerMarker = marcadorVos().addTo(ST.mapState.map).bindPopup('Vos (tu ubicación)');
@@ -825,6 +930,8 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ST.mapState.radiusKm = parseFloat(ST.mapRadiusSelect.value);
  if (ST.mapState.filterMaterialId) {
  selectMaterialOnMap(ST.mapState.filterMaterialId, ST.mapState.filterMaterialName);
+ } else if (ST.mapState.filterCategoryId) {
+ verRubroEnMapa(ST.mapState.filterCategoryId);
  } else {
  loadNearbyBranchesOnMap();
  }
@@ -1497,11 +1604,12 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  profesionales: { titulo: 'Profesionales', vacio: 'profesionales', sub: 'Arquitectos, ingenieros, maestros mayores de obra y técnicos de la zona.' }
  };
  const RE_PROFESIONAL = /arquitect|ingenier|maestro mayor|\bmmo\b|t[eé]cnic[oa]s? (constructor|en construcc)|agrimens|profesional|proyectist|calculist|direcci[oó]n de obra/i;
- export function grupoDeCategoria(kind, nombre) {
+ export function grupoDeCategoria(kind, nombre, grupo) {
+ if (grupo && GRUPOS_DIR[grupo]) return grupo; // (17/12) migración 078: cada rubro trae su grupo
  if (kind !== 'services') return 'materiales';
  return RE_PROFESIONAL.test(nombre || '') ? 'profesionales' : 'oficios';
  }
- const enGrupo = (p) => grupoDeCategoria(p.category_kind, p.category_name) === (ST.directoryState.grupo || 'materiales');
+ const enGrupo = (p) => grupoDeCategoria(p.category_kind, p.category_name, p.category_grupo) === (ST.directoryState.grupo || 'materiales');
  // Link directo: /proveedores?tipo=oficios
  try { const t = new URLSearchParams(window.location.search).get('tipo'); if (GRUPOS_DIR[t]) ST.directoryState.grupo = t; } catch (e) { /* sin URL */ }
  if (!GRUPOS_DIR[ST.directoryState.grupo]) ST.directoryState.grupo = 'materiales';
@@ -1529,14 +1637,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  const container = document.getElementById('directory-category-pills');
  if (!container || !ST.supabaseClient) return;
 
- if (ST.directoryState.categories.length === 0) {
- const { data } = await ST.supabaseClient
- .from('provider_categories')
- .select('id, name, kind')
- .eq('active', true)
- .order('name');
- ST.directoryState.categories = data || [];
- }
+ await cargarCategorias();
 
  const pill = (id, label) => `
  <button class="cat-btn ${ST.directoryState.categoryId === id ? 'active' : ''}" data-cat-id="${id === null ? '' : id}">
@@ -1545,7 +1646,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  `;
 
  // (09/12) solo los rubros del grupo elegido (Materiales / Oficios / Profesionales)
- const delGrupo = ST.directoryState.categories.filter(c => grupoDeCategoria(c.kind, c.name) === ST.directoryState.grupo);
+ const delGrupo = ST.directoryState.categories.filter(c => grupoDeCategoria(c.kind, c.name, c.grupo) === ST.directoryState.grupo);
  container.innerHTML = delGrupo.length > 1 ? pill(null, 'Todos') + delGrupo.map(c => pill(c.id, c.name)).join('') : '';
  pintarGrupoDirectorio();
 
@@ -1649,9 +1750,24 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  data.filter(enGrupo).forEach(p =>ST.logProviderInteraction(p.branch_id, p.provider_id, 'directory_view', null, null, p.distance_km)); // (09/12) solo los del grupo que se ve
  }
 
+ // (17/12) Rubros (varios), "local a la calle" o "atiende en la zona" y tipos de flete (migración 078)
+ const FLETES = { chico: 'Flete chico', camion: 'Camión', mudanza: 'Mudanza', carreton: 'Equipos y maquinaria (carretón)' };
+ function rubrosBadges(p) {
+ const rubros = (p.rubros && p.rubros.length ? p.rubros : [p.category_name]).filter(Boolean);
+ const fl = (p.flete_tipos || []).map(t => FLETES[t]).filter(Boolean);
+ return (rubros.length ? `<div class="dir-rubros">${rubros.map(r => `<span class="provider-directory-category-badge">${ST.escapeHtml(r)}</span>`).join('')}</div>` : '')
+ + (fl.length ? `<p class="dir-fletes">${ST.escapeHtml(fl.join(' · '))}</p>` : '');
+ }
+ export function lugarAtencion(p) {
+ if (p.local_publico === undefined || p.local_publico === null) return '';
+ return p.local_publico
+ ? '<span class="dir-lugar">Local a la calle</span>'
+ : `<span class="dir-lugar dir-lugar-zona">Atiende en ${ST.escapeHtml(p.locality || 'la zona')} y alrededores · sin local</span>`;
+ }
+
  function directoryCardMatchesSearch(p, tokens) {
  if (tokens.length === 0) return true;
- const haystack = ST.normalizeText([p.business_name, p.category_name, p.locality, ...(p.keywords || [])].filter(Boolean).join(' '));
+ const haystack = ST.normalizeText([p.business_name, p.category_name, p.locality, ...(p.rubros || []), ...(p.keywords || [])].filter(Boolean).join(' '));
  return tokens.every(t => haystack.includes(t));
  }
 
@@ -1689,11 +1805,12 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <div class="provider-directory-card-header">
  ${p.logo_url ? `<img src="${ST.escapeHtml(p.logo_url)}" alt="">` : ''}
  <div>
- <h4 style="margin-bottom:2px;">${ST.escapeHtml(p.business_name)}${p.verificado ? INSIGNIA_VERIFICADO : ''}</h4>
+ <h2 style="margin-bottom:2px; font-size:1rem;">${ST.escapeHtml(p.business_name)}${p.verificado ? INSIGNIA_VERIFICADO : ''}</h2>
  <span style="font-size:0.75rem; color:var(--text-subtle);">${ST.escapeHtml(p.locality || '')} · ${p.distance_km.toFixed(1)} km</span>
  </div>
  </div>
- ${p.category_name ? `<span class="provider-directory-category-badge">${p.category_kind === 'services' ? '' : ''} ${ST.escapeHtml(p.category_name)}</span>` : ''}
+ ${rubrosBadges(p)}
+ ${lugarAtencion(p)}
  ${renderAnnouncementBanner(p.announcement)}
  <div>${renderStarRating(p.avg_rating, p.review_count)}</div>
  ${p.trabajos ? `<span class="dir-trb">${p.trabajos.trabajos} ${Number(p.trabajos.trabajos) === 1 ? 'trabajo concretado' : 'trabajos concretados'} por NEXOBRA${p.trabajos.rating ? ` · ★ ${String(p.trabajos.rating).replace('.', ',')}` : ''}</span>` : ''}
@@ -1824,12 +1941,11 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  if (!container) return;
  container.innerHTML = '<p style="font-size:.875rem; color:var(--text-muted);">Cargando...</p>';
 
- const { data: branch, error } = await ST.supabaseClient
- .from('provider_branches')
- .select('id, name, locality, address, latitude, longitude, whatsapp_phone, business_hours, provider_id, providers(business_name, description, logo_url, website_url, contact_phone, contact_email, matricula, category_id, owner_id)')
- .eq('slug', slug)
- .eq('active', true)
- .maybeSingle();
+ const COLS_PP = 'id, name, locality, address, latitude, longitude, whatsapp_phone, business_hours, provider_id, providers(business_name, description, logo_url, website_url, contact_phone, contact_email, matricula, category_id, owner_id';
+ const pedirFicha = (extra) => ST.supabaseClient.from('provider_branches').select(COLS_PP + extra + ')').eq('slug', slug).eq('active', true).maybeSingle();
+ // (17/12) local_publico y flete_tipos (migración 078); sin la 078, como antes
+ let { data: branch, error } = await pedirFicha(', local_publico, flete_tipos');
+ if (error) ({ data: branch, error } = await pedirFicha(''));
 
  if (error || !branch || !branch.providers) {
  container.innerHTML = `
@@ -1847,10 +1963,23 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  document.title = `${provider.business_name} | NEXOBRA`;
 
  let categoryName = '';
+ let grupoPrincipal = 'materiales';
  if (provider.category_id) {
- const { data: cat } = await ST.supabaseClient.from('provider_categories').select('name').eq('id', provider.category_id).maybeSingle();
+ const cats = await cargarCategorias();
+ const cat = cats.find(c => c.id === provider.category_id);
  categoryName = cat?.name || '';
+ grupoPrincipal = grupoDeCategoria(cat?.kind, cat?.name, cat?.grupo);
  }
+ // (17/12) todos sus rubros (migración 078)
+ try {
+ const { data: links } = await ST.supabaseClient.from('provider_category_links').select('category_id').eq('provider_id', branch.provider_id);
+ const cats = await cargarCategorias();
+ const nombres = (links || []).map(l => cats.find(c => c.id === l.category_id)).filter(Boolean).sort((a, b) => (a.orden || 0) - (b.orden || 0)).map(c => c.name);
+ if (nombres.length) categoryName = nombres.join(' · ');
+ } catch (e) { /* sin la 078 */ }
+ const conLocal = provider.local_publico ?? (grupoPrincipal === 'materiales');
+ const FL = { chico: 'Flete chico', camion: 'Camión', mudanza: 'Mudanza', carreton: 'Equipos y maquinaria (carretón)' };
+ const fletes = (provider.flete_tipos || []).map(t => FL[t]).filter(Boolean);
 
  const [{ data: ratingData }, { data: offers }, { data: keywordRows }, announcement, { data: photoRows }] = await Promise.all([
  ST.supabaseClient.from('provider_ratings_summary').select('avg_rating, review_count').eq('provider_id', branch.provider_id).maybeSingle(),
@@ -1875,7 +2004,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  const telLink = contactPhone ? `<a class="pp-btn" href="tel:${ST.escapeHtml(contactPhone.replace(/[^\d+]/g, ''))}">Llamar</a>` : '';
  // (01/12) nofollow ugc: el link es del comercio, NEXOBRA no le pasa posicionamiento (SEO). Se cuenta como website_click.
  const webLink = provider.website_url ? `<a class="pp-btn" target="_blank" rel="nofollow ugc noopener" href="${ST.escapeHtml(provider.website_url)}" onclick="window.nexoBraApp.logProviderInteraction(${ST.escAttr(branch.id)}, ${ST.escAttr(branch.provider_id)}, 'website_click', null, null, null)">Sitio web</a>` : '';
- const mapsLink = (branch.latitude && branch.longitude)
+ const mapsLink = !conLocal ? '' : (branch.latitude && branch.longitude)
  ? `<a class="pp-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branch.latitude + ',' + branch.longitude)}">Cómo llegar</a>`
  : (branch.address ? `<a class="pp-btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(branch.address + ', ' + branch.locality)}">Cómo llegar</a>` : '');
  const shareBtn = `<button type="button" class="pp-btn" onclick='window.nexoBraApp.shareProviderPublicPage()'>Compartir</button>`;
@@ -1947,7 +2076,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  <section class="pp-card">
  <h3>Datos</h3>
  <ul class="pp-data">
- ${branch.address ? `<li><span>Dirección</span>${ST.escapeHtml(capitalizar(branch.address))}, ${ST.escapeHtml(branch.locality)}</li>` : `<li><span>Localidad</span>${ST.escapeHtml(branch.locality)}</li>`}
+ ${!conLocal ? `<li><span>Dónde atiende</span>${ST.escapeHtml(branch.locality)} y alrededores · no tiene local a la calle</li>` : branch.address ? `<li><span>Dirección</span>${ST.escapeHtml(capitalizar(branch.address))}, ${ST.escapeHtml(branch.locality)}</li>` : `<li><span>Localidad</span>${ST.escapeHtml(branch.locality)}</li>`}${fletes.length ? `<li><span>Fletes</span>${ST.escapeHtml(fletes.join(' · '))}</li>` : ''}
  ${contactPhone ? `<li><span>Teléfono</span><a href="tel:+${ST.escapeHtml(telE164(contactPhone))}">${ST.escapeHtml(formatPhoneAR(contactPhone))}</a></li>` : ''}
  ${provider.contact_email ? `<li><span>Email</span><a href="mailto:${ST.escapeHtml(provider.contact_email)}">${ST.escapeHtml(provider.contact_email)}</a></li>` : ''}
  ${provider.matricula ? `<li><span>Matrícula</span>${ST.escapeHtml(provider.matricula)}</li>` : ''}

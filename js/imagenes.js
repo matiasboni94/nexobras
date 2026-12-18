@@ -34,7 +34,7 @@ export function imgMaterialHtml(item, clase = 'mat-img-card', tam = TAM.chica, a
   const url = urlMaterial(item, tam);
   if (!url) return `<span class="mat-img ${clase} mat-img-vacia">${VACIA}</span>`;
   const lado = tam === TAM.grande ? 800 : 240;
-  return `<img class="mat-img ${clase}" src="${url}" alt="${ST.escapeHtml(alt)}" width="${lado}" height="${lado}" loading="lazy" decoding="async">`;
+  return `<img class="mat-img ${clase}" src="${url}" alt="${ST.escapeHtml(alt)}" title="Imagen de referencia" width="${lado}" height="${lado}" loading="lazy" decoding="async">`;
 }
 
 /** Saca el ID del nombre del archivo: "NX-017.jpeg" → "NX-017". null si no tiene forma de ID. */
