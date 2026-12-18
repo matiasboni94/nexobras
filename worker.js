@@ -91,6 +91,11 @@ const ROUTES = {
     index: true, priority: '0.6'
   },
   // (07/12) Alquiler de equipos
+  '/sobrantes': {
+    title: 'Sobrantes de obra: material para vender o regalar en tu zona | NEXOBRA',
+    description: 'Material de construcción que sobró de una obra, para vender o regalar en Oberá y la zona: cerámicos, cemento, chapas y más. Publicá gratis.',
+    index: true, priority: '0.6'
+  },
   '/alquiler-de-equipos': {
     title: 'Alquiler de equipos para la obra en Oberá: precios por día, semana y mes | NEXOBRA',
     description: 'Contenedores, volquetes, retroexcavadoras, baños químicos y camionetas: precios de alquiler de los comercios de Oberá y la zona, por hora, día, semana o mes.',

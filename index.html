@@ -57,7 +57,7 @@
 <body>
 
  <!-- (30/11) Versión de prueba hasta el lanzamiento (enero 2027). js/lanzamiento.js; se puede ocultar por 3 días. -->
- <div class="beta-banner" id="beta-banner" role="note">
+ <div class="beta-banner" id="beta-banner" role="region" aria-label="Aviso: versión de prueba">
  <div class="container beta-banner-inner">
  <p><strong>Versión de prueba</strong><span class="beta-sep" aria-hidden="true"> · </span><span class="beta-largo">Lanzamos NEXOBRA en enero de 2027. Los precios y los datos todavía pueden cambiar.</span><span class="beta-corto">Lanzamos en enero</span></p>
  <button type="button" class="beta-avisame" data-avisame="franja"><span class="beta-largo">Avisame cuando lance</span><span class="beta-corto">Avisame</span></button>
@@ -94,6 +94,7 @@
  <button type="button" data-goto-view="providers-directory" data-dir-grupo="materiales"><b>Materiales</b><span>Corralones, ferreterías y alquiler de equipos</span></button>
  <button type="button" data-goto-view="providers-directory" data-dir-grupo="oficios"><b>Oficios</b><span>Albañiles, electricistas, pintores, techistas…</span></button>
  <button type="button" data-goto-view="providers-directory" data-dir-grupo="profesionales"><b>Profesionales</b><span>Arquitectos, ingenieros, MMO y técnicos</span></button>
+ <button type="button" data-goto-view="sobrantes"><b>Sobrantes de obra</b><span>Material que sobró, para vender o regalar</span></button>
  </div>
  </div>
  <button class="nav-link" id="nav-btn-costo-m2" data-modos="visitante usuario profesional" data-nav="costo-m2" data-goto-view="costo-m2">Costo por m²</button>
@@ -192,6 +193,7 @@
  <button class="mobile-menu-link mobile-menu-sublink" id="mobile-nav-btn-proveedores" data-nav="proveedores-materiales" data-goto-view="providers-directory" data-dir-grupo="materiales">Materiales</button>
  <button class="mobile-menu-link mobile-menu-sublink" data-nav="proveedores-oficios" data-goto-view="providers-directory" data-dir-grupo="oficios">Oficios</button>
  <button class="mobile-menu-link mobile-menu-sublink" data-nav="proveedores-profesionales" data-goto-view="providers-directory" data-dir-grupo="profesionales">Profesionales</button>
+ <button class="mobile-menu-link mobile-menu-sublink" data-nav="sobrantes" data-goto-view="sobrantes">Sobrantes de obra</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-costo-m2" data-modos="visitante usuario profesional" data-nav="costo-m2" data-goto-view="costo-m2">Costo por m²</button>
  <button class="mobile-menu-link" id="mobile-nav-btn-guia" data-nav="guide">Guía de uso</button>
  <button class="mobile-menu-link mobile-menu-app solo-navegador" id="mobile-nav-btn-app" data-nav="app" data-goto-view="app" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>Instalá la app</button>
@@ -205,7 +207,7 @@
  <!-- =========================================================================
  VISTA 1: HOME / PRESENTACIÓN DE NEXOBRA & SELECCIÓN DE ÁREAS
  ========================================================================= -->
- <div id="home-view" class="view-section active">
+ <div id="home-view" class="view-section active" role="main">
  
  <!-- HERO PRINCIPAL -->
  <!-- (26/11) PORTADA: la marca grande arriba de todo, sin sumar un paso: el buscador está acá mismo.
@@ -404,7 +406,7 @@
  <!-- CATALOG HEADER -->
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title" id="catalog-header-title">Precios de materiales</h2>
+ <h1 class="catalog-title" id="catalog-header-title">Precios de materiales</h1>
  <p class="catalog-subtitle" id="catalog-header-subtitle">Precios de referencia NEXOBRA, con los de corralones de tu zona.</p>
  <button type="button" class="guia-link" data-guide-section="precios">¿Cómo funciona?</button>
  </div>
@@ -489,7 +491,7 @@
  </select>
  <span id="catalog-providers-status" style="font-size:.8125rem; color:var(--text-subtle);"></span>
  </div>
- <p class="catalog-ref-note nx-aviso nx-aviso-info nx-aviso-chico" role="note"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span><b><span id="reference-price-status">Valores de referencia</span></b> · Precios orientativos, sin impuestos ni flete. Los arrancamos nosotros y los va afinando la comunidad con los precios que cargan los comercios y los usuarios.</span></p>
+ <p class="catalog-ref-note nx-aviso nx-aviso-info nx-aviso-chico" role="note"><svg class="nx-aviso-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span><b><span id="reference-price-status">Valores de referencia</span></b> · Precios orientativos, sin impuestos ni flete. Los arrancamos nosotros y los va afinando la comunidad con los precios que cargan los comercios y los usuarios. Las imágenes son de referencia: el producto puede variar según la marca.</span></p>
 
  <!-- Ya no se usan (el catálogo muestra siempre unidad de venta): se dejan ocultos porque main.js les agrega listeners. -->
  <div hidden>
@@ -1145,14 +1147,14 @@
  comprarlo con el precio de cada corralón. Se llena desde js/catalog.js
  (renderMaterialPage).
  ========================================================================= -->
- <div id="material-view" class="view-section" style="display: none;">
+ <div id="material-view" class="view-section" style="display: none;" role="main">
  <div class="container material-page" id="material-page-content"></div>
  </div>
 
  <!-- =========================================================================
  VISTA 3: MANO DE OBRA (UOCRA Zona A)
  ========================================================================= -->
- <div id="labor-view" class="view-section" style="display: none;">
+ <div id="labor-view" class="view-section" style="display: none;" role="main">
  <div class="container" style="padding-top: 1.5rem;">
  <div class="precios-tabs" role="tablist" aria-label="Precios">
  <button type="button" role="tab" class="precios-tab" aria-selected="false" data-goto-view="catalog">Materiales</button>
@@ -1160,7 +1162,7 @@
  </div>
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Mano de Obra</h2>
+ <h1 class="catalog-title">Mano de Obra</h1>
  <p class="catalog-subtitle">Jornales de referencia UOCRA, Zona A. Valores por hora sin cargas sociales (Sereno: valor mensual).</p>
  <button type="button" class="guia-link" data-guide-section="precios">¿Cómo funciona?</button>
  </div>
@@ -1184,26 +1186,33 @@
  ========================================================================= -->
  <!-- (24/11) MI CUENTA: configuración inicial y avisos (lo dibuja js/cuenta.js) -->
  <!-- (01/12) Página de un cartel con QR sin asignar: /q/<código> (js/qr.js) -->
- <div id="qr-view" class="view-section" style="display: none;">
+ <div id="qr-view" class="view-section" style="display: none;" role="main">
  <div class="container" style="padding-top: 2rem; padding-bottom: 3rem; max-width: 720px;">
  <div id="qr-root"></div>
  </div>
  </div>
 
- <div id="cuenta-view" class="view-section" style="display: none;">
+ <div id="cuenta-view" class="view-section" style="display: none;" role="main">
  <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem;">
  <div id="cuenta-root" class="cta-root"></div>
  </div>
  </div>
 
  <!-- (24/11) PEDÍ PRESUPUESTO (prueba cerrada): lo dibuja js/trabajos.js -->
- <div id="trabajos-view" class="view-section" style="display: none;">
+ <div id="trabajos-view" class="view-section" style="display: none;" role="main">
  <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem;">
  <div id="trabajos-root" class="trb-root"></div>
  </div>
  </div>
 
- <div id="alquiler-view" class="view-section" style="display: none;">
+ <!-- (17/12) Sobrantes de obra (js/sobrantes.js, migración 080) -->
+ <div id="sobrantes-view" class="view-section" style="display: none;" role="main">
+ <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem;">
+ <div id="sobrantes-root" class="sob-root"></div>
+ </div>
+ </div>
+
+ <div id="alquiler-view" class="view-section" style="display: none;" role="main">
  <div class="container" style="padding-top: 1.5rem; padding-bottom: 3rem;">
  <div id="alquiler-root" class="alq-root"></div>
  </div>
@@ -1212,10 +1221,10 @@
  <!-- (08/12) PARA COMERCIOS (/para-comercios): qué gana un corralón, ferretería, oficio o alquiler
       de equipos al sumarse. Contenido fijo (lo lee Google). Base para captar comercios. -->
  <!-- (09/12) Instalá NEXOBRA: la web como app en Android, Windows/Mac y iPhone (js/instalar.js). Se actualiza sola. -->
- <div id="app-view" class="view-section" style="display: none;">
+ <div id="app-view" class="view-section" style="display: none;" role="main">
  <div class="container app-instalar" style="padding-top: 1.5rem; padding-bottom: 3rem;">
  <section class="app-hero">
- <h2 class="catalog-title">Instalá NEXOBRA</h2>
+ <h1 class="catalog-title">Instalá NEXOBRA</h1>
  <p class="app-lead">Usala como una app en tu celular o en tu compu: se abre desde su ícono, a pantalla completa, y casi no ocupa espacio. <strong>Se actualiza sola</strong> cada vez que publicamos mejoras: no tenés que volver a descargar nada.</p>
  <div id="app-estado" class="app-estado" aria-live="polite"></div>
  </section>
@@ -1248,11 +1257,11 @@
  </div>
  </div>
 
- <div id="comercios-view" class="view-section" style="display: none;">
+ <div id="comercios-view" class="view-section" style="display: none;" role="main">
  <div class="container pcom" style="padding-top: 1.5rem; padding-bottom: 3rem;">
  <section class="pcom-hero">
  <span class="soon-badge">Gratis durante el lanzamiento</span>
- <h2 class="catalog-title">Tu negocio en NEXOBRA</h2>
+ <h1 class="catalog-title">Tu negocio en NEXOBRA</h1>
  <p class="pcom-lead">La gente de tu zona busca precios, arma su lista de materiales en NEXOBRA y se la manda por WhatsApp a los comercios que elige. Sumá tu corralón, ferretería, oficio o alquiler de equipos para que te encuentren y te escriban a vos.</p>
  <div class="pcom-ctas">
  <button type="button" class="btn-computo" id="comercios-btn-sumate">Sumá tu negocio gratis</button>
@@ -1316,12 +1325,12 @@
  </div>
  </div>
 
- <div id="costo-m2-view" class="view-section" style="display: none;">
+ <div id="costo-m2-view" class="view-section" style="display: none;" role="main">
  <div class="container" style="padding-top: 1.5rem;">
  <div class="catalog-header-banner">
  <div>
  <span class="soon-badge soon-badge-grande"><svg class="soon-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3 2 20h20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5M12 17.2v.3" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Precios estimativos · en prueba</span>
- <h2 class="catalog-title">Costo por m² de construcción</h2>
+ <h1 class="catalog-title">Costo por m² de construcción</h1>
  <p class="catalog-subtitle">Cuánto cuesta hoy construir una vivienda en Misiones, con los precios del mes.</p>
  <button type="button" class="guia-link" data-guide-section="costo-m2">¿Cómo funciona?</button>
  </div>
@@ -1339,11 +1348,11 @@
  ========================================================================= -->
  <!-- (09/12) Quiénes somos nuevo (aprobado por Matías): más corto y en lenguaje simple.
       Por qué existe · Qué podés hacer · Comunidad · Cómo calculamos los precios · Lo que no hacemos · Contacto. -->
- <div id="about-view" class="view-section" style="display: none;">
+ <div id="about-view" class="view-section" style="display: none;" role="main">
  <div class="container about-nuevo">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Quiénes somos</h2>
+ <h1 class="catalog-title">Quiénes somos</h1>
  <p class="catalog-subtitle">Que saber cuánto sale tu obra y dónde comprar sea fácil.</p>
  </div>
  </div>
@@ -1435,11 +1444,11 @@
  <!-- =========================================================================
  VISTA: GUÍA DE USO
  ========================================================================= -->
- <div id="guide-view" class="view-section" style="display: none;">
+ <div id="guide-view" class="view-section" style="display: none;" role="main">
  <div class="container">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Guía de Uso</h2>
+ <h1 class="catalog-title">Guía de Uso</h1>
  <p class="catalog-subtitle">Abrí una sección para ver cómo funciona, con ejemplos.</p>
  </div>
  <!-- (01/12) Ayuda: preguntas frecuentes y recorridos guiados (js/ayuda.js) -->
@@ -1870,15 +1879,15 @@
  <!-- =========================================================================
  VISTA: DIRECTORIO DE PROVEEDORES
  ========================================================================= -->
- <div id="provider-public-view" class="view-section" style="display: none;">
+ <div id="provider-public-view" class="view-section" style="display: none;" role="main">
  <div class="container" style="padding-top: 2rem; padding-bottom: 4rem;">
  <div id="provider-public-content"></div>
  </div>
  </div>
 
- <div id="providers-directory-view" class="view-section" style="display: none;">
+ <div id="providers-directory-view" class="view-section" style="display: none;" role="main">
  <div class="container" style="padding: 2rem 1.5rem 4rem;">
- <h2 class="catalog-title">Proveedores</h2>
+ <h1 class="catalog-title">Proveedores</h1>
  <!-- (09/12) Pedido de Matías: Proveedores en tres grupos (js/map.js setDirectoryGrupo). -->
  <div class="dir-grupos" role="tablist" aria-label="Tipo de proveedor">
  <button type="button" class="dir-grupo" role="tab" data-dir-tab="materiales" aria-selected="true" aria-controls="directory-cards-container">Materiales</button>
@@ -1938,11 +1947,11 @@
  <!-- =========================================================================
  VISTA: CONTACTO
  ========================================================================= -->
- <div id="contact-view" class="view-section" style="display: none;">
+ <div id="contact-view" class="view-section" style="display: none;" role="main">
  <div class="container">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Contacto</h2>
+ <h1 class="catalog-title">Contacto</h1>
  <p class="catalog-subtitle">¿Sugerencias, dudas o querés cargar tu negocio? Escribinos, te respondemos directo.</p>
  </div>
  </div>
@@ -1952,14 +1961,14 @@
  <div class="contact-info-item">
  <div class="contact-info-icon"></div>
  <div>
- <h4>Ubicación</h4>
+ <h2 class="contact-info-tit">Ubicación</h2>
  <p>Oberá, Misiones<br>Argentina</p>
  </div>
  </div>
  <div class="contact-info-item">
  <div class="contact-info-icon"></div>
  <div>
- <h4>Contacto</h4>
+ <h2 class="contact-info-tit">Contacto</h2>
  <p>Email: <a href="mailto:contacto@nexobra.com.ar">contacto@nexobra.com.ar</a></p>
  </div>
  </div>
@@ -1984,11 +1993,11 @@
  <!-- =========================================================================
  VISTA 5: MIS PRESUPUESTOS (solo visible logueado)
  ========================================================================= -->
- <div id="my-computations-view" class="view-section" style="display: none;">
+ <div id="my-computations-view" class="view-section" style="display: none;" role="main">
  <div class="container">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Listas anteriores (Mi Cómputo)</h2>
+ <h1 class="catalog-title">Listas anteriores (Mi Cómputo)</h1>
  <p class="catalog-subtitle">Las listas que guardaste con "Mi Cómputo", antes de que se uniera con la Calculadora de Obra. Ya no se editan acá: tocá "Pasar a la Calculadora" y seguí trabajándolas ahí, con todo lo demás. La lista original queda guardada igual.</p>
  </div>
  </div>
@@ -2000,11 +2009,11 @@
  <!-- =========================================================================
  VISTA: CALCULADORA DE OBRA (APU) -- Fase 1
  ========================================================================= -->
- <div id="apu-view" class="view-section" style="display: none;">
+ <div id="apu-view" class="view-section" style="display: none;" role="main">
  <div class="container">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Calculadora de Obra</h2>
+ <h1 class="catalog-title">Calculadora de Obra</h1>
  <p class="catalog-subtitle">Sumá tareas completas, o materiales y mano de obra sueltos. Te armamos la lista y el costo.</p>
  <button type="button" class="guia-link" data-guide-section="calculadora">¿Cómo funciona?</button>
  </div>
@@ -2272,11 +2281,11 @@
  </div>
  </div>
 
- <div id="my-apu-budgets-view" class="view-section" style="display: none;">
+ <div id="my-apu-budgets-view" class="view-section" style="display: none;" role="main">
  <div class="container">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Mis presupuestos</h2>
+ <h1 class="catalog-title">Mis presupuestos</h1>
  <p class="catalog-subtitle">Tus presupuestos de obra: tareas, materiales y mano de obra sueltos, todo junto. Abrí uno para seguir editándolo.</p>
  </div>
  <button class="btn-computo" id="btn-new-apu-budget-from-list">+ Nuevo presupuesto</button>
@@ -2288,11 +2297,11 @@
  <!-- =========================================================================
  VISTA 6: MI CORRALÓN (Fase C, solo rol 'provider')
  ========================================================================= -->
- <div id="provider-view" class="view-section" style="display: none;">
+ <div id="provider-view" class="view-section" style="display: none;" role="main">
  <div class="container">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Mi Proveedor</h2>
+ <h1 class="catalog-title">Mi Proveedor</h1>
  <p class="catalog-subtitle">Datos comerciales, catálogo propio y precios reportados a NEXOBRA.</p>
  </div>
  </div>
@@ -2332,9 +2341,27 @@
  <input type="text" id="prov-business-name" class="form-select" required>
  </div>
  <div class="config-field">
- <label for="prov-category">Rubro</label>
+ <label for="prov-category">Rubro principal</label>
  <select id="prov-category" class="form-select"></select>
  </div>
+ <!-- (17/12) Varios rubros, local a la calle o solo zona y tipos de flete (migración 078, js/provider.js) -->
+ <details class="config-field prov-rubros-extra" id="prov-rubros-extra-box" style="grid-column: 1 / -1;">
+ <summary>¿Hacés o vendés algo más? Sumá otros rubros <small>(hasta 4 más)</small></summary>
+ <div id="prov-rubros-extra" class="prov-rubros-grid"></div>
+ </details>
+ <fieldset class="config-field prov-local" id="prov-local" style="grid-column: 1 / -1;">
+ <legend>¿Atendés al público en un local u oficina a la calle?</legend>
+ <label><input type="radio" name="prov-local" value="si"> Sí, tengo local u oficina</label>
+ <label><input type="radio" name="prov-local" value="no"> No, atiendo en la zona (voy a la obra o coordino por WhatsApp)</label>
+ <small id="prov-local-nota" class="prov-local-nota">Si no tenés local, en el mapa se muestra tu zona aproximada y nunca tu dirección.</small>
+ </fieldset>
+ <fieldset class="config-field prov-fletes" id="prov-fletes" style="grid-column: 1 / -1;" hidden>
+ <legend>¿Qué tipo de fletes hacés?</legend>
+ <label><input type="checkbox" value="chico"> Flete chico</label>
+ <label><input type="checkbox" value="camion"> Camión</label>
+ <label><input type="checkbox" value="mudanza"> Mudanza</label>
+ <label><input type="checkbox" value="carreton"> Equipos y maquinaria (carretón)</label>
+ </fieldset>
  <!-- (07/12) Pedí presupuesto: los pedidos se filtran por estos servicios (migración 065) -->
  <fieldset class="config-field prov-servicios" id="prov-servicios" style="grid-column: 1 / -1;">
  <legend>¿Qué trabajos hacés? <small>(para recibir pedidos de presupuesto de tu rubro)</small></legend>
@@ -2591,11 +2618,11 @@
  <!-- =========================================================================
  VISTA 8: MIS FAVORITOS (Fase E)
  ========================================================================= -->
- <div id="favorites-view" class="view-section" style="display: none;">
+ <div id="favorites-view" class="view-section" style="display: none;" role="main">
  <div class="container">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Mis Favoritos</h2>
+ <h1 class="catalog-title">Mis Favoritos</h1>
  <p class="catalog-subtitle">Proveedores que guardaste para contactar rápido.</p>
  </div>
  </div>
@@ -2610,11 +2637,11 @@
  <!-- =========================================================================
  VISTA 9: MIS ALERTAS DE PRECIO (Fase E)
  ========================================================================= -->
- <div id="alerts-view" class="view-section" style="display: none;">
+ <div id="alerts-view" class="view-section" style="display: none;" role="main">
  <div class="container">
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title">Mis Alertas de Precio</h2>
+ <h1 class="catalog-title">Mis Alertas de Precio</h1>
  <p class="catalog-subtitle">Materiales que estás siguiendo. Comparamos el precio actual contra el que tenía cuando armaste la alerta.</p>
  </div>
  </div>
@@ -2642,7 +2669,7 @@
  </div>
  <div class="catalog-header-banner">
  <div>
- <h2 class="catalog-title" id="admin-main-title">Panel de Administración</h2>
+ <h1 class="catalog-title" id="admin-main-title">Panel de Administración</h1>
  <p class="catalog-subtitle" id="admin-page-subtitle">Elegí qué querés hacer.</p>
  </div>
  </div>
@@ -2655,6 +2682,7 @@
  <button type="button" class="admin-menu-card" data-admin-go="materiales"><strong>Materiales</strong><span>Editor del catálogo y sugerencias técnicas de proveedores.</span><em class="admin-menu-badge" id="admin-menu-badge-materiales" hidden></em></button>
  <!-- (14/12, Ronda 1) migración 073 -->
  <button type="button" class="admin-menu-card" data-admin-go="imagenes"><strong>Imágenes de materiales</strong><span>Subir de una vez la carpeta de imágenes y ver qué materiales todavía no tienen.</span></button>
+ <button type="button" class="admin-menu-card" data-admin-go="sobrantes"><strong>Sobrantes reportados</strong><span>Publicaciones de Sobrantes de obra con reportes: volver a publicar o dar de baja.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="franja"><strong>Franja del inicio</strong><span>Los avisos que rotan debajo de las tarjetas del inicio: propios, de instituciones y (más adelante) pagos.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="proveedores"><strong>Proveedores</strong><span>Crear y editar fichas, cargar precios, importar Excel y transferir.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="relevamiento"><strong>Relevamiento de precios</strong><span>Canasta para pedir presupuesto a corralones y precios de la zona.</span></button>
@@ -3235,6 +3263,10 @@
  <details class="provider-section" open data-admin-page="imagenes">
  <summary>Imágenes de materiales: carga masiva</summary>
  <div class="provider-section-body" id="admin-img-root"></div>
+ </details>
+ <details class="provider-section" open data-admin-page="sobrantes">
+ <summary>Sobrantes reportados</summary>
+ <div class="provider-section-body" id="admin-sobrantes-root"></div>
  </details>
  <details class="provider-section" open data-admin-page="franja">
  <summary>Franja del inicio</summary>

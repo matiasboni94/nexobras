@@ -2981,3 +2981,103 @@ html[data-theme=dark] .franja-ir{color:var(--brand-yellow)}
 .nx-leyenda i{width:10px;height:10px;border-radius:50%;display:inline-block}
 .nx-leyenda i.nx-leyenda-vos{background:#141416;box-shadow:0 0 0 2px #F5B000}
 .adm-img-cuadro [hidden],.anu-form [hidden]{display:none!important}
+
+/* (17/12) Aviso "imagen de referencia" y botón para abrir el formulario de reseña */
+figure.material-hero-img{margin:0}
+.mat-img-nota{font-size:var(--fs-12);color:var(--text-muted);margin-top:6px;text-align:left;line-height:1.35}
+.rs-abrir-fila{margin-top:14px;padding-top:14px;border-top:1px solid var(--border-light)}
+.rs-cancelar{margin-top:8px}
+@media (max-width:640px){figure.material-hero-img{margin:0 auto}}
+
+/* (17/12) Precio en el mapa tipo Booking, rubros y local/zona (migración 078) */
+.nx-precio-wrap{background:transparent;border:none;width:auto!important;height:auto!important}
+.nx-precio{position:absolute;transform:translate(-50%,-100%);display:inline-flex;flex-direction:column;align-items:center;gap:0;background:#fff;color:#18181B;border:2px solid #9F1239;border-radius:999px;padding:3px 9px;font:800 12px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.nx-precio::after{content:"";position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#9F1239;border-bottom:0}
+.nx-precio-barato{background:#141416;color:#fff;border-color:#F5B000;border-radius:10px}
+.nx-precio-barato::after{border-top-color:#F5B000}
+.nx-precio-barato b{font-size:9px;letter-spacing:.4px;text-transform:uppercase;color:#F5B000}
+.nx-precio-agotado{opacity:.6;text-decoration:line-through;border-color:#626B78}
+.nx-precio-agotado::after{border-top-color:#626B78}
+.dir-rubros{display:flex;flex-wrap:wrap;gap:4px}
+.dir-fletes{font-size:var(--fs-12);color:var(--text-muted);margin:0}
+.dir-lugar{display:inline-block;font-size:var(--fs-12);font-weight:700;color:#15803D}
+.dir-lugar-zona{color:var(--text-muted);font-weight:600}
+.prov-rubros-extra summary{cursor:pointer;font-weight:700;font-size:var(--fs-14);padding:6px 0}
+.prov-rubros-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}
+.prov-rubros-grid fieldset{border:1px solid var(--border-light);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.prov-rubros-grid legend{font-size:var(--fs-12);font-weight:800;color:var(--text-muted);padding:0 4px}
+.prov-rubros-grid label,.prov-local label,.prov-fletes label{display:flex;align-items:flex-start;gap:8px;font-size:var(--fs-14);font-weight:500;min-height:28px}
+.prov-rubros-grid input,.prov-local input,.prov-fletes input{width:auto;margin-top:3px}
+.prov-rubros-grid label.es-principal{opacity:.55}
+.prov-local,.prov-fletes{border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.prov-local legend,.prov-fletes legend{font-weight:700;font-size:var(--fs-14);padding:0 4px}
+.prov-local-nota{font-size:var(--fs-12);color:var(--text-muted)}
+.prov-fletes[hidden]{display:none}
+
+/* (17/12) Buscador mezclado del mapa del inicio */
+.mapa-busq-tit{font-size:var(--fs-12);font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--text-muted);margin:10px 0 4px}
+.mapa-busq-punto{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.mapa-rubro-lista{display:flex;flex-direction:column;gap:10px;max-height:520px;overflow:auto}
+.mapa-rubro-item{border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;background:var(--bg-card)}
+.mapa-rubro-item:focus{outline:3px solid var(--brand-yellow);outline-offset:1px}
+.mapa-rubro-meta{font-size:var(--fs-12);color:var(--text-muted)}
+.mapa-rubro-acc{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.mapa-rubro-acc .btn-computo,.mapa-rubro-acc .btn-action-drawer{padding:8px 12px;font-size:var(--fs-13);min-height:40px;text-decoration:none}
+
+/* (17/12) Genéricos en el catálogo (migración 079) */
+.generico-card{border-style:solid;border-color:var(--brand-yellow-border)}
+button.generico-img{border:none;padding:0;width:100%;cursor:pointer;background:transparent}
+.generico-n{font-size:var(--fs-12);font-weight:800;color:#7A5200;background:var(--brand-yellow-light);border:1px solid var(--brand-yellow-border);padding:2px 8px;border-radius:999px}
+html[data-theme=dark] .generico-n{color:var(--brand-yellow)}
+.generico-ejemplos{font-size:var(--fs-13);color:var(--text-muted);margin:0 0 8px;text-align:left;line-height:1.35}
+.generico-hasta{font-size:var(--fs-13);color:var(--text-muted);font-weight:600}
+.generico-cabecera{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--brand-yellow-light);border:1px solid var(--brand-yellow-border);border-radius:12px;padding:10px 14px;font-size:var(--fs-14)}
+
+/* (17/12) Sobrantes de obra (js/sobrantes.js) */
+.sob-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.sob-filtros{display:flex;flex-direction:column;gap:8px;margin:12px 0 16px}
+.sob-filtros input{max-width:460px}
+.sob-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.sob-card{background:var(--bg-card);border:1px solid var(--border-light);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.sob-card-mia{border-style:dashed}
+.sob-foto{position:relative;aspect-ratio:4/3;background:var(--bg-subtle);display:flex;align-items:center;justify-content:center}
+.sob-foto img{width:100%;height:100%;object-fit:cover}
+.sob-sin-foto{font-size:var(--fs-13);color:var(--text-muted)}
+.sob-nfotos{position:absolute;right:8px;bottom:8px;background:rgba(20,20,22,.75);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px}
+.sob-cuerpo{padding:12px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.sob-titulo{font-size:var(--fs-16);font-weight:800;margin:0;line-height:1.3}
+.sob-fila{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sob-precio{font-size:var(--fs-20);font-weight:800}
+.sob-regalo{color:#15803D}
+.sob-cant{font-size:var(--fs-14);color:var(--text-muted)}
+.sob-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sob-chips span{font-size:var(--fs-12);font-weight:600;background:var(--bg-subtle);border:1px solid var(--border-light);padding:2px 8px;border-radius:999px}
+.sob-texto{font-size:var(--fs-14);color:var(--text-main);margin:0;text-align:left;white-space:pre-line}
+.sob-mas-fotos{display:flex;gap:6px}
+.sob-mas-fotos img{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--border-light)}
+.sob-lugar{font-size:var(--fs-12);color:var(--text-muted);margin:0;text-align:left}
+.sob-estado-mio{font-size:var(--fs-13);font-weight:700;margin:0}
+.sob-acc{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:6px}
+.sob-acc .btn-computo,.sob-acc .btn-action-drawer{min-height:44px;padding:8px 14px;font-size:var(--fs-14);text-decoration:none}
+.sob-reportar{font-size:var(--fs-13);color:var(--text-muted)}
+.sob-vacio,.sob-cargando,.sob-error{grid-column:1/-1;padding:24px;text-align:center;color:var(--text-muted);background:var(--bg-card);border:1px dashed var(--border-light);border-radius:12px}
+.sob-aviso{font-size:var(--fs-13);color:var(--text-muted);margin:18px 0 0;text-align:left}
+.sob-mios{margin-top:28px}
+.sob-mios h2{font-size:var(--fs-20);font-weight:800;margin-bottom:12px}
+.sob-form{border:2px solid var(--brand-yellow);border-radius:14px;padding:16px;margin:0 0 18px;display:flex;flex-direction:column;gap:12px;background:var(--bg-card)}
+.sob-form h2{font-size:var(--fs-20);font-weight:800;margin:0}
+.sob-precio-tipo{border:1px solid var(--border-light);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.sob-precio-tipo legend{font-weight:700;font-size:var(--fs-14);padding:0 4px}
+.sob-precio-tipo label{display:flex;gap:8px;align-items:center;font-size:var(--fs-14);min-height:32px}
+.sob-precio-tipo input[type=radio]{width:auto}
+.sob-monto[hidden]{display:none}
+.sob-fotos-prev{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sob-foto-prev{position:relative;width:84px;height:84px}
+.sob-foto-prev img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid var(--border-light)}
+.sob-foto-prev button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:none;background:#141416;color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.sob-foto-agregar{cursor:pointer;min-height:44px}
+@media (max-width:640px){.sob-cab .btn-computo{width:100%;justify-content:center}}
+html[data-theme=dark] .dir-lugar{color:#4ADE80}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) .dir-lugar{color:#4ADE80}}
+h1.catalog-title{margin:0}
+.contact-info-item h2.contact-info-tit{font-size:var(--fs-16);font-weight:700;margin-bottom:4px;color:var(--text-inverse);padding:0;background:none}
