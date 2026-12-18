@@ -309,10 +309,19 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
 
  let lastCatalogFilterSignature = null;
 
- // (17/12) Genéricos: "Ventana corrediza de aluminio · 13 opciones". Se abren en el lugar.
- const genericosAbiertos = new Set();
+ // (17/12) Genéricos: "Ventana corrediza de aluminio · 13 opciones".
+ // (18/12) Ya no se despliegan en la grilla: la tarjeta lleva a la ficha de una
+ // de las opciones (la más barata) y ahí se elige la medida o el tipo.
  let gridHayMas = false;
  const claveGenerico = (it) => it.generico ? `${it.grupoCat || ''}|${it.rubroCat || ''}|${it.generico}` : null;
+ const ordenOpciones = (a, b) => a.denominacion.localeCompare(b.denominacion, 'es', { numeric: true, sensitivity: 'base' });
+ /** Las opciones del mismo genérico que un material (incluido él), ordenadas por nombre. Vacío si no tiene. */
+ export function opcionesDelGenerico(item) {
+ const k = claveGenerico(item);
+ if (!k || typeof NEXOBRA_DATA === 'undefined') return [];
+ const v = NEXOBRA_DATA.filter(x => claveGenerico(x) === k);
+ return v.length > 1 ? v.sort(ordenOpciones) : [];
+ }
  function entradasGrid(items) {
  if (ST.state.materialFocusId) return items.map(item => ({ item }));
  const cuenta = new Map();
@@ -323,9 +332,7 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  if (!k || cuenta.get(k) < 2) { out.push({ item: it }); return; }
  if (usados.has(k)) return;
  usados.add(k);
- const grupo = items.filter(x => claveGenerico(x) === k);
- if (genericosAbiertos.has(k)) { out.push({ abierto: true, clave: k, items: grupo }); grupo.forEach(x => out.push({ item: x, dentro: k })); }
- else out.push({ clave: k, items: grupo });
+ out.push({ clave: k, items: items.filter(x => claveGenerico(x) === k).sort(ordenOpciones) });
  });
  return out;
  }
@@ -333,36 +340,26 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  const it0 = e.items.find(x => x.imagenV) || e.items[0];
  const nombre = e.items[0].generico;
  const n = e.items.length;
- if (e.abierto) {
- return `<div class="generico-cabecera" style="grid-column: 1 / -1;"><span><b>${ST.escapeHtml(nombre)}</b> · ${n} opciones</span><button type="button" class="btn-action-drawer btn-copy" data-generico-cerrar="${ST.escapeHtml(e.clave)}">Cerrar opciones</button></div>`;
- }
- const precios = e.items.map(x => ({ p: Pricing.getReferencePrice(x, 'venta').currentPrice, u: x.unidadVenta })).filter(x => !isNaN(x.p) && x.p > 0);
- const mismaUnidad = precios.length && precios.every(x => x.u === precios[0].u);
- const min = precios.length ? Math.min(...precios.map(x => x.p)) : NaN, max = precios.length ? Math.max(...precios.map(x => x.p)) : NaN;
+ const precios = e.items.map(x => ({ x, p: Pricing.getReferencePrice(x, 'venta').currentPrice, u: x.unidadVenta })).filter(v => !isNaN(v.p) && v.p > 0);
+ const mismaUnidad = precios.length && precios.every(v => v.u === precios[0].u);
+ const min = precios.length ? Math.min(...precios.map(v => v.p)) : NaN, max = precios.length ? Math.max(...precios.map(v => v.p)) : NaN;
+ // A qué ficha lleva: la opción más barata con precio (o la primera)
+ const rep = precios.length ? precios.find(v => v.p === min).x : e.items[0];
+ const href = ST.materialPath(rep.id, rep.denominacion);
+ const abrir = `onclick="return window.nexoBraApp.openMaterialPage('${ST.escapeHtml(rep.id)}', event)"`;
  const rango = isNaN(min) ? 'Sin precio de referencia todavía'
  : `${min === max ? '' : 'Desde '}<span class="price-main-val">${ST.formatMoney(min)}</span>${mismaUnidad ? ` <span class="price-unit-tag">/ ${ST.escapeHtml(precios[0].u || '')}</span>` : ''}${min !== max ? `<span class="generico-hasta"> hasta ${ST.formatMoney(max)}</span>` : ''}`;
  const ejemplos = e.items.slice(0, 3).map(x => x.denominacion).join(' · ');
  return `<article class="product-card product-card-v2 generico-card">
- <button type="button" class="card-img-link generico-img" data-generico-abrir="${ST.escapeHtml(e.clave)}" tabindex="-1" aria-hidden="true">${Img.imgMaterialHtml(it0, 'mat-img-card')}</button>
+ <a class="card-img-link" href="${href}" ${abrir} tabindex="-1" aria-hidden="true">${Img.imgMaterialHtml(it0, 'mat-img-card')}</a>
  <div class="card-top"><span class="card-rubro-badge">${ST.escapeHtml(e.items[0].rubroCat || e.items[0].rubro)}</span><span class="generico-n">${n} opciones</span></div>
- <h3 class="product-title">${ST.escapeHtml(nombre)}</h3>
+ <h3 class="product-title"><a class="product-title-link" href="${href}" ${abrir}>${ST.escapeHtml(nombre)}</a></h3>
  <p class="generico-ejemplos">${ST.escapeHtml(ejemplos)}${n > 3 ? '…' : ''}</p>
  <div class="card-price-v2">${rango}</div>
- <div class="card-source">Referencia NEXOBRA de cada medida o marca</div>
- <div class="card-actions"><button type="button" class="btn-add-computo" data-generico-abrir="${ST.escapeHtml(e.clave)}" aria-expanded="false"><span>Ver las ${n} opciones</span></button></div>
+ <div class="card-source">Referencia NEXOBRA de cada medida o tipo</div>
+ <div class="card-actions"><a class="btn-add-computo generico-elegir" href="${href}" ${abrir}><span>Elegir entre ${n} opciones</span></a></div>
  </article>`;
  }
- // Un solo listener para abrir y cerrar
- if (typeof document !== 'undefined') document.addEventListener('click', (ev) => {
- const a = ev.target.closest('[data-generico-abrir]'), c = ev.target.closest('[data-generico-cerrar]');
- if (!a && !c) return;
- if (a) genericosAbiertos.add(a.dataset.genericoAbrir); else genericosAbiertos.delete(c.dataset.genericoCerrar);
- const clave = (a || c).dataset[a ? 'genericoAbrir' : 'genericoCerrar'];
- renderProducts();
- const destino = a ? [...document.querySelectorAll('.generico-cabecera [data-generico-cerrar]')].find(b => b.dataset.genericoCerrar === clave)
- : [...document.querySelectorAll('[data-generico-abrir].btn-add-computo')].find(b => b.dataset.genericoAbrir === clave);
- destino?.focus();
- });
 
  // --- RENDER PRODUCTS (GRID & TABLE) ---
  export function renderProducts() {
@@ -586,6 +583,21 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  // ===========================================================================
  const materialPageState = { id: null, offers: [] };
 
+ /** (18/12) En la ficha: cambiar a otra medida o tipo del mismo genérico sin volver al catálogo. */
+ function selectorOpciones(item) {
+ const ops = opcionesDelGenerico(item);
+ if (!ops.length) return '';
+ const linea = (x) => {
+ const t = Pricing.getReferencePrice(x, 'venta');
+ const precio = isNaN(t.currentPrice) || !(t.currentPrice > 0) ? '' : ` · ${ST.formatMoney(t.currentPrice)} / ${x.unidadVenta || t.unit || ''}`;
+ return `<option value="${ST.escapeHtml(x.id)}"${x.id === item.id ? ' selected' : ''}>${ST.escapeHtml(x.denominacion + precio)}</option>`;
+ };
+ return `<div class="material-opciones">
+ <label for="material-opcion">${ST.escapeHtml(item.generico)} · <span>${ops.length} opciones</span></label>
+ <select id="material-opcion" onchange="window.nexoBraApp.openMaterialPage(this.value)">${ops.map(linea).join('')}</select>
+ </div>`;
+ }
+
  export function renderMaterialPage(id) {
  const cont = document.getElementById('material-page-content');
  const item = NEXOBRA_DATA.find(m => m.id === id);
@@ -619,6 +631,7 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  <span class="card-rubro-badge">${ST.escapeHtml(item.rubro)} · ${ST.escapeHtml(item.id)}</span>
  <h1>${ST.escapeHtml(item.denominacion)}</h1>
  ${arbol ? `<p class="material-tree">${arbol}</p>` : ''}
+ ${selectorOpciones(item)}
  <div class="material-buy">
  <div class="material-price">
  <div class="material-price-label">${ST.escapeHtml(fuente)}</div>
@@ -669,7 +682,7 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  if (!ST.supabaseClient) { box.innerHTML = '<p class="material-muted">No se pudo cargar el historial.</p>'; return; }
  const { data, error } = await ST.supabaseClient
  .from('material_reference_anchors_cache')
- .select('target_month, anchor_price, is_market_sourced')
+ .select('target_month, anchor_month, anchor_price, is_market_sourced')
  .eq('material_id', item.id)
  .eq('price_kind', 'sale')
  .not('anchor_price', 'is', null)
@@ -682,7 +695,16 @@ import * as Img from './imagenes.js'; // (14/12) imagen de cada material
  return;
  }
  const rows = data.slice(-12);
- const vals = rows.map(r => Number(r.anchor_price));
+ // (18/12) El ancla es el último precio relevado; para cada mes se proyecta con el IPC,
+ // igual que el precio de arriba de la ficha (antes la línea quedaba plana en el valor relevado).
+ const ipc = ST.indexState && ST.indexState.values ? ST.indexState.values : {};
+ const meses = (ST.indexState && ST.indexState.months) || [];
+ const indiceHasta = (m) => { if (ipc[m] !== undefined) return ipc[m]; const ant = meses.filter(x => x <= m); return ant.length ? ipc[ant[ant.length - 1]] : undefined; };
+ const vals = rows.map(r => {
+ const base = Number(r.anchor_price);
+ const iB = r.anchor_month ? ipc[r.anchor_month] : undefined, iD = indiceHasta(r.target_month);
+ return iB && iD ? base * iD / iB : base;
+ });
  const min = Math.min(...vals), max = Math.max(...vals);
  // Coordenadas en píxeles reales del recuadro (sin estirar el SVG), así los puntos quedan redondos en el celular.
  const W = Math.max(280, Math.round(box.clientWidth || 900));
