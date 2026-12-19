@@ -3092,3 +3092,11 @@ a.generico-elegir{text-decoration:none}
 .portada-eslogan{font-family:var(--font-display);font-weight:800;font-size:clamp(1.25rem,3vw,1.75rem);line-height:1.2;color:#fff;letter-spacing:-.01em}
 .portada-bajada{margin:0;font-size:clamp(.9rem,1.8vw,1.02rem);line-height:1.45;color:#C7CDD6;max-width:640px}
 .material-nota-ref{margin:6px 0 0;font-size:var(--fs-13);line-height:1.4;color:var(--text-muted)}
+
+/* (19/12) Mi proveedor › Agregar un material: en el celular los campos (SKU, marca, unidad, precio, stock) se salían de la pantalla */
+.provider-search-row-controls{flex-wrap:wrap}
+@media (max-width:600px){
+.provider-search-row-controls{width:100%}
+.provider-search-row-controls input,.provider-search-row-controls select{flex:1 1 calc(50% - 6px);width:auto;min-width:0}
+.provider-search-row-controls .btn-computo{flex:1 1 100%;padding:10px 12px!important}
+}
