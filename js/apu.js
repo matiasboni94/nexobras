@@ -3427,7 +3427,7 @@ export async function exportApuFull() {
  ws['!cols'] = [{ wch: 16 }, { wch: 40 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 18 }, { wch: 16 }];
  const wb = XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb, ws, 'Presupuesto_de_Obra');
- const safeName = nombre.replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Presupuesto_Obra';
+ const safeName = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Presupuesto_Obra';
  XLSX.writeFile(wb, `${safeName}_Presupuesto_de_Obra.xlsx`);
  ST.logEvent('export', 'presupuesto completo');
  ST.showToast('Presupuesto de obra descargado.');
@@ -3472,7 +3472,7 @@ export async function exportApuItem(itemLocalId) {
  ws['!cols'] = [{ wch: 16 }, { wch: 40 }, { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 18 }, { wch: 16 }];
  const wb = XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb, ws, 'APU');
- const safeName = item.task_nombre_snapshot.replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'APU';
+ const safeName = item.task_nombre_snapshot.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'APU';
  XLSX.writeFile(wb, `${safeName}.xlsx`);
  ST.logEvent('export', 'una tarea');
  ST.showToast('APU descargado.');
@@ -3564,7 +3564,7 @@ export async function exportApuConsolidated() {
  ws2['!cols'] = [{ wch: 40 }, { wch: 14 }, { wch: 14 }, { wch: 16 }];
  XLSX.utils.book_append_sheet(wb, ws2, 'Por_Proveedor');
 
- const safeName = nombre.replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Materiales';
+ const safeName = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Materiales';
  XLSX.writeFile(wb, `${safeName}_Materiales_Consolidado.xlsx`);
  ST.logEvent('export', 'lista de materiales');
  ST.showToast('Lista de materiales descargada.');

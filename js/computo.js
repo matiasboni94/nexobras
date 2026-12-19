@@ -785,7 +785,7 @@ import * as ST from './state.js';
  ws['!cols'] = [{ wch: 14 }, { wch: 40 }, { wch: 20 }, { wch: 10 }, { wch: 14 }, { wch: 20 }, { wch: 18 }, { wch: 22 }];
  const wb = XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb, ws, 'Presupuesto_Referencia');
- const safeName = nombre.replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Presupuesto';
+ const safeName = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Presupuesto';
  XLSX.writeFile(wb, `${safeName}_Presupuesto_Referencia.xlsx`);
  ST.showToast('Presupuesto de Referencia descargado.');
  }
@@ -845,7 +845,7 @@ import * as ST from './state.js';
  ws['!cols'] = [{ wch: 40 }, { wch: 16 }, { wch: 16 }, { wch: 18 }, { wch: 16 }];
  const wb = XLSX.utils.book_new();
  XLSX.utils.book_append_sheet(wb, ws, 'Lista_de_Compra');
- const safeName = nombre.replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Lista_Compra';
+ const safeName = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9 ]/g, '').trim().replace(/\s+/g, '_') || 'Lista_Compra';
  XLSX.writeFile(wb, `${safeName}_Lista_de_Compra.xlsx`);
 
  if (materialesSinProveedor.length > 0) {
