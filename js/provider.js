@@ -390,7 +390,7 @@ import * as ST from './state.js';
  }
  const rounded = Math.round(data.avg_rating);
  const stars = '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
- el.innerHTML = `<span class="star-rating"><span class="star-rating-stars">${stars}</span> ${data.avg_rating} <span class="star-rating-count">(${data.review_count} reseña${data.review_count === 1 ? '' : 's'})</span></span>`;
+ el.innerHTML = `<span class="star-rating"><span class="star-rating-stars">${stars}</span> ${Number(data.avg_rating).toLocaleString('es-AR', { maximumFractionDigits: 1 })} <span class="star-rating-count">(${data.review_count} reseña${data.review_count === 1 ? '' : 's'})</span></span>`;
 
  loadOwnReviewsList(providerId);
  }
@@ -1316,7 +1316,7 @@ import * as ST from './state.js';
  <span>Clicks a WhatsApp (30 días)</span>
  </div>
  <div class="provider-stats-card">
- <strong>${rating.review_count ? rating.avg_rating : 's/d'}</strong>
+ <strong>${rating.review_count ? Number(rating.avg_rating).toLocaleString('es-AR', { maximumFractionDigits: 2 }) : 's/d'}</strong>
  <span>Valoración promedio${rating.review_count ? ` (${rating.review_count} reseña${rating.review_count === 1 ? '' : 's'})` : ' (sin reseñas)'}</span>
  </div>
  `;
@@ -1466,7 +1466,7 @@ import * as ST from './state.js';
  variacionTxt = 'Mes anterior sin consultas';
  }
  const rating = stats.rating || {};
- const ratingTxt = rating.review_count ? `${rating.avg_rating} ★ (${rating.review_count} reseña${rating.review_count === 1 ? '' : 's'})` : 'Sin reseñas';
+ const ratingTxt = rating.review_count ? `${Number(rating.avg_rating).toLocaleString('es-AR', { maximumFractionDigits: 1 })} ★ (${rating.review_count} reseña${rating.review_count === 1 ? '' : 's'})` : 'Sin reseñas';
 
  const kpis = [
  { label: 'Consultas totales', value: String(total), sub: variacionTxt },

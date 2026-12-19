@@ -827,7 +827,10 @@ function onChange(e) {
  if (d.trbMat) { S.materiales = e.target.value; render(); return; }
  if (d.trbF === 'localidad') S.localidad = e.target.value;
  if (d.trbF === 'servicio' || d.trbF === 'otroUnidad') { S[d.trbF] = e.target.value; render(); return; }
- if (d.trbM) render();
+ // (19/12) Medidas: sin render() al salir del campo. Volver a pintar todo borraba el campo siguiente
+ // justo cuando la persona lo tocaba (en el celular se cerraba el teclado y se perdía lo escrito).
+ // onInput ya actualiza S.medidas y la cantidad.
+ if (d.trbM) return;
 }
 
 /** (24/11) Al cambiar la sesión: se vuelven a cargar pedidos y ficha. */

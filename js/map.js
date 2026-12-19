@@ -732,7 +732,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  }
  const rounded = Math.round(avgRating);
  const stars = '★'.repeat(rounded) + '☆'.repeat(5 - rounded);
- return `<span class="star-rating"><span class="star-rating-stars">${stars}</span> ${avgRating} <span class="star-rating-count">(${reviewCount})</span></span>`;
+ return `<span class="star-rating"><span class="star-rating-stars">${stars}</span> ${Number(avgRating).toLocaleString('es-AR', { maximumFractionDigits: 1 })} <span class="star-rating-count">(${reviewCount})</span></span>`;
  }
 
  export async function showBranchDetail(branchId, branchInfo) {
@@ -2043,7 +2043,7 @@ const capitalizar = (t) => String(t || '').replace(/^\s*\p{L}/u, (c) => c.toUppe
  ${offersCount ? `<span class="pp-badge">${offersCount} precio${offersCount === 1 ? '' : 's'} cargado${offersCount === 1 ? '' : 's'}</span>` : ''}
  ${ultimaActualizacion ? `<span class="pp-badge">${ST.escapeHtml(ST.formatOfferAge(ultimaActualizacion).text)}</span>` : ''}
  ${sinDueno ? '<span class="pp-badge pp-badge-muted">Ficha armada por NEXOBRA</span>' : ''}
- ${provVerificado ? '<span class="pp-badge pp-badge-ver" title="El comercio confirmó sus datos con NEXOBRA">✓ Comercio verificado</span>' : ''}
+ ${provVerificado ? '<span class="pp-badge pp-badge-ver" title="Confirmó sus datos con NEXOBRA">✓ Verificado</span>' : ''}
  ${trbRes ? `<span class="pp-badge pp-badge-trb" title="Trabajos que consiguió y terminó por Pedí presupuesto">${trbRes.trabajos} ${Number(trbRes.trabajos) === 1 ? 'trabajo concretado' : 'trabajos concretados'} por NEXOBRA${trbRes.rating ? ` · ★ ${String(trbRes.rating).replace('.', ',')}` : ''}</span>` : ''}
  </div>
  </div>

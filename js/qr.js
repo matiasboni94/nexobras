@@ -86,7 +86,7 @@ async function dibujarCartel(doc, x0, y0, { codigo, comercio = '', destino = 'fi
   const wNex = doc.getTextWidth('NEX');
   doc.setTextColor(...oroTexto); doc.text('OBRA', x0 + 25.5 + wNex, y0 + 13.6);
   doc.setFont('helvetica', 'normal'); doc.setFontSize(6.5); doc.setTextColor(95, 105, 119);
-  doc.text('Precios, cálculo y proveedores de tu zona', x0 + 25.5, y0 + 18.4);
+  doc.text('Cuánto vale, quién lo hace, dónde conviene comprar.', x0 + 25.5, y0 + 18.4);
 
   // nombre del comercio (o renglón en blanco)
   doc.setTextColor(...oscuro);
