@@ -4203,7 +4203,14 @@ export function setCasaOrigen(conf) { planCfg.casa = conf || null; Plan.guardarP
 export function datosParaPdf() {
  const breakdown = calcBudgetBreakdown(ST.state.apuBudgetItems, { kFactor: ST.apuBudgetMeta.kFactor });
  ultimoBreakdown = breakdown;
- return { breakdown, plan: planActual(), casa: planCfg.casa || null, meta: { ...ST.apuBudgetMeta }, getTask };
+ // (19/12) El PDF toma lo que está escrito en pantalla (nombre y datos de la obra), aunque el
+ // presupuesto todavía no se haya guardado: antes salía "Mi presupuesto de obra" y sin comitente.
+ const meta = { ...ST.apuBudgetMeta };
+ const val = (el) => (el && typeof el.value === 'string') ? el.value.trim() : null;
+ const nombre = val(ST.apuBudgetName); if (nombre) meta.name = nombre;
+ [['obraNombre', ST.apuObraNombre], ['obraUbicacion', ST.apuObraUbicacion], ['obraComitente', ST.apuObraComitente], ['obraReferencia', ST.apuObraReferencia]]
+ .forEach(([k, el]) => { const v = val(el); if (v !== null) meta[k] = v; });
+ return { breakdown, plan: planActual(), casa: planCfg.casa || null, meta, getTask };
 }
 
 // =========================================================
