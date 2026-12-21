@@ -281,7 +281,7 @@ function ldInicio(origin) {
     {
       '@context': 'https://schema.org', '@type': 'Organization', name: 'NEXOBRA', url: `${origin}/`, logo: `${origin}/assets/icon-512.png`,
       description: 'Precios de materiales de construcción, proveedores y presupuestos de obra de Oberá y Misiones.',
-      email: 'contacto@nexobra.com.ar', areaServed: 'Misiones, Argentina',
+      email: 'contacto@nexobra.com.ar', telephone: '+54 9 3755 28-3174', areaServed: 'Misiones, Argentina',
       parentOrganization: { '@type': 'Organization', name: 'HIDEAR Construcciones', url: 'https://www.hidearconstrucciones.com.ar/' }
     }
   ];
