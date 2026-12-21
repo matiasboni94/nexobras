@@ -126,7 +126,9 @@ import * as Ver from './verificacion.js'; // (01/12) verificación del perfil y 
       'Invalid login credentials': 'Email o contraseña incorrectos.',
       'User already registered': 'Ya existe una cuenta con ese email. Probá ingresar en vez de registrarte.',
       'Password should be at least 6 characters': 'La contraseña debe tener al menos 6 caracteres.',
-      'Email not confirmed': 'Todavía no confirmaste tu email. Revisá tu casilla de correo.'
+      'Email not confirmed': 'Todavía no confirmaste tu email. Revisá tu casilla de correo.',
+      // (21/12) cuenta bloqueada desde Admin › Usuarios y cuentas (migración 086)
+      'User is banned': 'Tu cuenta está suspendida. Si creés que es un error, escribinos a contacto@nexobra.com.ar.'
     };
     // (01/12) Turnstile: el token venció o falta
     if (/captcha/i.test(message || '')) return 'No pudimos confirmar que no sos un robot. Completá el control de nuevo y volvé a intentar.';

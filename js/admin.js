@@ -1002,6 +1002,8 @@ const ADMIN_PAGES = {
  // (14/12, Ronda 1) migración 073
  imagenes: { title: 'Imágenes de materiales', subtitle: 'Carga masiva desde tu carpeta y materiales que todavía no tienen imagen.', load: () => { import('./admin-imagenes.js').then(m => m.cargarImagenesMasivas()); } },
  sobrantes: { title: 'Sobrantes reportados', subtitle: 'Publicaciones de Sobrantes con reportes: volver a publicar o dar de baja.', load: () => { import('./admin-sobrantes.js').then(m => m.cargarSobrantesAdmin()); } }, // (17/12) migración 080
+ // (21/12) js/admin-usuarios.js (migración 086)
+ usuarios: { title: 'Usuarios y cuentas', subtitle: 'Buscar cualquier cuenta y editarla, restringir acciones, bloquearla o eliminarla.', load: () => { import('./admin-usuarios.js').then(m => m.cargarUsuarios()); } },
  franja: { title: 'Franja del inicio', subtitle: 'Avisos que rotan debajo de las tarjetas del inicio (máximo 5 a la vez).', load: () => { import('./admin-anuncios.js').then(m => m.cargarAnuncios()); } },
 };
 const adminPagesLoaded = new Set();
