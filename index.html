@@ -2681,6 +2681,7 @@
  <nav id="admin-menu" class="admin-menu" aria-label="Secciones del panel">
  <button type="button" class="admin-menu-card" data-admin-go="tablero"><strong>Tablero del sitio</strong><span>Visitas, recorrido, campañas, búsquedas y diagnóstico del sitio.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="pendientes"><strong>Pendientes</strong><span>Proveedores y precios para aprobar, reclamos de fichas y reseñas reportadas.</span><em class="admin-menu-badge" id="admin-menu-badge-pendientes" hidden></em></button>
+ <button type="button" class="admin-menu-card" data-admin-go="usuarios"><strong>Usuarios y cuentas</strong><span>Todas las cuentas (vecinos, oficios, profesionales y comercios): editar, restringir, bloquear o eliminar.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="indices"><strong>Índices y precios base</strong><span>Cargar IPC y UOCRA del mes, y actualizar precios base desde Excel.</span></button>
  <button type="button" class="admin-menu-card" data-admin-go="materiales"><strong>Materiales</strong><span>Editor del catálogo y sugerencias técnicas de proveedores.</span><em class="admin-menu-badge" id="admin-menu-badge-materiales" hidden></em></button>
  <!-- (14/12, Ronda 1) migración 073 -->
@@ -3266,6 +3267,10 @@
  <details class="provider-section" open data-admin-page="imagenes">
  <summary>Imágenes de materiales: carga masiva</summary>
  <div class="provider-section-body" id="admin-img-root"></div>
+ </details>
+ <details class="provider-section" open data-admin-page="usuarios">
+ <summary>Usuarios y cuentas</summary>
+ <div class="provider-section-body" id="admin-usuarios-root"></div>
  </details>
  <details class="provider-section" open data-admin-page="sobrantes">
  <summary>Sobrantes reportados</summary>
