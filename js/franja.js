@@ -177,7 +177,11 @@ function armar(root) {
       ${avisos.map((a, i) => `<button type="button" class="franja-punto" data-franja-i="${i}" aria-label="Ver aviso ${i + 1}: ${esc(a.titulo)}"></button>`).join('')}
       <button type="button" class="franja-pausa" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg><span>Pausar</span></button>
     </div>`;
-  if (avisos.length < 2) root.querySelectorAll('.franja-flecha, .franja-controles').forEach(el => { el.hidden = true; });
+  if (avisos.length < 2) {
+    root.querySelectorAll('.franja-flecha, .franja-controles').forEach(el => { el.hidden = true; });
+    // (23/12) Sin flechas, el aviso ocupa todo el ancho (antes caía en la columna de 44 px de la flecha)
+    root.querySelector('.franja-caja').classList.add('franja-sola');
+  }
 
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button');
