@@ -2903,6 +2903,7 @@ html[data-theme="dark"] .rs-chip.on{background:var(--text-main);color:var(--bg-a
 .franja-flecha:hover{border-color:var(--text-main)}
 .franja-flecha[hidden]{display:none}
 .franja-marco{min-width:0}
+.franja-caja.franja-sola{grid-template-columns:minmax(0,1fr)}
 .franja-aviso{display:flex;align-items:center;gap:16px;text-decoration:none;color:var(--text-main);min-width:0;border-radius:8px;padding:2px}
 .franja-aviso:focus-visible{outline:3px solid var(--brand-yellow);outline-offset:2px}
 .franja-icono,.franja-logo{width:64px;height:64px;border-radius:12px;flex:none;display:inline-flex;align-items:center;justify-content:center;object-fit:contain;background:#fff}
