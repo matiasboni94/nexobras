@@ -77,11 +77,43 @@ function bannerHtml(a, externo, rel, forzar) {
   const usada = v === 'cel' ? (a.banner_cel_v ? 'cel' : 'pc') : (a.banner_pc_v ? 'pc' : 'cel');
   const quieto = menosMovimiento();
   const chip = a.tipo === 'pago' || a.tipo === 'institucional' ? `<span class="franja-banner-chip">${esc(rotulo(a))}</span>` : '';
-  return `<a class="franja-aviso franja-banner franja-banner-${usada}" href="${esc(a.destino || '/')}"${externo ? ` target="_blank" rel="${rel}"` : ''} data-franja-destino="${esc(a.destino || '/')}">
+  // (23/12, v137) Con "reducir movimiento" el video queda quieto, pero se puede reproducir a mano
+  const play = quieto ? `<button type="button" class="franja-play" aria-pressed="false">${ICONO_PLAY}<span>Reproducir</span></button>` : '';
+  return `<div class="franja-banner-caja"><a class="franja-aviso franja-banner franja-banner-${usada}" href="${esc(a.destino || '/')}"${externo ? ` target="_blank" rel="${rel}"` : ''} data-franja-destino="${esc(a.destino || '/')}">
     <video class="franja-video" src="${esc(src)}${quieto ? '#t=0.1' : ''}" muted playsinline${a.banner_una_vez ? '' : ' loop'} preload="${quieto ? 'metadata' : 'auto'}"${quieto ? '' : ' autoplay'} aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
     ${chip}
     <span class="sr-only">${esc(rotulo(a))}: ${esc(a.titulo)}${a.texto ? '. ' + esc(a.texto) : ''}${externo ? ' (se abre en otra pestaña)' : ''}</span>
-  </a>`;
+  </a>${play}</div>`;
+}
+
+const ICONO_PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg>';
+const ICONO_PAUSA = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg>';
+
+// Botón Reproducir/Pausar del banner (también sirve en la vista previa del admin)
+if (typeof document !== 'undefined' && !window.__nxFranjaPlay) {
+  window.__nxFranjaPlay = true;
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.franja-play');
+    if (!b) return;
+    e.preventDefault();
+    const v = b.parentElement && b.parentElement.querySelector('video');
+    if (!v) return;
+    const pintarBoton = () => {
+      const anda = !v.paused && !v.ended;
+      b.setAttribute('aria-pressed', String(anda));
+      b.innerHTML = anda ? `${ICONO_PAUSA}<span>Pausar</span>` : `${ICONO_PLAY}<span>Reproducir</span>`;
+    };
+    if (!v.dataset.nxPlay) {
+      v.dataset.nxPlay = '1';
+      v.addEventListener('pause', pintarBoton);
+      v.addEventListener('play', pintarBoton);
+      v.addEventListener('ended', pintarBoton);
+    }
+    if (v.paused || v.ended) {
+      if (v.ended) v.currentTime = 0;
+      v.play().catch(() => {});
+    } else v.pause();
+  });
 }
 
 /** HTML de un aviso (también lo usa la vista previa del admin). */
