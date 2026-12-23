@@ -14,6 +14,8 @@ import * as Franja from './franja.js';
 
 const esc = (t) => ST.escapeHtml(String(t ?? ''));
 const TIPOS = [['propio', 'NEXOBRA (propio)'], ['institucional', 'Institución (gratis)'], ['pago', 'Pago (marca o comercio)']];
+const FORMATOS = [['tarjeta', 'Tarjeta (texto con ícono o logo)'], ['banner', 'Banner animado (video MP4)']];
+const MEDIDA = { pc: { w: 1600, h: 300, nombre: 'Compu' }, cel: { w: 1080, h: 540, nombre: 'Celular' } };
 const ICONOS = [['presupuesto', 'Presupuesto'], ['calculadora', 'Calculadora'], ['oficios', 'Oficios'], ['precios', 'Precios'], ['sobrantes', 'Sobrantes'], ['casa', 'Casa'], ['institucion', 'Institución'], ['megafono', 'Megáfono']];
 const RE_DESTINO = /^(\/[A-Za-z0-9_./?=&%#-]*|https:\/\/\S{4,250})$/;
 const fecha = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -24,7 +26,11 @@ let resultados = new Map();
 function falta073(error) {
   return /anuncios|admin_anuncios_resultados|schema cache|does not exist/i.test(error?.message || '');
 }
+function falta088(error) {
+  return /formato|banner_pc_v|banner_cel_v|mime type|video\/mp4/i.test(error?.message || '');
+}
 function errorTxt(error) {
+  if (falta088(error)) return 'Falta correr la migración 088 (banners de la franja) en Supabase.';
   return falta073(error) ? 'Falta correr la migración 073 (imágenes y franja) en Supabase.' : (error?.message || String(error));
 }
 
@@ -70,6 +76,7 @@ function filaHtml(a, enFranja) {
   const estado = !a.activo ? 'Apagado'
     : a.tipo === 'pago' ? 'Pago: oculto hasta habilitar la monetización'
     : !vigente(a) ? 'Fuera de fecha'
+    : a.formato === 'banner' && !a.banner_pc_v && !a.banner_cel_v ? 'Banner sin video: no se muestra hasta que subas uno'
     : enFranja ? 'Se muestra' : 'Activo, pero quedó fuera de los 5';
   return `<article class="anu-fila${a.activo ? '' : ' anu-apagado'}">
     <div class="anu-prev">${Franja.avisoHtml(a)}</div>
@@ -86,12 +93,39 @@ function filaHtml(a, enFranja) {
   </article>`;
 }
 
+function slotBanner(a, v) {
+  const m = MEDIDA[v];
+  const ver = v === 'pc' ? a.banner_pc_v : a.banner_cel_v;
+  const src = ver ? `/img/a/${encodeURIComponent(a.id)}-${v}.mp4?v=${ver}` : '';
+  return `<div class="anu-banner-slot" data-v="${v}">
+    <strong>${m.nombre}: ${m.w} × ${m.h} px</strong>
+    ${src ? `<video src="${esc(src)}" muted playsinline loop autoplay preload="metadata"></video>` : '<small>Sin video todavía.</small>'}
+    <div class="anu-botones">
+      <label class="btn-action-drawer adm-img-elegir">${src ? 'Cambiar video' : 'Subir video'}<input type="file" accept="video/mp4" data-anu-banner="${v}" hidden></label>
+      ${src ? `<button type="button" class="btn-action-drawer" data-anu-banner-quitar="${v}">Quitar</button>` : ''}
+    </div>
+  </div>`;
+}
+
+/** Lee ancho, alto y duración de un MP4 elegido, sin subirlo. */
+function medirVideo(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const vid = document.createElement('video');
+    vid.preload = 'metadata'; vid.muted = true;
+    vid.onloadedmetadata = () => { resolve({ w: vid.videoWidth, h: vid.videoHeight, s: vid.duration }); URL.revokeObjectURL(url); };
+    vid.onerror = () => { resolve(null); URL.revokeObjectURL(url); };
+    vid.src = url;
+  });
+}
+
 function formHtml(a) {
   const opt = (lista, val) => lista.map(([k, t]) => `<option value="${k}"${k === val ? ' selected' : ''}>${esc(t)}</option>`).join('');
   return `<form class="anu-form" id="anu-form" novalidate>
     <h4>${a.id ? 'Editar aviso' : 'Nuevo aviso'}</h4>
     <div class="excel-config-grid">
       <div class="config-field"><label for="anu-tipo">Tipo</label><select id="anu-tipo" class="form-select">${opt(TIPOS, a.tipo || 'propio')}</select></div>
+      <div class="config-field"><label for="anu-formato">Formato</label><select id="anu-formato" class="form-select">${opt(FORMATOS, a.formato || 'tarjeta')}</select><small>Banner: un video MP4 en loop, en dos medidas (compu y celular).</small></div>
       <div class="config-field"><label for="anu-anunciante">Quién lo publica (institución o marca)</label><input id="anu-anunciante" class="form-select" maxlength="80" value="${esc(a.anunciante || '')}" placeholder="Ej: Colegio de Arquitectos de Misiones"></div>
       <div class="config-field"><label for="anu-titulo">Título (hasta 70)</label><input id="anu-titulo" class="form-select" maxlength="70" required value="${esc(a.titulo || '')}"></div>
       <div class="config-field"><label for="anu-texto">Texto (hasta 140)</label><input id="anu-texto" class="form-select" maxlength="140" value="${esc(a.texto || '')}"></div>
@@ -103,7 +137,12 @@ function formHtml(a) {
       <div class="config-field"><label for="anu-hasta">Hasta (opcional)</label><input id="anu-hasta" type="date" class="form-select" value="${esc(a.hasta || '')}"></div>
     </div>
     <label class="adm-img-check"><input type="checkbox" id="anu-activo"${a.activo === false ? '' : ' checked'}> Activo</label>
-    <div class="config-field">
+    <div class="config-field anu-solo-banner"${(a.formato || 'tarjeta') === 'banner' ? '' : ' hidden'}>
+      <span class="anu-etq">Videos del banner (MP4, sin sonido, 5 a 8 s en loop, ideal menos de 1 MB, máximo 3 MB)</span>
+      <small>En el banner no se muestran el texto, el botón ni el ícono: el título se usa como descripción para lectores de pantalla, así que escribilo igual. Si subís una sola versión, se usa para las dos pantallas.</small>
+      ${a.id ? `<div class="anu-banners">${['pc', 'cel'].map(v => slotBanner(a, v)).join('')}</div>` : '<small><b>Guardá el aviso primero y después le subís los videos.</b></small>'}
+    </div>
+    <div class="config-field anu-solo-tarjeta"${(a.formato || 'tarjeta') === 'banner' ? ' hidden' : ''}>
       <span class="anu-etq">Logo (opcional, cuadrado)</span>
       ${a.id ? `<div class="anu-botones"><label class="btn-action-drawer adm-img-elegir">${a.imagen_v ? 'Cambiar logo' : 'Subir logo'}<input type="file" id="anu-logo" accept="image/*" hidden></label>
         ${a.imagen_v ? '<button type="button" class="btn-action-drawer" id="anu-sin-logo">Quitar logo</button>' : ''}</div>` : '<small>Guardá el aviso primero y después le subís el logo.</small>'}
@@ -133,6 +172,9 @@ function leerForm(base) {
     hasta: v('anu-hasta') || null,
     activo: document.getElementById('anu-activo').checked,
     imagen_v: base.imagen_v || null,
+    formato: (document.getElementById('anu-formato') || {}).value || 'tarjeta',
+    banner_pc_v: base.banner_pc_v || null,
+    banner_cel_v: base.banner_cel_v || null,
     id: base.id || null,
   };
 }
@@ -147,6 +189,52 @@ function abrirForm(a) {
   document.getElementById('anu-vista').addEventListener('click', (e) => e.preventDefault());
   vista();
   form.addEventListener('submit', (e) => { e.preventDefault(); guardar(a); });
+  // (23/12, migración 088) Formato: tarjeta o banner
+  const selFormato = document.getElementById('anu-formato');
+  selFormato.addEventListener('change', () => {
+    const banner = selFormato.value === 'banner';
+    form.querySelectorAll('.anu-solo-banner').forEach(el => { el.hidden = !banner; });
+    form.querySelectorAll('.anu-solo-tarjeta').forEach(el => { el.hidden = banner; });
+  });
+  form.querySelectorAll('[data-anu-banner]').forEach(inp => inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0]; if (!f) return;
+    const v = inp.dataset.anuBanner, m = MEDIDA[v];
+    const msg = document.getElementById('anu-msg');
+    const med = await medirVideo(f);
+    let aviso = '';
+    if (med && med.w && med.h) {
+      const desvio = Math.abs((med.w / med.h) / (m.w / m.h) - 1);
+      if (desvio > 0.03) aviso = ` Ojo: mide ${med.w} × ${med.h} px y lo ideal es ${m.w} × ${m.h}; se va a recortar para llenar el espacio.`;
+      else if (med.w < m.w * 0.75) aviso = ` Ojo: mide ${med.w} × ${med.h} px, puede verse borroso (ideal ${m.w} × ${m.h}).`;
+      if (med.s > 15) aviso += ` Dura ${Math.round(med.s)} s: lo ideal son 5 a 8 s.`;
+    }
+    msg.textContent = `Subiendo el video (${m.nombre.toLowerCase()})…`;
+    try {
+      await Img.subirBannerAnuncio(a.id, v, f);
+      const campo = v === 'pc' ? 'banner_pc_v' : 'banner_cel_v';
+      const nv = (a[campo] || 0) + 1;
+      const cambios = { [campo]: nv, updated_at: new Date().toISOString() };
+      if (selFormato.value === 'banner') cambios.formato = 'banner';
+      const { error } = await ST.supabaseClient.from('anuncios').update(cambios).eq('id', a.id);
+      if (error) throw error;
+      a[campo] = nv; if (cambios.formato) a.formato = 'banner';
+      refrescarFila(a);
+      abrirForm(a);
+      document.getElementById('anu-msg').textContent = 'Video guardado.' + aviso;
+    } catch (err) { msg.textContent = 'No se pudo: ' + errorTxt(err); }
+  }));
+  form.querySelectorAll('[data-anu-banner-quitar]').forEach(b => b.addEventListener('click', async () => {
+    const v = b.dataset.anuBannerQuitar;
+    const campo = v === 'pc' ? 'banner_pc_v' : 'banner_cel_v';
+    const msg = document.getElementById('anu-msg');
+    const { error } = await ST.supabaseClient.from('anuncios').update({ [campo]: null, updated_at: new Date().toISOString() }).eq('id', a.id);
+    if (error) { msg.textContent = 'No se pudo: ' + errorTxt(error); return; }
+    ST.supabaseClient.storage.from('anuncios').remove([`${a.id}-${v}.mp4`]).then(() => {}, () => {});
+    a[campo] = null;
+    refrescarFila(a);
+    abrirForm(a);
+    document.getElementById('anu-msg').textContent = 'Video quitado.';
+  }));
   const logo = document.getElementById('anu-logo');
   if (logo) logo.addEventListener('change', async () => {
     const f = logo.files && logo.files[0]; if (!f) return;
@@ -189,7 +277,7 @@ async function guardar(base) {
   if (!RE_DESTINO.test(d.destino)) { msg.textContent = 'El destino tiene que empezar con / (página del sitio) o con https://'; return; }
   if (d.desde && d.hasta && d.hasta < d.desde) { msg.textContent = 'La fecha "hasta" es anterior a "desde".'; return; }
   if (d.tipo !== 'propio' && !d.anunciante) { msg.textContent = 'Poné quién lo publica: en los avisos de instituciones y pagos tiene que figurar.'; return; }
-  const fila = { ...d }; delete fila.id; delete fila.imagen_v;
+  const fila = { ...d }; delete fila.id; delete fila.imagen_v; delete fila.banner_pc_v; delete fila.banner_cel_v;
   fila.updated_at = new Date().toISOString();
   msg.textContent = 'Guardando…';
   const q = base.id
@@ -197,7 +285,7 @@ async function guardar(base) {
     : ST.supabaseClient.from('anuncios').insert(fila).select().single();
   const { data, error } = await q;
   if (error) { msg.textContent = 'No se pudo guardar: ' + errorTxt(error); return; }
-  ST.showToast(base.id ? 'Aviso actualizado' : 'Aviso creado. Si querés, subile el logo.');
+  ST.showToast(base.id ? 'Aviso actualizado' : (d.formato === 'banner' ? 'Aviso creado. Ahora subile los videos.' : 'Aviso creado. Si querés, subile el logo.'));
   await cargarAnuncios();
   if (!base.id && data) abrirForm(data);
 }
@@ -222,6 +310,7 @@ async function onClick(e) {
     const { error } = await ST.supabaseClient.from('anuncios').delete().eq('id', a.id);
     if (error) { ST.showToast('No se pudo: ' + errorTxt(error)); return; }
     if (a.imagen_v) ST.supabaseClient.storage.from('anuncios').remove([`${a.id}-240.webp`]).then(() => {}, () => {});
+    if (a.banner_pc_v || a.banner_cel_v) ST.supabaseClient.storage.from('anuncios').remove([`${a.id}-pc.mp4`, `${a.id}-cel.mp4`]).then(() => {}, () => {});
     cargarAnuncios();
     return;
   }

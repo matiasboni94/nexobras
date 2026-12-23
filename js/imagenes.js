@@ -23,6 +23,25 @@ export function urlAnuncio(a) {
   return `/img/a/${encodeURIComponent(a.id)}-240.webp?v=${a.imagen_v}`;
 }
 
+/** (23/12, migración 088) URL de un video de banner de la franja: 'pc' (1600 × 300) o 'cel' (1080 × 540).
+ *  Si falta la versión pedida, usa la otra. Pasa por el Worker (/img/a/…mp4), que lo deja en la caché de Cloudflare. */
+export function urlBanner(a, version) {
+  if (!a || !a.id) return null;
+  const pc = a.banner_pc_v ? `/img/a/${encodeURIComponent(a.id)}-pc.mp4?v=${a.banner_pc_v}` : null;
+  const cel = a.banner_cel_v ? `/img/a/${encodeURIComponent(a.id)}-cel.mp4?v=${a.banner_cel_v}` : null;
+  return version === 'cel' ? (cel || pc) : (pc || cel);
+}
+
+/** (23/12) Sube un video MP4 de banner tal cual (sin convertir). version: 'pc' | 'cel'. */
+export async function subirBannerAnuncio(id, version, file) {
+  if (!file || !/^video\/mp4$/i.test(file.type || '') && !/\.mp4$/i.test(file.name || '')) throw new Error('Tiene que ser un video MP4.');
+  if (file.size > 3 * 1024 * 1024) throw new Error(`Pesa ${(file.size / 1048576).toLocaleString('es-AR', { maximumFractionDigits: 1 })} MB: el máximo es 3 MB (ideal, menos de 1 MB).`);
+  const { error } = await ST.supabaseClient.storage.from('anuncios').upload(`${id}-${version}.mp4`, file, {
+    contentType: 'video/mp4', upsert: true, cacheControl: '31536000'
+  });
+  if (error) throw new Error(error.message || 'No se pudo subir');
+}
+
 // Dibujo neutro para los materiales que todavía no tienen imagen
 const VACIA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l9-5 9 5-9 5-9-5z"></path><path d="M3 8v8l9 5 9-5V8"></path><path d="M12 13v8"></path></svg>';
 

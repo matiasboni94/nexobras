@@ -63,9 +63,32 @@ export function rotulo(a) {
   return 'NEXOBRA';
 }
 
+/** (23/12) ¿Compu o celular? Mismo corte que el CSS de la franja (640 px). */
+function versionBanner() {
+  try { return window.matchMedia('(max-width:640px)').matches ? 'cel' : 'pc'; } catch (e) { return 'pc'; }
+}
+
+/** (23/12, migración 088) Aviso tipo banner: video MP4 en loop, sin sonido, a todo el ancho.
+ *  Con "reducir movimiento" no arranca solo: queda el primer cuadro. */
+function bannerHtml(a, externo, rel) {
+  const v = versionBanner();
+  const src = Img.urlBanner(a, v);
+  const usada = v === 'cel' ? (a.banner_cel_v ? 'cel' : 'pc') : (a.banner_pc_v ? 'pc' : 'cel');
+  const quieto = menosMovimiento();
+  const chip = a.tipo === 'pago' || a.tipo === 'institucional' ? `<span class="franja-banner-chip">${esc(rotulo(a))}</span>` : '';
+  return `<a class="franja-aviso franja-banner franja-banner-${usada}" href="${esc(a.destino || '/')}"${externo ? ` target="_blank" rel="${rel}"` : ''} data-franja-destino="${esc(a.destino || '/')}">
+    <video class="franja-video" src="${esc(src)}${quieto ? '#t=0.1' : ''}" muted playsinline loop preload="${quieto ? 'metadata' : 'auto'}"${quieto ? '' : ' autoplay'} aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
+    ${chip}
+    <span class="sr-only">${esc(rotulo(a))}: ${esc(a.titulo)}${a.texto ? '. ' + esc(a.texto) : ''}${externo ? ' (se abre en otra pestaña)' : ''}</span>
+  </a>`;
+}
+
 /** HTML de un aviso (también lo usa la vista previa del admin). */
 export function avisoHtml(a) {
   const externo = /^https:\/\//i.test(a.destino || '');
+  if (a.formato === 'banner' && (a.banner_pc_v || a.banner_cel_v)) {
+    return bannerHtml(a, externo, externo ? (a.tipo === 'pago' ? 'sponsored noopener' : 'noopener') : '');
+  }
   const logo = Img.urlAnuncio(a);
   const estilo = a.tipo === 'pago' || a.icono === 'megafono' ? 'oscuro' : a.tipo === 'institucional' ? 'inst' : 'propio';
   const marca = logo
