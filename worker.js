@@ -440,7 +440,35 @@ async function sitemapXml(origin) {
 // una sola vez y quedan en la caché de Cloudflare (así no se gasta el tráfico de Supabase). La versión
 // (?v=) cambia cada vez que el admin reemplaza la imagen, por eso se pueden guardar un año.
 const IMG_BUCKETS = { m: 'materiales', a: 'anuncios' };
+// (23/12, migración 088) Videos de los banners de la franja: /img/a/<id>-pc.mp4 o -cel.mp4. Se pasa el
+// pedido de rango (Range) a Supabase, porque Safari en iPhone solo reproduce videos que responden por partes;
+// la caché de Cloudflare (cf.cacheEverything) guarda el archivo completo y arma los rangos.
+async function serveBanner(request, url, env, id, version) {
+  const conVersion = /^\d{1,6}$/.test(url.searchParams.get('v') || '');
+  const headers = {};
+  const rango = request.headers.get('Range');
+  if (rango) headers.Range = rango;
+  let origen;
+  try {
+    origen = await fetch(`${(env && env.IMG_ORIGEN_PRUEBA) || SUPABASE_URL}/storage/v1/object/public/anuncios/${id}-${version}.mp4`,
+      { headers, cf: { cacheTtl: 86400, cacheEverything: true } });
+  } catch (e) {
+    return new Response('No disponible', { status: 502, headers: { 'Cache-Control': 'no-store' } });
+  }
+  if (!origen.ok && origen.status !== 206) return new Response('No encontrado', { status: 404, headers: { 'Cache-Control': 'public, max-age=300' } });
+  const h = new Headers({
+    'Content-Type': 'video/mp4',
+    'Accept-Ranges': 'bytes',
+    'Cache-Control': conVersion ? 'public, max-age=31536000, immutable' : 'public, max-age=86400',
+    'X-Content-Type-Options': 'nosniff',
+  });
+  for (const k of ['Content-Length', 'Content-Range']) { const v = origen.headers.get(k); if (v) h.set(k, v); }
+  return new Response(request.method === 'HEAD' ? null : origen.body, { status: origen.status, headers: h });
+}
+
 async function serveImagen(request, url, ctx, env) {
+  const vid = url.pathname.match(/^\/img\/a\/([0-9a-f-]{36})-(pc|cel)\.mp4$/);
+  if (vid) return serveBanner(request, url, env, vid[1], vid[2]);
   const m = url.pathname.match(/^\/img\/([ma])\/([A-Za-z0-9-]{3,60})-(240|800)\.webp$/);
   if (!m || (m[1] === 'a' && m[3] !== '240')) return new Response('No encontrado', { status: 404, headers: { 'Cache-Control': 'public, max-age=300' } });
   const conVersion = /^\d{1,6}$/.test(url.searchParams.get('v') || '');
@@ -480,6 +508,7 @@ const CSP = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
+  "media-src 'self' blob:", // (23/12) videos de los banners de la franja (/img/a/…mp4)
   `connect-src 'self' ${SUPABASE_URL} ${SUPABASE_URL.replace('https://', 'wss://')} https://nominatim.openstreetmap.org https://cloudflareinsights.com https://cdn.jsdelivr.net https://unpkg.com https://cdn.sheetjs.com`,
   "worker-src 'self'",
   "manifest-src 'self'",

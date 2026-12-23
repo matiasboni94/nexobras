@@ -3128,3 +3128,18 @@ a.generico-elegir{text-decoration:none}
 .adm-us-hist{margin:0;padding-left:18px;font-size:var(--fs-13)}
 .adm-us-borrar h5{color:#b3261e}
 a.adm-cu-btn{text-decoration:none;display:inline-block}
+
+/* (23/12, migración 088) Franja del inicio: avisos tipo banner (MP4). Compu 1600×300, celular 1080×540 */
+.franja-aviso.franja-banner{display:block;position:relative;padding:0;overflow:hidden;border-radius:10px;background:#141416;line-height:0}
+.franja-video{display:block;width:100%;height:auto;object-fit:cover;pointer-events:none}
+.franja-banner-pc .franja-video{aspect-ratio:1600/300}
+.franja-banner-cel .franja-video{aspect-ratio:1080/540}
+.franja-banner-chip{position:absolute;left:8px;top:8px;line-height:1.2;font-size:var(--fs-12);font-weight:800;letter-spacing:.4px;text-transform:uppercase;background:rgba(20,20,22,.78);color:#fff;border-radius:999px;padding:3px 9px}
+.franja-aviso.franja-banner:focus-visible{outline:3px solid var(--brand-yellow);outline-offset:2px}
+@media (max-width:640px){.franja-aviso.franja-banner{flex-wrap:nowrap}}
+.anu-banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:6px 0}
+.anu-banner-slot{border:1px dashed var(--border-light);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.anu-banner-slot video{width:100%;border-radius:6px;background:#141416;object-fit:cover;aspect-ratio:1600/300}
+.anu-banner-slot[data-v="cel"] video{aspect-ratio:1080/540;max-width:360px}
+.anu-banner-slot small{color:var(--text-muted)}
+.anu-vista .franja-aviso.franja-banner,.anu-prev .franja-aviso.franja-banner{border:none;padding:0}
