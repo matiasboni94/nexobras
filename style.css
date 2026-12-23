@@ -3144,3 +3144,35 @@ a.adm-cu-btn{text-decoration:none;display:inline-block}
 .anu-banner-slot[data-v="cel"] video{aspect-ratio:1080/540;max-width:360px}
 .anu-banner-slot small{color:var(--text-muted)}
 .anu-vista .franja-aviso.franja-banner,.anu-prev .franja-aviso.franja-banner{border:none;padding:0}
+
+/* (23/12, v136) Admin › Franja: formulario del banner ordenado */
+.anu-etq-campo{font-weight:600;font-size:var(--fs-14,14px);margin-bottom:6px;display:block}
+.anu-segmento{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--border-light);border-radius:10px;overflow:hidden;min-height:44px}
+.anu-segmento button{font:inherit;font-size:var(--fs-13);white-space:nowrap;font-weight:600;background:var(--bg-card);color:var(--text-muted);border:0;cursor:pointer;padding:0 10px}
+.anu-segmento button[aria-pressed="true"]{background:#141416;color:#fff;font-weight:800}
+.anu-segmento button:focus-visible{outline:3px solid var(--brand-yellow);outline-offset:-3px}
+.anu-segmento-chico{display:inline-grid;border-radius:999px;min-height:36px}
+.anu-segmento-chico button{font-size:var(--fs-13);padding:0 14px}
+.anu-nota{margin:-4px 0 0;font-size:var(--fs-13);color:var(--text-muted)}
+.anu-fila-dur{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap}
+.anu-dur{display:flex;align-items:center;gap:10px;font-weight:700;font-size:var(--fs-14,14px)}
+.anu-dur input{width:80px}
+.anu-videos{border:1px solid var(--border-light);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--bg-subtle)}
+.anu-videos-cab{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap}
+.anu-videos-cab h5{margin:0;font-size:var(--fs-16,16px);font-weight:800}
+.anu-videos .anu-banners{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);margin:0;align-items:start}
+@media (max-width:720px){.anu-videos .anu-banners{grid-template-columns:1fr}}
+.anu-banner-slot{background:var(--bg-card);border-style:solid}
+.anu-slot-cab{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.anu-slot-ok{font-size:var(--fs-12);font-weight:700;color:#15803D}
+.anu-banner-vacio{border:2px dashed var(--border-medium,#A1A1AA);align-items:center;text-align:center;cursor:pointer;padding:16px 12px}
+.anu-banner-vacio:hover,.anu-banner-vacio:focus-within,.anu-soltando{border-color:var(--brand-yellow);background:rgba(245,176,0,.08)}
+.anu-banner-vacio:focus-within{outline:3px solid var(--brand-yellow);outline-offset:2px}
+.anu-slot-marco{width:150px;aspect-ratio:2/1;border:1px dashed var(--border-light);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--text-muted)}
+.anu-banner-slot[data-v="pc"] .anu-slot-marco{width:min(100%,320px);aspect-ratio:1600/300}
+.anu-slot-accion{font-weight:800;color:var(--brand-yellow-dark,#92400E)}
+.anu-vista-cab{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.anu-vista.anu-vista-cel{max-width:360px}
+.anu-vista-vacia{display:flex;align-items:center;justify-content:center;border-radius:10px;background:#141416;color:#A1A1AA;font-size:var(--fs-14,14px);font-weight:600;text-align:center;padding:0 16px}
+.anu-vista-vacia-pc{aspect-ratio:1600/300}
+.anu-vista-vacia-cel{aspect-ratio:1080/540}
