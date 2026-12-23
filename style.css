@@ -3176,3 +3176,10 @@ a.adm-cu-btn{text-decoration:none;display:inline-block}
 .anu-vista-vacia{display:flex;align-items:center;justify-content:center;border-radius:10px;background:#141416;color:#A1A1AA;font-size:var(--fs-14,14px);font-weight:600;text-align:center;padding:0 16px}
 .anu-vista-vacia-pc{aspect-ratio:1600/300}
 .anu-vista-vacia-cel{aspect-ratio:1080/540}
+
+/* (23/12, v137) Banner quieto por "reducir movimiento": botón para reproducirlo a mano */
+.franja-banner-caja{position:relative}
+.franja-play{position:absolute;right:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(20,20,22,.85);color:#fff;font:inherit;font-size:var(--fs-14);font-weight:700;cursor:pointer;line-height:1}
+.franja-play:hover{background:#141416;border-color:var(--brand-yellow)}
+.franja-play:focus-visible{outline:3px solid var(--brand-yellow);outline-offset:2px}
+@media (max-width:640px){.franja-play{right:6px;bottom:6px;min-height:40px;padding:0 12px;font-size:var(--fs-13)}}
