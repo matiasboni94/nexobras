@@ -29,7 +29,11 @@ function falta073(error) {
 function falta088(error) {
   return /formato|banner_pc_v|banner_cel_v|mime type|video\/mp4/i.test(error?.message || '');
 }
+function falta089(error) {
+  return /duracion_s|banner_una_vez/i.test(error?.message || '');
+}
 function errorTxt(error) {
+  if (falta089(error)) return 'Falta correr la migración 089 (duración de los avisos) en Supabase.';
   if (falta088(error)) return 'Falta correr la migración 088 (banners de la franja) en Supabase.';
   return falta073(error) ? 'Falta correr la migración 073 (imágenes y franja) en Supabase.' : (error?.message || String(error));
 }
@@ -132,6 +136,7 @@ function formHtml(a) {
       <div class="config-field"><label for="anu-boton">Botón (hasta 30)</label><input id="anu-boton" class="form-select" maxlength="30" value="${esc(a.boton || '')}" placeholder="Ver más"></div>
       <div class="config-field"><label for="anu-destino">Adónde lleva</label><input id="anu-destino" class="form-select" required value="${esc(a.destino || '/')}" placeholder="/pedi-presupuesto o https://..."><small>Una página del sitio (empieza con /) o una web (https://).</small></div>
       <div class="config-field"><label for="anu-icono">Ícono (si no tiene logo)</label><select id="anu-icono" class="form-select">${opt(ICONOS, a.icono || 'casa')}</select></div>
+      <div class="config-field"><label for="anu-duracion">Segundos en pantalla</label><input id="anu-duracion" type="number" class="form-select" min="3" max="30" step="1" inputmode="numeric" value="${esc(a.duracion_s ?? '')}" placeholder="8"><small>De 3 a 30. Vacío = 8 s. En los banners se completa solo con lo que dura el video.</small></div>
       <div class="config-field"><label for="anu-orden">Orden (menor sale primero)</label><input id="anu-orden" type="number" class="form-select" step="1" value="${esc(a.orden ?? 10)}"></div>
       <div class="config-field"><label for="anu-desde">Desde (opcional)</label><input id="anu-desde" type="date" class="form-select" value="${esc(a.desde || '')}"></div>
       <div class="config-field"><label for="anu-hasta">Hasta (opcional)</label><input id="anu-hasta" type="date" class="form-select" value="${esc(a.hasta || '')}"></div>
@@ -139,6 +144,7 @@ function formHtml(a) {
     <label class="adm-img-check"><input type="checkbox" id="anu-activo"${a.activo === false ? '' : ' checked'}> Activo</label>
     <div class="config-field anu-solo-banner"${(a.formato || 'tarjeta') === 'banner' ? '' : ' hidden'}>
       <span class="anu-etq">Videos del banner (MP4, sin sonido, 5 a 8 s en loop, ideal menos de 1 MB, máximo 3 MB)</span>
+      <label class="adm-img-check"><input type="checkbox" id="anu-una-vez"${a.banner_una_vez ? ' checked' : ''}> Reproducir una vez y quedarse en el último cuadro (si no, el video vuelve a empezar)</label>
       <small>En el banner no se muestran el texto, el botón ni el ícono: el título se usa como descripción para lectores de pantalla, así que escribilo igual. Si subís una sola versión, se usa para las dos pantallas.</small>
       ${a.id ? `<div class="anu-banners">${['pc', 'cel'].map(v => slotBanner(a, v)).join('')}</div>` : '<small><b>Guardá el aviso primero y después le subís los videos.</b></small>'}
     </div>
@@ -173,10 +179,18 @@ function leerForm(base) {
     activo: document.getElementById('anu-activo').checked,
     imagen_v: base.imagen_v || null,
     formato: (document.getElementById('anu-formato') || {}).value || 'tarjeta',
+    duracion_s: v('anu-duracion') === '' ? null : parseInt(v('anu-duracion'), 10),
+    banner_una_vez: !!(document.getElementById('anu-una-vez') || {}).checked,
     banner_pc_v: base.banner_pc_v || null,
     banner_cel_v: base.banner_cel_v || null,
     id: base.id || null,
   };
+}
+
+/** Vuelve a pintar el form después de subir o quitar un archivo, sin perder lo que se estaba editando. */
+function reabrir(a, pisar = {}) {
+  const pend = document.getElementById('anu-form') ? leerForm(a) : {};
+  abrirForm({ ...a, ...pend, id: a.id, imagen_v: a.imagen_v, banner_pc_v: a.banner_pc_v, banner_cel_v: a.banner_cel_v, ...pisar });
 }
 
 function abrirForm(a) {
@@ -208,6 +222,8 @@ function abrirForm(a) {
       else if (med.w < m.w * 0.75) aviso = ` Ojo: mide ${med.w} × ${med.h} px, puede verse borroso (ideal ${m.w} × ${m.h}).`;
       if (med.s > 15) aviso += ` Dura ${Math.round(med.s)} s: lo ideal son 5 a 8 s.`;
     }
+    // (089) La duración en pantalla sale del video (redondeada para arriba, entre 3 y 30 s)
+    const durVideo = med && isFinite(med.s) && med.s > 0 ? Math.min(30, Math.max(3, Math.ceil(med.s - 0.1))) : null;
     msg.textContent = `Subiendo el video (${m.nombre.toLowerCase()})…`;
     try {
       await Img.subirBannerAnuncio(a.id, v, f);
@@ -215,12 +231,20 @@ function abrirForm(a) {
       const nv = (a[campo] || 0) + 1;
       const cambios = { [campo]: nv, updated_at: new Date().toISOString() };
       if (selFormato.value === 'banner') cambios.formato = 'banner';
-      const { error } = await ST.supabaseClient.from('anuncios').update(cambios).eq('id', a.id);
+      if (durVideo) cambios.duracion_s = durVideo;
+      let { error } = await ST.supabaseClient.from('anuncios').update(cambios).eq('id', a.id);
+      if (error && falta089(error)) {   // sin la 089: se guarda el video igual, sin la duración
+        delete cambios.duracion_s;
+        ({ error } = await ST.supabaseClient.from('anuncios').update(cambios).eq('id', a.id));
+        if (!error) aviso += ' (La duración no se guardó: falta correr la migración 089.)';
+      }
       if (error) throw error;
       a[campo] = nv; if (cambios.formato) a.formato = 'banner';
+      if (cambios.duracion_s) a.duracion_s = cambios.duracion_s;
       refrescarFila(a);
-      abrirForm(a);
-      document.getElementById('anu-msg').textContent = 'Video guardado.' + aviso;
+      reabrir(a, cambios.duracion_s ? { duracion_s: cambios.duracion_s } : {});
+      document.getElementById('anu-msg').textContent = 'Video guardado.'
+        + (cambios.duracion_s ? ` Queda ${cambios.duracion_s} s en pantalla (lo que dura el video; si querés otro tiempo, cambialo y guardá).` : '') + aviso;
     } catch (err) { msg.textContent = 'No se pudo: ' + errorTxt(err); }
   }));
   form.querySelectorAll('[data-anu-banner-quitar]').forEach(b => b.addEventListener('click', async () => {
@@ -232,7 +256,7 @@ function abrirForm(a) {
     ST.supabaseClient.storage.from('anuncios').remove([`${a.id}-${v}.mp4`]).then(() => {}, () => {});
     a[campo] = null;
     refrescarFila(a);
-    abrirForm(a);
+    reabrir(a);
     document.getElementById('anu-msg').textContent = 'Video quitado.';
   }));
   const logo = document.getElementById('anu-logo');
@@ -246,7 +270,7 @@ function abrirForm(a) {
       const { error } = await ST.supabaseClient.from('anuncios').update({ imagen_v: nv, updated_at: new Date().toISOString() }).eq('id', a.id);
       if (error) throw error;
       a.imagen_v = nv;
-      abrirForm(a);
+      reabrir(a);
       document.getElementById('anu-msg').textContent = 'Logo guardado.';
       refrescarFila(a);
     } catch (err) { msg.textContent = 'No se pudo: ' + errorTxt(err); }
@@ -259,7 +283,7 @@ function abrirForm(a) {
     ST.supabaseClient.storage.from('anuncios').remove([`${a.id}-240.webp`]).then(() => {}, () => {});
     a.imagen_v = null;
     refrescarFila(a);
-    abrirForm(a);
+    reabrir(a);
     document.getElementById('anu-msg').textContent = 'Logo quitado.';
   });
   form.querySelector('#anu-titulo').focus();
@@ -275,6 +299,7 @@ async function guardar(base) {
   const msg = document.getElementById('anu-msg');
   if (d.titulo.length < 3) { msg.textContent = 'El título tiene que tener al menos 3 letras.'; return; }
   if (!RE_DESTINO.test(d.destino)) { msg.textContent = 'El destino tiene que empezar con / (página del sitio) o con https://'; return; }
+  if (d.duracion_s !== null && !(d.duracion_s >= 3 && d.duracion_s <= 30)) { msg.textContent = 'Los segundos en pantalla van de 3 a 30 (o dejalo vacío para 8 s).'; return; }
   if (d.desde && d.hasta && d.hasta < d.desde) { msg.textContent = 'La fecha "hasta" es anterior a "desde".'; return; }
   if (d.tipo !== 'propio' && !d.anunciante) { msg.textContent = 'Poné quién lo publica: en los avisos de instituciones y pagos tiene que figurar.'; return; }
   const fila = { ...d }; delete fila.id; delete fila.imagen_v; delete fila.banner_pc_v; delete fila.banner_cel_v;

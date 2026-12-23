@@ -38,6 +38,7 @@ const PROPIOS = [
 let avisos = [];
 let actual = 0;
 let timer = null;
+let turno = 0;
 let pausadoPorUsuario = false;
 let pausadoPorHover = false;
 const vistasContadas = new Set();
@@ -77,7 +78,7 @@ function bannerHtml(a, externo, rel) {
   const quieto = menosMovimiento();
   const chip = a.tipo === 'pago' || a.tipo === 'institucional' ? `<span class="franja-banner-chip">${esc(rotulo(a))}</span>` : '';
   return `<a class="franja-aviso franja-banner franja-banner-${usada}" href="${esc(a.destino || '/')}"${externo ? ` target="_blank" rel="${rel}"` : ''} data-franja-destino="${esc(a.destino || '/')}">
-    <video class="franja-video" src="${esc(src)}${quieto ? '#t=0.1' : ''}" muted playsinline loop preload="${quieto ? 'metadata' : 'auto'}"${quieto ? '' : ' autoplay'} aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
+    <video class="franja-video" src="${esc(src)}${quieto ? '#t=0.1' : ''}" muted playsinline${a.banner_una_vez ? '' : ' loop'} preload="${quieto ? 'metadata' : 'auto'}"${quieto ? '' : ' autoplay'} aria-hidden="true" tabindex="-1" disablepictureinpicture></video>
     ${chip}
     <span class="sr-only">${esc(rotulo(a))}: ${esc(a.titulo)}${a.texto ? '. ' + esc(a.texto) : ''}${externo ? ' (se abre en otra pestaña)' : ''}</span>
   </a>`;
@@ -129,9 +130,16 @@ function ir(root, i, foco = false) {
 
 function rotando() { return !pausadoPorUsuario && !pausadoPorHover; }
 
+/** (23/12, migración 089) Cuánto queda cada aviso: su duracion_s (3 a 30) o 8 s. */
+function duracionMs(a) {
+  const s = Number(a && a.duracion_s);
+  return s >= 3 && s <= 30 ? s * 1000 : ROTA_CADA_MS;
+}
+
 function programar(root) {
-  clearInterval(timer);
+  clearTimeout(timer);
   timer = null;
+  const mio = ++turno;
   const pausa = root.querySelector('.franja-pausa');
   if (pausa) {
     pausa.setAttribute('aria-pressed', pausadoPorUsuario ? 'true' : 'false');
@@ -139,7 +147,23 @@ function programar(root) {
   }
   root.querySelector('.franja-marco').setAttribute('aria-live', rotando() ? 'off' : 'polite');
   if (avisos.length < 2 || !rotando()) return;
-  timer = setInterval(() => { if (visible(root)) ir(root, actual + 1); }, ROTA_CADA_MS);
+  // Cada aviso tiene su tiempo. En un banner se empieza a contar cuando el video arranca de verdad
+  // (si tarda en cargar no se corta antes de terminar); si no arranca en 2 s, se cuenta igual.
+  const espera = duracionMs(avisos[actual]);
+  const arrancar = () => {
+    if (mio !== turno || timer) return;
+    timer = setTimeout(() => {
+      if (mio !== turno) return;
+      timer = null;
+      if (visible(root)) ir(root, actual + 1);
+      programar(root);
+    }, espera);
+  };
+  const vid = root.querySelector('.franja-marco video');
+  if (vid && vid.paused && vid.currentTime === 0) {
+    vid.addEventListener('playing', arrancar, { once: true });
+    setTimeout(arrancar, 2000);
+  } else arrancar();
 }
 
 function armar(root) {
