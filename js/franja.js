@@ -71,8 +71,8 @@ function versionBanner() {
 
 /** (23/12, migración 088) Aviso tipo banner: video MP4 en loop, sin sonido, a todo el ancho.
  *  Con "reducir movimiento" no arranca solo: queda el primer cuadro. */
-function bannerHtml(a, externo, rel) {
-  const v = versionBanner();
+function bannerHtml(a, externo, rel, forzar) {
+  const v = forzar === 'cel' || forzar === 'pc' ? forzar : versionBanner();
   const src = Img.urlBanner(a, v);
   const usada = v === 'cel' ? (a.banner_cel_v ? 'cel' : 'pc') : (a.banner_pc_v ? 'pc' : 'cel');
   const quieto = menosMovimiento();
@@ -85,10 +85,10 @@ function bannerHtml(a, externo, rel) {
 }
 
 /** HTML de un aviso (también lo usa la vista previa del admin). */
-export function avisoHtml(a) {
+export function avisoHtml(a, opciones = {}) {
   const externo = /^https:\/\//i.test(a.destino || '');
   if (a.formato === 'banner' && (a.banner_pc_v || a.banner_cel_v)) {
-    return bannerHtml(a, externo, externo ? (a.tipo === 'pago' ? 'sponsored noopener' : 'noopener') : '');
+    return bannerHtml(a, externo, externo ? (a.tipo === 'pago' ? 'sponsored noopener' : 'noopener') : '', opciones.version);
   }
   const logo = Img.urlAnuncio(a);
   const estilo = a.tipo === 'pago' || a.icono === 'megafono' ? 'oscuro' : a.tipo === 'institucional' ? 'inst' : 'propio';

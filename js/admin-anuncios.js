@@ -100,15 +100,25 @@ function filaHtml(a, enFranja) {
 function slotBanner(a, v) {
   const m = MEDIDA[v];
   const ver = v === 'pc' ? a.banner_pc_v : a.banner_cel_v;
-  const src = ver ? `/img/a/${encodeURIComponent(a.id)}-${v}.mp4?v=${ver}` : '';
-  return `<div class="anu-banner-slot" data-v="${v}">
-    <strong>${m.nombre}: ${m.w} × ${m.h} px</strong>
-    ${src ? `<video src="${esc(src)}" muted playsinline loop autoplay preload="metadata"></video>` : '<small>Sin video todavía.</small>'}
+  const src = ver && a.id ? `/img/a/${encodeURIComponent(a.id)}-${v}.mp4?v=${ver}` : '';
+  const otra = v === 'pc' ? 'celular' : 'compu';
+  if (src) {
+    return `<div class="anu-banner-slot" data-v="${v}">
+    <div class="anu-slot-cab"><strong>${m.nombre} · ${m.w} × ${m.h} px</strong><span class="anu-slot-ok">✓ Subido</span></div>
+    <video src="${esc(src)}" muted playsinline loop autoplay preload="metadata" aria-hidden="true"></video>
     <div class="anu-botones">
-      <label class="btn-action-drawer adm-img-elegir">${src ? 'Cambiar video' : 'Subir video'}<input type="file" accept="video/mp4" data-anu-banner="${v}" hidden></label>
-      ${src ? `<button type="button" class="btn-action-drawer" data-anu-banner-quitar="${v}">Quitar</button>` : ''}
+      <label class="btn-action-drawer adm-img-elegir">Cambiar video<input type="file" accept="video/mp4" data-anu-banner="${v}" hidden></label>
+      <button type="button" class="btn-action-drawer" data-anu-banner-quitar="${v}">Quitar</button>
     </div>
   </div>`;
+  }
+  return `<label class="anu-banner-slot anu-banner-vacio" data-v="${v}" data-anu-soltar="${v}">
+    <strong>${m.nombre} · ${m.w} × ${m.h} px</strong>
+    <span class="anu-slot-marco" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"></path><path d="M7 9l5-5 5 5"></path><path d="M4 20h16"></path></svg></span>
+    <span class="anu-slot-accion">Elegí o arrastrá el MP4</span>
+    <small>Si no subís este, se usa el de ${otra}.</small>
+    <input type="file" accept="video/mp4" data-anu-banner="${v}" class="sr-only">
+  </label>`;
 }
 
 /** Lee ancho, alto y duración de un MP4 elegido, sin subirlo. */
@@ -123,37 +133,61 @@ function medirVideo(file) {
   });
 }
 
+const campo = (id, etq, input, ayuda = '', clase = '') =>
+  `<div class="config-field${clase ? ' ' + clase : ''}"><label for="${id}"${id === 'anu-titulo' ? ' id="anu-titulo-etq"' : ''}>${etq}</label>${input}${ayuda ? `<small${id === 'anu-titulo' ? ' id="anu-titulo-ayuda"' : ''}>${ayuda}</small>` : ''}</div>`;
+
+function etqTitulo(banner) { return banner ? 'Qué dice el banner (hasta 70)' : 'Título (hasta 70)'; }
+function ayudaTitulo(banner) { return banner ? 'No se ve: lo leen los lectores de pantalla en lugar del video.' : ''; }
+
 function formHtml(a) {
   const opt = (lista, val) => lista.map(([k, t]) => `<option value="${k}"${k === val ? ' selected' : ''}>${esc(t)}</option>`).join('');
+  const fmt = a.formato || 'tarjeta';
+  const banner = fmt === 'banner';
+  const ocultoSi = (c) => (c ? ' hidden' : '');
   return `<form class="anu-form" id="anu-form" novalidate>
     <h4>${a.id ? 'Editar aviso' : 'Nuevo aviso'}</h4>
-    <div class="excel-config-grid">
-      <div class="config-field"><label for="anu-tipo">Tipo</label><select id="anu-tipo" class="form-select">${opt(TIPOS, a.tipo || 'propio')}</select></div>
-      <div class="config-field"><label for="anu-formato">Formato</label><select id="anu-formato" class="form-select">${opt(FORMATOS, a.formato || 'tarjeta')}</select><small>Banner: un video MP4 en loop, en dos medidas (compu y celular).</small></div>
-      <div class="config-field"><label for="anu-anunciante">Quién lo publica (institución o marca)</label><input id="anu-anunciante" class="form-select" maxlength="80" value="${esc(a.anunciante || '')}" placeholder="Ej: Colegio de Arquitectos de Misiones"></div>
-      <div class="config-field"><label for="anu-titulo">Título (hasta 70)</label><input id="anu-titulo" class="form-select" maxlength="70" required value="${esc(a.titulo || '')}"></div>
-      <div class="config-field"><label for="anu-texto">Texto (hasta 140)</label><input id="anu-texto" class="form-select" maxlength="140" value="${esc(a.texto || '')}"></div>
-      <div class="config-field"><label for="anu-boton">Botón (hasta 30)</label><input id="anu-boton" class="form-select" maxlength="30" value="${esc(a.boton || '')}" placeholder="Ver más"></div>
-      <div class="config-field"><label for="anu-destino">Adónde lleva</label><input id="anu-destino" class="form-select" required value="${esc(a.destino || '/')}" placeholder="/pedi-presupuesto o https://..."><small>Una página del sitio (empieza con /) o una web (https://).</small></div>
-      <div class="config-field"><label for="anu-icono">Ícono (si no tiene logo)</label><select id="anu-icono" class="form-select">${opt(ICONOS, a.icono || 'casa')}</select></div>
-      <div class="config-field"><label for="anu-duracion">Segundos en pantalla</label><input id="anu-duracion" type="number" class="form-select" min="3" max="30" step="1" inputmode="numeric" value="${esc(a.duracion_s ?? '')}" placeholder="8"><small>De 3 a 30. Vacío = 8 s. En los banners se completa solo con lo que dura el video.</small></div>
-      <div class="config-field"><label for="anu-orden">Orden (menor sale primero)</label><input id="anu-orden" type="number" class="form-select" step="1" value="${esc(a.orden ?? 10)}"></div>
-      <div class="config-field"><label for="anu-desde">Desde (opcional)</label><input id="anu-desde" type="date" class="form-select" value="${esc(a.desde || '')}"></div>
-      <div class="config-field"><label for="anu-hasta">Hasta (opcional)</label><input id="anu-hasta" type="date" class="form-select" value="${esc(a.hasta || '')}"></div>
+    <div class="excel-config-grid" id="anu-grilla">
+      ${campo('anu-tipo', 'Tipo', `<select id="anu-tipo" class="form-select">${opt(TIPOS, a.tipo || 'propio')}</select>`)}
+      <div class="config-field"><span class="anu-etq-campo" id="anu-formato-etq">Formato</span>
+        <input type="hidden" id="anu-formato" value="${fmt}">
+        <div class="anu-segmento" role="group" aria-labelledby="anu-formato-etq">
+          ${FORMATOS.map(([k]) => `<button type="button" data-anu-fmt="${k}" aria-pressed="${k === fmt}">${k === 'banner' ? 'Banner animado' : 'Tarjeta'}</button>`).join('')}
+        </div>
+      </div>
+      ${campo('anu-anunciante', 'Quién lo publica', `<input id="anu-anunciante" class="form-select" maxlength="80" value="${esc(a.anunciante || '')}" placeholder="Solo en institucionales y pagos">`)}
+      ${campo('anu-titulo', etqTitulo(banner), `<input id="anu-titulo" class="form-select" maxlength="70" required value="${esc(a.titulo || '')}">`, ayudaTitulo(banner) || ' ')}
+      <div class="config-field anu-solo-tarjeta"${ocultoSi(banner)}><label for="anu-texto">Texto (hasta 140)</label><input id="anu-texto" class="form-select" maxlength="140" value="${esc(a.texto || '')}"></div>
+      <div class="config-field anu-solo-tarjeta"${ocultoSi(banner)}><label for="anu-boton">Botón (hasta 30)</label><input id="anu-boton" class="form-select" maxlength="30" value="${esc(a.boton || '')}" placeholder="Ver más"></div>
+      ${campo('anu-destino', 'Adónde lleva', `<input id="anu-destino" class="form-select" required value="${esc(a.destino || '/')}" placeholder="/pedi-presupuesto o https://...">`, 'Una página del sitio (empieza con /) o una web (https://).')}
+      <div class="config-field anu-solo-tarjeta"${ocultoSi(banner)}><label for="anu-icono">Ícono (si no tiene logo)</label><select id="anu-icono" class="form-select">${opt(ICONOS, a.icono || 'casa')}</select></div>
+      ${campo('anu-orden', 'Orden (menor sale primero)', `<input id="anu-orden" type="number" class="form-select" step="1" value="${esc(a.orden ?? 10)}">`)}
+      ${campo('anu-desde', 'Desde (opcional)', `<input id="anu-desde" type="date" class="form-select" value="${esc(a.desde || '')}">`)}
+      ${campo('anu-hasta', 'Hasta (opcional)', `<input id="anu-hasta" type="date" class="form-select" value="${esc(a.hasta || '')}">`)}
     </div>
-    <label class="adm-img-check"><input type="checkbox" id="anu-activo"${a.activo === false ? '' : ' checked'}> Activo</label>
-    <div class="config-field anu-solo-banner"${(a.formato || 'tarjeta') === 'banner' ? '' : ' hidden'}>
-      <span class="anu-etq">Videos del banner (MP4, sin sonido, 5 a 8 s en loop, ideal menos de 1 MB, máximo 3 MB)</span>
-      <label class="adm-img-check"><input type="checkbox" id="anu-una-vez"${a.banner_una_vez ? ' checked' : ''}> Reproducir una vez y quedarse en el último cuadro (si no, el video vuelve a empezar)</label>
-      <small>En el banner no se muestran el texto, el botón ni el ícono: el título se usa como descripción para lectores de pantalla, así que escribilo igual. Si subís una sola versión, se usa para las dos pantallas.</small>
-      ${a.id ? `<div class="anu-banners">${['pc', 'cel'].map(v => slotBanner(a, v)).join('')}</div>` : '<small><b>Guardá el aviso primero y después le subís los videos.</b></small>'}
+    <p class="anu-nota anu-solo-banner"${ocultoSi(!banner)}>Texto, Botón e Ícono no aparecen: solo se usan en las tarjetas.</p>
+    <div class="anu-fila-dur" id="anu-fila-dur">
+      <label class="anu-dur" for="anu-duracion">Segundos en pantalla
+        <input id="anu-duracion" type="number" class="form-select" min="3" max="30" step="1" inputmode="numeric" value="${esc(a.duracion_s ?? '')}" placeholder="8">
+        <small id="anu-dur-ayuda">${a.duracion_s ? '' : 'Vacío = 8 s.'}</small>
+      </label>
+      <label class="adm-img-check anu-solo-banner"${ocultoSi(!banner)}><input type="checkbox" id="anu-una-vez"${a.banner_una_vez ? ' checked' : ''}> Reproducir una vez y quedarse en el último cuadro</label>
     </div>
-    <div class="config-field anu-solo-tarjeta"${(a.formato || 'tarjeta') === 'banner' ? ' hidden' : ''}>
+    <section class="anu-videos anu-solo-banner"${ocultoSi(!banner)} id="anu-videos">
+      <div class="anu-videos-cab"><h5>Videos del banner</h5><small>MP4 sin sonido · 5 a 8 s · ideal menos de 1 MB (máx. 3 MB)${a.id ? '' : ' · al elegir uno, el aviso se guarda solo'}</small></div>
+      <div class="anu-banners">${['pc', 'cel'].map(v => slotBanner(a, v)).join('')}</div>
+    </section>
+    <label class="adm-img-check" id="anu-activo-fila"><input type="checkbox" id="anu-activo"${a.activo === false ? '' : ' checked'}> Activo</label>
+    <div class="config-field anu-solo-tarjeta"${ocultoSi(banner)}>
       <span class="anu-etq">Logo (opcional, cuadrado)</span>
-      ${a.id ? `<div class="anu-botones"><label class="btn-action-drawer adm-img-elegir">${a.imagen_v ? 'Cambiar logo' : 'Subir logo'}<input type="file" id="anu-logo" accept="image/*" hidden></label>
-        ${a.imagen_v ? '<button type="button" class="btn-action-drawer" id="anu-sin-logo">Quitar logo</button>' : ''}</div>` : '<small>Guardá el aviso primero y después le subís el logo.</small>'}
+      <div class="anu-botones"><label class="btn-action-drawer adm-img-elegir">${a.imagen_v ? 'Cambiar logo' : 'Subir logo'}<input type="file" id="anu-logo" accept="image/*" hidden></label>
+        ${a.imagen_v && a.id ? '<button type="button" class="btn-action-drawer" id="anu-sin-logo">Quitar logo</button>' : ''}</div>
+      ${a.id ? '' : '<small>Al elegir el logo, el aviso se guarda solo.</small>'}
     </div>
-    <p class="anu-etq">Así se ve:</p>
+    <div class="anu-vista-cab"><span class="anu-etq">Así se ve en el inicio</span>
+      <span class="anu-segmento anu-segmento-chico anu-solo-banner" role="group" aria-label="Pantalla de la vista previa"${ocultoSi(!banner)}>
+        <button type="button" data-anu-vista="pc" aria-pressed="true">Compu</button><button type="button" data-anu-vista="cel" aria-pressed="false">Celular</button>
+      </span>
+    </div>
     <div class="anu-vista" id="anu-vista"></div>
     <p class="adm-img-msg" id="anu-msg" role="status" aria-live="polite"></p>
     <div class="anu-botones">
@@ -164,7 +198,7 @@ function formHtml(a) {
 }
 
 function leerForm(base) {
-  const v = (id) => document.getElementById(id).value.trim();
+  const v = (id) => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
   return {
     tipo: v('anu-tipo'),
     anunciante: v('anu-anunciante') || null,
@@ -176,9 +210,9 @@ function leerForm(base) {
     orden: parseInt(v('anu-orden'), 10) || 10,
     desde: v('anu-desde') || null,
     hasta: v('anu-hasta') || null,
-    activo: document.getElementById('anu-activo').checked,
+    activo: !!(document.getElementById('anu-activo') || {}).checked,
     imagen_v: base.imagen_v || null,
-    formato: (document.getElementById('anu-formato') || {}).value || 'tarjeta',
+    formato: v('anu-formato') || 'tarjeta',
     duracion_s: v('anu-duracion') === '' ? null : parseInt(v('anu-duracion'), 10),
     banner_una_vez: !!(document.getElementById('anu-una-vez') || {}).checked,
     banner_pc_v: base.banner_pc_v || null,
@@ -187,33 +221,109 @@ function leerForm(base) {
   };
 }
 
-/** Vuelve a pintar el form después de subir o quitar un archivo, sin perder lo que se estaba editando. */
-function reabrir(a, pisar = {}) {
-  const pend = document.getElementById('anu-form') ? leerForm(a) : {};
-  abrirForm({ ...a, ...pend, id: a.id, imagen_v: a.imagen_v, banner_pc_v: a.banner_pc_v, banner_cel_v: a.banner_cel_v, ...pisar });
+/** Problemas que impiden guardar (null si está todo bien). */
+function problema(d) {
+  if (d.titulo.length < 3) return d.formato === 'banner' ? 'Escribí qué dice el banner (al menos 3 letras): es lo que leen los lectores de pantalla.' : 'El título tiene que tener al menos 3 letras.';
+  if (!RE_DESTINO.test(d.destino)) return 'El destino tiene que empezar con / (página del sitio) o con https://';
+  if (d.duracion_s !== null && !(d.duracion_s >= 3 && d.duracion_s <= 30)) return 'Los segundos en pantalla van de 3 a 30 (o dejalo vacío para 8 s).';
+  if (d.desde && d.hasta && d.hasta < d.desde) return 'La fecha "hasta" es anterior a "desde".';
+  if (d.tipo !== 'propio' && !d.anunciante) return 'Poné quién lo publica: en los avisos de instituciones y pagos tiene que figurar.';
+  return null;
 }
 
-function abrirForm(a) {
+/** Guarda la fila (alta o cambio) y devuelve la fila guardada. Tira error con el texto para mostrar. */
+async function guardarFila(base, d) {
+  const p = problema(d);
+  if (p) throw Object.assign(new Error(p), { propio: true });
+  const fila = { ...d }; delete fila.id; delete fila.imagen_v; delete fila.banner_pc_v; delete fila.banner_cel_v;
+  fila.updated_at = new Date().toISOString();
+  const q = base.id
+    ? ST.supabaseClient.from('anuncios').update(fila).eq('id', base.id).select().single()
+    : ST.supabaseClient.from('anuncios').insert(fila).select().single();
+  const { data, error } = await q;
+  if (error) throw Object.assign(new Error('No se pudo guardar: ' + errorTxt(error)), { propio: true });
+  return data;
+}
+
+/** (23/12) Antes de subir un archivo a un aviso nuevo, lo guarda solo. Devuelve el aviso con id. */
+async function asegurarGuardado(a) {
+  if (a.id) return a;
+  const msg = document.getElementById('anu-msg');
+  msg.textContent = 'Guardando el aviso…';
+  const data = await guardarFila(a, leerForm(a));
+  Object.assign(a, data);
+  return a;
+}
+
+/** Vuelve a pintar la lista y el form después de subir o quitar un archivo, sin perder lo que se estaba editando. */
+async function reabrir(a, pisar = {}, texto = '') {
+  const pend = document.getElementById('anu-form') ? leerForm(a) : {};
+  const vista = (document.querySelector('[data-anu-vista][aria-pressed="true"]') || {}).dataset?.anuVista;
+  await cargarAnuncios();
+  const fresco = avisos.find(x => x.id === a.id) || a;
+  abrirForm({ ...fresco, ...pend, id: a.id, imagen_v: a.imagen_v, banner_pc_v: a.banner_pc_v, banner_cel_v: a.banner_cel_v, ...pisar }, vista);
+  if (texto) document.getElementById('anu-msg').textContent = texto;
+}
+
+function abrirForm(a, vistaInicial = 'pc') {
   const box = document.getElementById('anu-form-box');
   box.innerHTML = formHtml(a);
   const form = document.getElementById('anu-form');
-  const vista = () => { document.getElementById('anu-vista').innerHTML = Franja.avisoHtml({ ...leerForm(a), titulo: leerForm(a).titulo || 'Título del aviso' }); };
+  const $ = (id) => document.getElementById(id);
+  let vistaV = vistaInicial === 'cel' ? 'cel' : 'pc';
+  const vista = () => {
+    const d = { ...leerForm(a), titulo: leerForm(a).titulo || 'Título del aviso' };
+    const caja = $('anu-vista');
+    caja.classList.toggle('anu-vista-cel', d.formato === 'banner' && vistaV === 'cel');
+    if (d.formato === 'banner' && !d.banner_pc_v && !d.banner_cel_v) {
+      caja.innerHTML = `<div class="anu-vista-vacia anu-vista-vacia-${vistaV}">Subí un video para ver el banner</div>`;
+    } else caja.innerHTML = Franja.avisoHtml(d, { version: vistaV });
+  };
   form.addEventListener('input', vista);
   form.addEventListener('change', vista);
-  document.getElementById('anu-vista').addEventListener('click', (e) => e.preventDefault());
-  vista();
-  form.addEventListener('submit', (e) => { e.preventDefault(); guardar(a); });
-  // (23/12, migración 088) Formato: tarjeta o banner
-  const selFormato = document.getElementById('anu-formato');
-  selFormato.addEventListener('change', () => {
-    const banner = selFormato.value === 'banner';
+  $('anu-vista').addEventListener('click', (e) => e.preventDefault());
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const msg = $('anu-msg');
+    msg.textContent = 'Guardando…';
+    try {
+      const nuevo = !a.id;
+      const data = await guardarFila(a, leerForm(a));
+      ST.showToast(nuevo ? (data.formato === 'banner' ? 'Aviso creado. Ahora subile los videos.' : 'Aviso creado.') : 'Aviso actualizado');
+      await cargarAnuncios();
+      if (nuevo && data) abrirForm(data);
+    } catch (err) { msg.textContent = err && err.propio ? err.message : 'No se pudo guardar: ' + errorTxt(err); }
+  });
+
+  // Formato: Tarjeta o Banner (botones de dos opciones)
+  const ponerFormato = (fmt) => {
+    $('anu-formato').value = fmt;
+    const banner = fmt === 'banner';
+    form.querySelectorAll('[data-anu-fmt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.anuFmt === fmt)));
     form.querySelectorAll('.anu-solo-banner').forEach(el => { el.hidden = !banner; });
     form.querySelectorAll('.anu-solo-tarjeta').forEach(el => { el.hidden = banner; });
-  });
-  form.querySelectorAll('[data-anu-banner]').forEach(inp => inp.addEventListener('change', async () => {
-    const f = inp.files && inp.files[0]; if (!f) return;
-    const v = inp.dataset.anuBanner, m = MEDIDA[v];
-    const msg = document.getElementById('anu-msg');
+    $('anu-titulo-etq').textContent = etqTitulo(banner);
+    const ay = $('anu-titulo-ayuda'); if (ay) ay.textContent = ayudaTitulo(banner) || ' ';
+    // la duración va junto a los videos en el banner, y debajo de los datos en la tarjeta
+    const filaDur = $('anu-fila-dur');
+    if (banner) $('anu-videos').appendChild(filaDur); else form.insertBefore(filaDur, $('anu-activo-fila'));
+    vista();
+  };
+  form.querySelectorAll('[data-anu-fmt]').forEach(b => b.addEventListener('click', () => ponerFormato(b.dataset.anuFmt)));
+  form.querySelectorAll('[data-anu-vista]').forEach(b => b.addEventListener('click', () => {
+    vistaV = b.dataset.anuVista;
+    form.querySelectorAll('[data-anu-vista]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    vista();
+  }));
+  form.querySelectorAll('[data-anu-vista]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.anuVista === vistaV)));
+  ponerFormato($('anu-formato').value);
+
+  // Videos del banner: elegir o arrastrar
+  const subirBanner = async (v, f) => {
+    const m = MEDIDA[v];
+    const msg = $('anu-msg');
+    if (!f) return;
+    if (!/^video\/mp4$/i.test(f.type) && !/\.mp4$/i.test(f.name || '')) { msg.textContent = 'Tiene que ser un video MP4.'; return; }
     const med = await medirVideo(f);
     let aviso = '';
     if (med && med.w && med.h) {
@@ -224,13 +334,13 @@ function abrirForm(a) {
     }
     // (089) La duración en pantalla sale del video (redondeada para arriba, entre 3 y 30 s)
     const durVideo = med && isFinite(med.s) && med.s > 0 ? Math.min(30, Math.max(3, Math.ceil(med.s - 0.1))) : null;
-    msg.textContent = `Subiendo el video (${m.nombre.toLowerCase()})…`;
     try {
+      await asegurarGuardado(a);
+      msg.textContent = `Subiendo el video (${m.nombre.toLowerCase()})…`;
       await Img.subirBannerAnuncio(a.id, v, f);
-      const campo = v === 'pc' ? 'banner_pc_v' : 'banner_cel_v';
-      const nv = (a[campo] || 0) + 1;
-      const cambios = { [campo]: nv, updated_at: new Date().toISOString() };
-      if (selFormato.value === 'banner') cambios.formato = 'banner';
+      const col = v === 'pc' ? 'banner_pc_v' : 'banner_cel_v';
+      const nv = (a[col] || 0) + 1;
+      const cambios = { [col]: nv, formato: 'banner', updated_at: new Date().toISOString() };
       if (durVideo) cambios.duracion_s = durVideo;
       let { error } = await ST.supabaseClient.from('anuncios').update(cambios).eq('id', a.id);
       if (error && falta089(error)) {   // sin la 089: se guarda el video igual, sin la duración
@@ -239,80 +349,61 @@ function abrirForm(a) {
         if (!error) aviso += ' (La duración no se guardó: falta correr la migración 089.)';
       }
       if (error) throw error;
-      a[campo] = nv; if (cambios.formato) a.formato = 'banner';
+      a[col] = nv; a.formato = 'banner';
       if (cambios.duracion_s) a.duracion_s = cambios.duracion_s;
-      refrescarFila(a);
-      reabrir(a, cambios.duracion_s ? { duracion_s: cambios.duracion_s } : {});
-      document.getElementById('anu-msg').textContent = 'Video guardado.'
-        + (cambios.duracion_s ? ` Queda ${cambios.duracion_s} s en pantalla (lo que dura el video; si querés otro tiempo, cambialo y guardá).` : '') + aviso;
-    } catch (err) { msg.textContent = 'No se pudo: ' + errorTxt(err); }
+      await reabrir(a, { formato: 'banner', ...(cambios.duracion_s ? { duracion_s: cambios.duracion_s } : {}) },
+        'Video guardado.' + (cambios.duracion_s ? ` Queda ${cambios.duracion_s} s en pantalla (lo que dura el video; si querés otro tiempo, cambialo y guardá).` : '') + aviso);
+    } catch (err) { msg.textContent = (err && err.propio ? err.message : 'No se pudo: ' + errorTxt(err)); }
+  };
+  form.querySelectorAll('[data-anu-banner]').forEach(inp => inp.addEventListener('change', () => {
+    const f = inp.files && inp.files[0];
+    inp.value = '';   // para poder volver a elegir el mismo archivo si algo falló
+    subirBanner(inp.dataset.anuBanner, f);
   }));
+  form.querySelectorAll('[data-anu-soltar]').forEach(zona => {
+    zona.addEventListener('dragover', (e) => { e.preventDefault(); zona.classList.add('anu-soltando'); });
+    zona.addEventListener('dragleave', () => zona.classList.remove('anu-soltando'));
+    zona.addEventListener('drop', (e) => {
+      e.preventDefault(); zona.classList.remove('anu-soltando');
+      subirBanner(zona.dataset.anuSoltar, e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+  });
   form.querySelectorAll('[data-anu-banner-quitar]').forEach(b => b.addEventListener('click', async () => {
     const v = b.dataset.anuBannerQuitar;
-    const campo = v === 'pc' ? 'banner_pc_v' : 'banner_cel_v';
-    const msg = document.getElementById('anu-msg');
-    const { error } = await ST.supabaseClient.from('anuncios').update({ [campo]: null, updated_at: new Date().toISOString() }).eq('id', a.id);
+    const col = v === 'pc' ? 'banner_pc_v' : 'banner_cel_v';
+    const msg = $('anu-msg');
+    const { error } = await ST.supabaseClient.from('anuncios').update({ [col]: null, updated_at: new Date().toISOString() }).eq('id', a.id);
     if (error) { msg.textContent = 'No se pudo: ' + errorTxt(error); return; }
     ST.supabaseClient.storage.from('anuncios').remove([`${a.id}-${v}.mp4`]).then(() => {}, () => {});
-    a[campo] = null;
-    refrescarFila(a);
-    reabrir(a);
-    document.getElementById('anu-msg').textContent = 'Video quitado.';
+    a[col] = null;
+    await reabrir(a, {}, 'Video quitado.');
   }));
-  const logo = document.getElementById('anu-logo');
+
+  const logo = $('anu-logo');
   if (logo) logo.addEventListener('change', async () => {
     const f = logo.files && logo.files[0]; if (!f) return;
-    const msg = document.getElementById('anu-msg');
-    msg.textContent = 'Subiendo logo…';
+    const msg = $('anu-msg');
     try {
+      await asegurarGuardado(a);
+      msg.textContent = 'Subiendo logo…';
       await Img.subirLogoAnuncio(a.id, f);
       const nv = (a.imagen_v || 0) + 1;
       const { error } = await ST.supabaseClient.from('anuncios').update({ imagen_v: nv, updated_at: new Date().toISOString() }).eq('id', a.id);
       if (error) throw error;
       a.imagen_v = nv;
-      reabrir(a);
-      document.getElementById('anu-msg').textContent = 'Logo guardado.';
-      refrescarFila(a);
-    } catch (err) { msg.textContent = 'No se pudo: ' + errorTxt(err); }
+      await reabrir(a, {}, 'Logo guardado.');
+    } catch (err) { msg.textContent = (err && err.propio ? err.message : 'No se pudo: ' + errorTxt(err)); }
   });
-  const sinLogo = document.getElementById('anu-sin-logo');
+  const sinLogo = $('anu-sin-logo');
   if (sinLogo) sinLogo.addEventListener('click', async () => {
-    const msg = document.getElementById('anu-msg');
+    const msg = $('anu-msg');
     const { error } = await ST.supabaseClient.from('anuncios').update({ imagen_v: null, updated_at: new Date().toISOString() }).eq('id', a.id);
     if (error) { msg.textContent = 'No se pudo: ' + errorTxt(error); return; }
     ST.supabaseClient.storage.from('anuncios').remove([`${a.id}-240.webp`]).then(() => {}, () => {});
     a.imagen_v = null;
-    refrescarFila(a);
-    reabrir(a);
-    document.getElementById('anu-msg').textContent = 'Logo quitado.';
+    await reabrir(a, {}, 'Logo quitado.');
   });
-  form.querySelector('#anu-titulo').focus();
-}
-
-function refrescarFila(a) {
-  const i = avisos.findIndex(x => x.id === a.id);
-  if (i >= 0) avisos[i] = { ...avisos[i], ...a };
-}
-
-async function guardar(base) {
-  const d = leerForm(base);
-  const msg = document.getElementById('anu-msg');
-  if (d.titulo.length < 3) { msg.textContent = 'El título tiene que tener al menos 3 letras.'; return; }
-  if (!RE_DESTINO.test(d.destino)) { msg.textContent = 'El destino tiene que empezar con / (página del sitio) o con https://'; return; }
-  if (d.duracion_s !== null && !(d.duracion_s >= 3 && d.duracion_s <= 30)) { msg.textContent = 'Los segundos en pantalla van de 3 a 30 (o dejalo vacío para 8 s).'; return; }
-  if (d.desde && d.hasta && d.hasta < d.desde) { msg.textContent = 'La fecha "hasta" es anterior a "desde".'; return; }
-  if (d.tipo !== 'propio' && !d.anunciante) { msg.textContent = 'Poné quién lo publica: en los avisos de instituciones y pagos tiene que figurar.'; return; }
-  const fila = { ...d }; delete fila.id; delete fila.imagen_v; delete fila.banner_pc_v; delete fila.banner_cel_v;
-  fila.updated_at = new Date().toISOString();
-  msg.textContent = 'Guardando…';
-  const q = base.id
-    ? ST.supabaseClient.from('anuncios').update(fila).eq('id', base.id).select().single()
-    : ST.supabaseClient.from('anuncios').insert(fila).select().single();
-  const { data, error } = await q;
-  if (error) { msg.textContent = 'No se pudo guardar: ' + errorTxt(error); return; }
-  ST.showToast(base.id ? 'Aviso actualizado' : (d.formato === 'banner' ? 'Aviso creado. Ahora subile los videos.' : 'Aviso creado. Si querés, subile el logo.'));
-  await cargarAnuncios();
-  if (!base.id && data) abrirForm(data);
+  $('anu-titulo').focus({ preventScroll: true });
 }
 
 async function onClick(e) {
